@@ -1,0 +1,64 @@
+# Mesa Adventure — Developer Handbook & Manual Extension Guide
+
+Welcome to the living architectural handbook for **`mesa-adventure`** (Ursina Engine / Panda3D).
+
+This repository (`mesa-adventure-docs`) is designed so you can open `mesa-adventure` in any standard editor (VS Code, Vim, PyCharm) **years from now with zero AI assistance**, immediately understand how every system fits together, know what every parameter and schema field controls, and confidently build new monsters, weapons, spells, professions, biomes, dungeons, interiors, and emergent NPC behaviors by hand.
+
+---
+
+## Quick Navigation
+
+| Chapter | What It Covers | Manual Cookbook Recipes Included |
+| :--- | :--- | :--- |
+| **[01 — Architecture & Game Loop](01-architecture-and-loop.md)** | Core design philosophy (decoupled pure-Python logic vs. Ursina 3D visuals), coordinate conventions, full directory map, `MesaUrsinaApp` lifecycle, 60 FPS frame loop, zone state machine, input routing, and performance rules. | • Adding a new hotkey<br>• Adding a CLI launch flag |
+| **[02 — Monsters & Critters](02-monsters-and-critters.md)** | `Monster` abstract base class, every stat/timer/AI parameter, thin 1-level taxonomy (`Undead`, `Beast`, `Humanoid`, `Aquatic`, `Critter`, `LootChest`), temperament & aggro math, articulated 3D rig builders (`visuals.py`), and `PaintColor` swatches. | • Creating a new Overworld Monster<br>• Creating a new Critter<br>• Spawning a Monster inside a Roguelike Tomb |
+| **[03 — Weapons, Spells & Combat](03-weapons-spells-and-combat.md)** | `Weapon` hierarchy (`MeleeWeapon`, `RangedWeapon`, `MagicWeapon`), `Shield` frontal block math, `MagicAttack` & `SpellRank` taxonomy (`Apprentice` → `Wizard`), `SpellSlot` per-spell charges, restorative/buff spells (refresh-not-stack), `PlayerEffectManager`, and `CombatController` damage/coin-drop pipeline. | • Creating a new Melee Weapon<br>• Creating a new Projectile Attack Spell<br>• Creating a new Restorative / Buff Spell & giving it to a Monster or NPC |
+| **[04 — Professions, Inventory & Currency](04-professions-inventory-and-currency.md)** | Shared RPG progression (`ProfessionProgress`, `SpecimenRecord`, `PlayerProfile`), Fishing (`FishSpecies`, `FishingSession`), Mining (`DepositTypeInfo`, `MineralSpec`, `OreDeposit`, `MiningSession`), Herbalism (`HerbSpec`, `HerbNode`), 3D specimen builders, `Inventory` (5×5 bags & tooltips), `Currency` (`100:1` copper→platinum), and `ProfessionThoughtBubble`. | • Adding a new Fish, Mineral/Ore, or Herb<br>• Building a brand-new 4th Profession end-to-end |
+| **[05 — World, Biomes & Interiors](05-world-biomes-and-interiors.md)** | Continuous heightfield & biome-weight blending (`overworld_data.py`), 34u GPU chunk batching & culling (`overworld_scene.py`), sky/fog/lighting interpolation (`atmosphere.py`), 25-room Roguelike `TombDungeon` generator & themes, peaceful interiors (`Tavern`, `Library`, `Temple`), and first-person tavern minigames (`Poker Dice`, `Darts`). | • Adding static props & landmarks<br>• Creating a new Overworld Biome<br>• Creating a new 25-Room Roguelike Dungeon Theme<br>• Creating a new Peaceful Enterable Building |
+| **[06 — Living World, NPCs & Emergence](06-living-world-and-emergence.md)** | Simulated MMO explorers (`WandererProfile`, `MMOSimulator`), stationary civic `TownsfolkNPC`s, `EmergenceManager` (`NPCMentalState`, `InnPantry`, `TavernRecords`, `NPCRelationship`, `NPCMiniArc`, `WorldPulseCondition`, `TavernNotice`), recursive `#slot#` CFG dialogue engine (`dialogue_grammar.py`), and `WorldHistory` Chronicle (`WorldCalendar`, `HistoryEntry`). | • Adding a roaming Overworld Explorer<br>• Adding a stationary Townsfolk NPC<br>• Extending Dialogue Grammar atoms & templates<br>• Adding a World Pulse condition or Tavern Notice |
+| **[07 — UI, Persistence, Wiki & Testing](07-ui-persistence-wiki-and-tooling.md)** | Native `camera.ui` fixed draw-bin conventions (`_ui_layer`), dirty-checked `Text` updates, `PadlockToggleButton` draggable panes, atomic JSON saves (`~/.mesa-adventure/save.json`), `[F5]` manual Git updater & `[F8]` instant dev restart, headless 3D `wiki/export.py` pipeline, and the `unittest` suite (`tests/test_mesa.py`). | • Building a new Draggable HUD Pane with Padlock<br>• Adding a persisted field to `save.json`<br>• Regenerating & verifying the 3D Explorer's Guide Wiki<br>• Writing fast headless unit tests |
+
+---
+
+## Local Development Cheat Sheet (VS Code / Terminal)
+
+Assuming `mesa-adventure` is cloned next to this documentation repo:
+
+```powershell
+# 1. Activate the pinned virtual environment
+cd ..\mesa-adventure
+.\.venv\Scripts\Activate.ps1
+
+# 2. Launch the game normally
+python main.py
+
+# 3. Launch straight into a specific biome, time, or interior for fast testing
+python main.py --biome crownwatch --time 11.5
+python main.py --tavern
+python main.py --tomb --tomb-seed 42
+python main.py --no-save   # Sandbox run without touching ~/.mesa-adventure/save.json
+
+# 4. While in-game: press [F8] after saving a .py edit in VS Code to hot-relaunch immediately!
+
+# 5. Syntax-check edited files & run the 58-test headless suite (~1 second)
+python -m py_compile main.py
+python -m unittest tests/test_mesa.py
+
+# 6. Regenerate the 3D Explorer's Guide JSON (headless, no GPU needed)
+python wiki/export.py --out wiki/data.json
+```
+
+---
+
+## The Golden Architectural Rule
+
+Every feature in `mesa-adventure` is split into **two strictly separated layers**:
+
+1. **Pure-Python Engine-Agnostic Logic** (`core/*`, `world/*_data.py`, `world/tomb_dungeon.py`, `assets/monsters/*.py`, `assets/professions/fishing.py`, etc.)
+   - **Never imports `ursina` or `panda3d`.**
+   - Uses standard Python `dataclass`, `Enum`, `math`, `random`, and `numpy`.
+   - Can be instantiated, ticked, and asserted in `<15 ms` inside `tests/test_mesa.py` and `wiki/export.py`.
+2. **Ursina 3D Scene & UI Builders** (`main.py`, `world/*_scene.py`, `assets/*/*_visuals.py`, `assets/monsters/visuals.py`, `ui/*.py`)
+   - Reads state from the pure-Python objects every frame (`update()`) and translates coordinates, rotations, colors, and timers into Ursina `Entity` transforms and `camera.ui` overlays.
+
+Keeping this boundary clean is what makes the entire game testable in 1 second, exportable to a web 3D wiki without opening a window, and effortless to reason about manually.

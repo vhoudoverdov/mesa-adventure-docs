@@ -1,0 +1,405 @@
+# 02 — Monsters, Critters & 3D Rig Builders
+
+Everything hostile, neutral, or wildlife-related in `mesa-adventure`—from towering Badlands Ogres down to tiny blinking Fireflies and breakable Dungeon Loot Chests—subclasses `Monster`.
+
+---
+
+## 1. The Thin 1-Level Monster Taxonomy
+
+Located in `assets/monsters/base.py` (L15–L428):
+
+```mermaid
+classDiagram
+    class Monster {
+        <<abstract>>
+        +str family = "generic"
+        +bool indoor_allowed = True
+        +bool aquatic = False
+        +bool can_cast_magic = False
+        +bool never_engages = False
+        +tuple native_biomes = ()
+        +update_ai(dt, px, pz, world, player_alive) int
+        +take_damage(amount, from_x, from_z, knockback) tuple
+    }
+    class Undead {
+        +family = "undead"
+        +indoor_allowed = True
+    }
+    class Beast {
+        +family = "beast"
+        +indoor_allowed = False
+        +can_cast_magic = False
+    }
+    class Humanoid {
+        +family = "humanoid"
+        +indoor_allowed = True
+    }
+    class Aquatic {
+        +family = "aquatic"
+        +indoor_allowed = False
+        +aquatic = True
+    }
+    class Critter {
+        +family = "critter"
+        +indoor_allowed = False
+        +never_engages = True
+        +attack_damage = 0
+    }
+    class LootChest {
+        +family = "destructible"
+        +max_hp = 1
+        +move_speed = 0.0
+    }
+
+    Monster <|-- Undead : Skeleton, Zombie, Mage, UndeadCleric
+    Monster <|-- Beast : Badger, Bear, BrownBear, BrownHorse, Mushroom, RedSalamander, Goblin, Orc
+    Monster <|-- Humanoid : DwarvenMiner, ZombieDwarf, Ogre, OgreMage, Pirate
+    Monster <|-- Aquatic : (future water monsters)
+    Monster <|-- Critter : Penguin, Butterfly, Squirrel, Stoat, Frog, Lizard, Crab, GlowMoth, Firefly, Snake
+    Monster <|-- LootChest : Metal Loot Chest / Compass Chest
+```
+
+> **Design Note:** Notice that `Goblin`, `Orc`, and `Mushroom` subclass `Beast` (with `Mushroom` overriding `can_cast_magic = True` and `indoor_allowed = True` so it can inhabit Sporecap Sanctum, and `Goblin`/`Orc` overriding `indoor_allowed = True` so they can inhabit Shattered Keep). Always check class attributes when placing an outdoor species inside a dungeon!
+
+---
+
+## 2. Atomic Parameters of `Monster`
+
+### 2.1 Class-Level Trait Attributes (`assets/monsters/base.py` L18–L23)
+
+| Attribute | Type | Base Default | What It Controls & What Reads It |
+| :--- | :--- | :--- | :--- |
+| `family` | `str` | `"generic"` | Taxonomic badge (`"undead"`, `"beast"`, `"humanoid"`, `"aquatic"`, `"critter"`, `"destructible"`). Read by `wiki/export.py` for Explorer's Guide family filters. |
+| `indoor_allowed` | `bool` | `True` | `False` on `Beast`, `Aquatic`, `Critter`. Signals whether the creature may appear inside dungeons/tombs (enforced by unit tests & wiki traits). Override to `True` on dungeon-dwelling beasts. |
+| `aquatic` | `bool` | `False` | Read by `Monster.update_ai` (L331): if `False`, water blocks movement; if `True`, **dry land** blocks movement so the monster stays in rivers/lakes! |
+| `can_cast_magic` | `bool` | `False` | Set `True` on spellcasters (`Mage`, `OgreMage`, `Mushroom`, `UndeadCleric`). Exported to wiki traits. |
+| `never_engages` | `bool` | `False` | Set `True` on `Critter`. Forces `self.engaged = False` every frame even if struck, suppresses currency drops (`roll_monster_currency_drop`), and prevents `UndeadCleric`/`OgreMage` from buffing critters. |
+| `native_biomes` | `tuple[str, ...]` | `()` | Biome IDs (e.g. `("valley",)` or `("dark_forest",)`). Read by `wiki/export.py` (`_extract_biomes`) to link monsters to biome pages even if dynamically spawned. |
+
+### 2.2 Constructor (`__init__`) Arguments (`base.py` L25–L34)
+
+Every monster registered in `MONSTER_TYPES` **must** accept these standard keyword arguments so `spawn_monster(...)` and `wiki/export.py` can instantiate it cleanly:
+
+| Parameter | Type | Default | Meaning |
+| :--- | :--- | :--- | :--- |
+| `monster_id` | `str` | *(required)* | Unique instance identifier in the zone (e.g. `"valley_badger_guard"` or `"sun_tomb_r04_m1"`). Keys `CombatVisualManager._monster_visuals` and seeds `self._rng`. |
+| `x`, `z` | `float` | *(required)* | Spawn world coordinates (`home_x`, `home_z`). Used as the center of idle wandering (`1.2–4.2u` radius) and leash tethered distance (`leash_range * 1.4`). |
+| `y` | `float` | `0.0` | Initial ground elevation (`sample_terrain_height(x, z)` outdoors, `0.0` in tombs). Updated every AI tick. |
+| `temperament` | `str` | `"aggressive"` | Must be `"passive"` or `"aggressive"` (`ValueError` otherwise).<br>• `"aggressive"`: auto-engages when player enters `sight_range`, and drops coins (`72%` chance) when defeated.<br>• `"passive"`: wanders peacefully until struck via `take_damage()`, then turns `engaged = True` until leashed; never drops currency (`roll_monster_currency_drop`). Note: some subclasses like `ZombieDwarf`, `Pirate`, `Goblin`, `Orc`, `RedSalamander` force `temperament="aggressive"` in `super().__init__`, while `Critter` forces `"passive"`. |
+| `facing_deg` | `float` | `0.0` | Initial yaw (`0° = +Z North`). Also used for directional mechanics like `Badger`'s `±75°` frontal shield block! |
+| `seed` | `int` | `0` | Deterministic RNG seed (`seed ^ hash(monster_id)`) for idle wander points, damage rolls, and visual variants (such as `Butterfly.color_index`). |
+
+### 2.3 Stat Properties (Override in Subclasses, `base.py` L76–L122)
+
+| Property | Type | Default (`Monster`) | Meaning & Gameplay Impact |
+| :--- | :--- | :--- | :--- |
+| `species_id` *(abstract)* | `str` | — | Lowercase snake_case registry key (e.g. `"red_salamander"`). **Must** match its key in `MONSTER_TYPES` and `MONSTER_VISUAL_BUILDERS`. |
+| `name` *(abstract)* | `str` | — | Human-readable display name shown above the HP bar, in the Combat Log, and in the Explorer's Guide. |
+| `max_hp` *(abstract)* | `int` | — | Starting/maximum hit points (`1` for critters/chests, `5–10` for standard foes, `26–32` for Ogres). |
+| `move_speed` | `float` | `2.75` | Chase speed (`u/s`) when `engaged == True`. (Compare player walk `4.5 u/s`, sprint `7.2 u/s`.) Multiply by `self.bless_speed_multiplier` if supporting Bless! |
+| `wander_speed` | `float` | `1.25` | Relaxed patrol speed (`u/s`) when unengaged. |
+| `sight_range` | `float` | `11.5` | Aggro detection radius (`u`) for `"aggressive"` monsters. |
+| `leash_range` | `float` | `20.0` | Monster disengages (`engaged = False`) if player exceeds `leash_range` from monster OR monster exceeds `leash_range * 1.4` from `(home_x, home_z)`. |
+| `attack_range` | `float` | `1.85` | Melee strike reach (`u`). Monster stops advancing at `attack_range * 0.86` so it doesn't overlap inside the player. |
+| `attack_damage` | `int` | `1` | Damage dealt per melee swing. If holding `self.weapon`, return `self.weapon.roll_damage(self._rng)`. |
+| `attack_cooldown` | `float` | `1.35` | Seconds between consecutive melee attacks. |
+| `collision_radius` | `float` | `0.42` | Horizontal radius (`u`) used both for world wall/prop collision AND for widening the player's weapon hit check (`dist <= weapon.reach + m.collision_radius`). Make larger for big monsters (e.g. `Ogre` uses `0.85`). |
+
+### 2.4 Runtime State & AI Hooks
+
+- **Timers & Flags on every `Monster`:**
+  - `hp: int`, `alive: bool`, `engaged: bool`
+  - `walk_phase: float`, `speed_ratio: float` (`0..1`) — read by the 3D Visual class to swing legs/arms proportionally to movement speed.
+  - `hit_flash_timer: float` (`0.24s` on hit) — read by the Visual class to flash body parts coral-red `(255, 118, 102)`.
+  - `attack_swing_timer: float` (`0.30s` on melee strike) — read by the Visual class to animate a weapon/claw swing.
+  - `death_timer: float` — counts up once `hp <= 0`; at `1.25s`, `self.removed = True` (unless a subclass like overworld monsters or chests overrides behavior).
+  - `heal_fx_timer`, `bless_timer`, `regen_timer` — ticked by `CombatController` via `m.tick_restorative_effects(dt)` and rendered as orbiting colored aura bars by `CombatVisualManager`.
+- **Optional Special AI Methods Checked by `CombatController.update` (`assets/combat/controller.py` L257–L293):**
+  1. **Ranged Projectiles:** Queue `MagicProjectile` instances into `self._pending_projectiles` inside `update_ai(...)` (see `assets/monsters/mage.py` or `mushroom.py`). `CombatController` drains them every frame via `m.pop_projectiles()`.
+  2. **Ally Enrage Buffs:** Implement `try_cast_ally_buff(self, dt: float, monsters: list[Monster]) -> list[Monster]` (see `assets/monsters/ogre_mage.py`).
+  3. **Restorative / Blessing Spells:** Implement `try_cast_restorative(self, dt: float, monsters: list[Monster]) -> list[tuple[MagicAttack, Monster, int]]` (see `assets/monsters/undead_cleric.py`).
+
+---
+
+## 3. How 3D Monster Visuals Work (`assets/monsters/visuals.py`)
+
+Every species in `MONSTER_TYPES` maps to a visual class in `MONSTER_VISUAL_BUILDERS` at the bottom of `assets/monsters/visuals.py` (L4768).
+
+### Required Visual Class Interface
+```python
+class MyMonsterVisual:
+    def __init__(self, monster: Monster, world_root: Entity, ui_root: Entity) -> None: ...
+    def update(self, time_s: float, px: float, pz: float, show_ui: bool) -> None: ...
+    def destroy_all(self) -> None: ...
+```
+
+### Anatomy of a Blocky Articulated Rig
+1. **Hierarchy:**
+   - `self.root = Entity(parent=world_root, position=(monster.x, monster.y, monster.z))` — follows world position and `rotation_y = monster.facing_deg`.
+   - `self.body_pivot = Entity(parent=self.root)` — used for walk bobbing (`y = abs(sin(walk_phase)) * 0.05 * speed_ratio`) and death toppling (`rotation_x = -86.0 * t`).
+   - Limb pivots (`self.leg_l`, `self.leg_r`, `self.arm_l`, `self.arm_r`, `self.head_pivot`, `self.tail_pivot`) positioned at hip/shoulder/neck joints so setting `leg_l.rotation_x = stride` swings the whole limb naturally around the joint!
+   - `self.shadow` — flat translucent unlit cube parented to `world_root` at `(m.x, m.y + 0.03, m.z)`.
+   - `self.hp_bg`, `self.hp_fill`, `self.label_text` — overhead `camera.ui` elements parented to `ui_root` using `_ui_layer(..., 6/7/8)`, **except** for tiny critters listed in `_TINY_CRITTERS` (`assets/combat/visuals.py` L134), where `show_ui` is suppressed automatically.
+2. **Colors & Model-Paint Swatches (`assets/colors.py`):**
+   - Pass RGB `0..255` tuples via `color.rgb32(r, g, b)`.
+   - Track non-emissive body parts in `self._parts: list[tuple[Entity, tuple[int, int, int]]]` so hit-flashing can tint them red and restore their original RGB cleanly.
+   - When `wiki/export.py` runs, it instantiates your `*Visual` class against `_ShimEntity`, walks every child primitive, and maps each RGB color through `nearest_paint(rgb)` (`PaintColor` in `assets/colors.py`) to build the miniature-paint swatch bar automatically!
+
+---
+
+## 4. Complete Recipe: Creating a New Monster Manually
+
+Let's walk through adding a brand-new Beast monster called **`SandWolf`** (`species_id = "sand_wolf"`) armed with a bite melee attack, roaming the **Red-Rock Mesa** (and optionally spawning inside a dungeon).
+
+### Step 1 — Create `assets/monsters/sand_wolf.py`
+Create a pure-Python file (no `ursina` imports!):
+
+```python
+"""Sand Wolf monster definition (outdoors Beast roaming Red-Rock Mesa)."""
+from __future__ import annotations
+
+from assets.monsters.base import Beast
+
+
+class SandWolf(Beast):
+    """Lean tawny desert wolf with amber eyes that stalks the outer sandstone washes of Red-Rock Mesa."""
+
+    # Class-level traits (read by AI, tests, and wiki/export.py)
+    native_biomes: tuple[str, ...] = ("mesa",)
+    # Set indoor_allowed = True ONLY if you also plan to spawn this monster in a TombDungeon!
+    indoor_allowed: bool = False
+
+    @property
+    def species_id(self) -> str:
+        return "sand_wolf"
+
+    @property
+    def name(self) -> str:
+        return "Sand Wolf"
+
+    @property
+    def max_hp(self) -> int:
+        return 7
+
+    @property
+    def move_speed(self) -> float:
+        base = 3.45
+        return base * self.bless_speed_multiplier if self.is_blessed else base
+
+    @property
+    def wander_speed(self) -> float:
+        return 1.40
+
+    @property
+    def sight_range(self) -> float:
+        return 12.0
+
+    @property
+    def attack_range(self) -> float:
+        return 1.80
+
+    @property
+    def attack_damage(self) -> int:
+        return 2 + (self.bless_damage_bonus if self.is_blessed else 0)
+
+    @property
+    def attack_cooldown(self) -> float:
+        return 1.15
+
+    @property
+    def collision_radius(self) -> float:
+        return 0.46
+```
+
+> **Tip:** Notice the clean class docstring! `wiki/export.py` extracts `cls.__doc__` directly as the Explorer's Guide lore description—keep it immersive and free of code jargon (never write *"Subclasses `Beast`"* in the docstring).
+
+### Step 2 — Register in `assets/monsters/__init__.py`
+1. Import `SandWolf`:
+   ```python
+   from assets.monsters.sand_wolf import SandWolf
+   ```
+2. Add `"sand_wolf": SandWolf` to `MONSTER_TYPES` (`assets/monsters/__init__.py` L40–L69).
+3. Add `"SandWolf"` to `__all__`.
+
+### Step 3 — Build the 3D Rig in `assets/monsters/visuals.py`
+Add `SandWolfVisual` above `MONSTER_VISUAL_BUILDERS` and register `"sand_wolf": SandWolfVisual`:
+
+```python
+class SandWolfVisual:
+    """Articulated blocky 4-legged Sand Wolf with snout, ears, bushy tail, and glowing amber eyes."""
+
+    def __init__(self, monster: Monster, world_root: Entity, ui_root: Entity) -> None:
+        self.monster = monster
+        self.root = Entity(parent=world_root, position=(monster.x, monster.y, monster.z))
+        self.body_pivot = Entity(parent=self.root)
+        self._parts: list[tuple[Entity, tuple[int, int, int]]] = []
+
+        coat = (196, 152, 98)       # Buckskin Tan
+        coat_dark = (138, 96, 64)   # Timber Umber
+        belly = (232, 212, 154)     # Sandstone Buff
+        nose_dark = (30, 26, 26)
+        eye_amber = (250, 206, 66)
+
+        def part(pos, sc, rgb, par=None, emissive=False, rot=(0, 0, 0)) -> Entity:
+            e = Entity(
+                parent=par or self.body_pivot,
+                model="cube",
+                position=pos,
+                scale=sc,
+                rotation=rot,
+                color=color.rgb32(*rgb),
+                shader=unlit_shader if emissive else lit_with_shadows_shader,
+                unlit=emissive,
+            )
+            if not emissive and rgb != nose_dark:
+                self._parts.append((e, rgb))
+            return e
+
+        # Torso + lighter underbelly (+Z is forward!)
+        part((0.0, 0.52, 0.0), (0.42, 0.34, 0.86), coat)
+        part((0.0, 0.38, 0.02), (0.36, 0.10, 0.76), belly)
+        part((0.0, 0.58, 0.24), (0.46, 0.38, 0.38), coat_dark)  # shoulder ruff
+
+        # 4 articulated leg pivots
+        self.leg_fl = Entity(parent=self.body_pivot, position=(-0.15, 0.38, 0.28))
+        part((0.0, -0.19, 0.0), (0.12, 0.38, 0.12), coat, par=self.leg_fl)
+        self.leg_fr = Entity(parent=self.body_pivot, position=(0.15, 0.38, 0.28))
+        part((0.0, -0.19, 0.0), (0.12, 0.38, 0.12), coat, par=self.leg_fr)
+        self.leg_bl = Entity(parent=self.body_pivot, position=(-0.15, 0.38, -0.28))
+        part((0.0, -0.19, 0.0), (0.12, 0.38, 0.12), coat_dark, par=self.leg_bl)
+        self.leg_br = Entity(parent=self.body_pivot, position=(0.15, 0.38, -0.28))
+        part((0.0, -0.19, 0.0), (0.12, 0.38, 0.12), coat_dark, par=self.leg_br)
+
+        # Head + snout + pointed ears + glowing eyes
+        self.head_pivot = Entity(parent=self.body_pivot, position=(0.0, 0.68, 0.44))
+        part((0.0, 0.06, 0.10), (0.34, 0.30, 0.32), coat, par=self.head_pivot)
+        part((0.0, -0.02, 0.32), (0.20, 0.16, 0.24), belly, par=self.head_pivot)
+        part((0.0, 0.03, 0.44), (0.08, 0.07, 0.06), nose_dark, par=self.head_pivot)
+        part((-0.11, 0.26, 0.06), (0.09, 0.14, 0.08), coat_dark, par=self.head_pivot)
+        part((0.11, 0.26, 0.06), (0.09, 0.14, 0.08), coat_dark, par=self.head_pivot)
+        part((-0.10, 0.10, 0.265), (0.05, 0.05, 0.03), eye_amber, par=self.head_pivot, emissive=True)
+        part((0.10, 0.10, 0.265), (0.05, 0.05, 0.03), eye_amber, par=self.head_pivot, emissive=True)
+
+        # Bushy tail pivot
+        self.tail_pivot = Entity(parent=self.body_pivot, position=(0.0, 0.56, -0.44))
+        part((0.0, -0.06, -0.20), (0.14, 0.14, 0.42), coat_dark, par=self.tail_pivot, rot=(-25, 0, 0))
+
+        self.shadow = Entity(
+            parent=world_root,
+            model="cube",
+            scale=(0.68, 0.03, 0.92),
+            color=color.rgba32(12, 14, 22, 105),
+            shader=unlit_shader,
+            unlit=True,
+        )
+        self.hp_bg = _ui_layer(Entity(parent=ui_root, model="quad", scale=(0.14, 0.014), color=color.rgba32(14, 16, 24, 210), enabled=False), 6)
+        self.hp_fill = _ui_layer(Entity(parent=ui_root, model="quad", scale=(0.13, 0.009), color=color.rgb32(236, 78, 66), enabled=False), 7)
+        self.label_text = _ui_layer(Text(parent=ui_root, text="", origin=(0, 0), scale=0.58, color=color.rgb32(246, 238, 222), use_tags=False, enabled=False), 8)
+        self._last_label: str = ""
+        self._was_flashing: bool = False
+
+    def destroy_all(self) -> None:
+        destroy(self.root)
+        destroy(self.shadow)
+        destroy(self.hp_bg)
+        destroy(self.hp_fill)
+        destroy(self.label_text)
+
+    def update(self, time_s: float, px: float, pz: float, show_ui: bool) -> None:
+        m = self.monster
+        if m.removed:
+            for e in (self.root, self.shadow, self.hp_bg, self.hp_fill, self.label_text):
+                _set_enabled(e, False)
+            return
+
+        dist2 = (m.x - px) ** 2 + (m.z - pz) ** 2
+        in_view = dist2 <= (56.0 * 56.0)
+        _set_enabled(self.root, in_view)
+        _set_enabled(self.shadow, in_view and m.alive)
+        if not in_view:
+            for e in (self.hp_bg, self.hp_fill, self.label_text):
+                _set_enabled(e, False)
+            return
+
+        self.root.position = (m.x, m.y, m.z)
+        self.root.rotation_y = m.facing_deg
+        self.shadow.position = (m.x, m.y + 0.03, m.z)
+
+        if not m.alive:
+            t = min(1.0, m.death_timer / 0.40)
+            self.body_pivot.rotation_z = 88.0 * t
+            self.body_pivot.y = -0.18 * t
+            for e in (self.hp_bg, self.hp_fill, self.label_text):
+                _set_enabled(e, False)
+            return
+
+        self.body_pivot.rotation_z = 0.0
+        stride = math.sin(m.walk_phase) * 32.0 * m.speed_ratio
+        self.leg_fl.rotation_x = stride
+        self.leg_br.rotation_x = stride
+        self.leg_fr.rotation_x = -stride
+        self.leg_bl.rotation_x = -stride
+        self.body_pivot.y = abs(math.sin(m.walk_phase)) * 0.05 * m.speed_ratio
+        self.tail_pivot.rotation_y = math.sin(time_s * 4.2 + m.x) * 14.0
+        self.head_pivot.rotation_x = -24.0 * math.sin((m.attack_swing_timer / 0.30) * math.pi) if m.attack_swing_timer > 0.0 else 0.0
+
+        flashing = m.hit_flash_timer > 0.0
+        if flashing != self._was_flashing:
+            self._was_flashing = flashing
+            for e, base_rgb in self._parts:
+                e.color = color.rgb32(255, 118, 102) if flashing else color.rgb32(*base_rgb)
+
+        ui_pos = _world_to_ui(Vec3(m.x, m.y + 1.35, m.z)) if show_ui else None
+        if ui_pos is not None and dist2 <= (26.0 * 26.0):
+            ux, uy = ui_pos
+            ratio = max(0.0, min(1.0, m.hp / max(1, m.max_hp)))
+            self.hp_bg.position = (ux, uy, 0.0)
+            self.hp_fill.scale_x = 0.13 * ratio
+            self.hp_fill.position = (ux - 0.065 * (1.0 - ratio), uy, 0.0)
+            self.label_text.position = (ux, uy + 0.022, 0.0)
+            lbl = f"{m.name} [{m.hp}/{m.max_hp}]"
+            if self._last_label != lbl:
+                self._last_label = lbl
+                self.label_text.text = lbl
+            for e in (self.hp_bg, self.hp_fill, self.label_text):
+                _set_enabled(e, True)
+        else:
+            for e in (self.hp_bg, self.hp_fill, self.label_text):
+                _set_enabled(e, False)
+```
+
+Then add `"sand_wolf": SandWolfVisual,` to `MONSTER_VISUAL_BUILDERS` (`assets/monsters/visuals.py` L4768).
+
+### Step 4A — Spawn in the Overworld (`world/overworld_data.py`)
+Open `world/overworld_data.py` around L952 (`overworld_monsters = [...]`) and append tuple entries `(species_id, monster_id, x, z, temperament, facing_deg, seed)`:
+```python
+("sand_wolf", "mesa_wolf_1", 22.0, -16.0, "aggressive", -45.0, 1401),
+("sand_wolf", "mesa_wolf_2", -20.5, 18.5, "passive", 120.0, 1402),
+```
+*(Keep aggressive spawns away from `FAST_TRAVEL_SPOTS["mesa"]` at `(2.3, -1.2)` so fast-traveling players aren't ambushed on arrival!)*
+
+### Step 4B — (Alternative) Spawn Inside a Roguelike Tomb (`world/tomb_dungeon.py`)
+If your monster is for a dungeon (ensure `indoor_allowed = True` on the class!):
+1. Open `world/tomb_dungeon.py` around L790–L890 inside `TombDungeon.generate`, where `rm_monsters` is populated per `theme` (`"sun_tomb"`, `"echoing_caverns"`, `"ancient_vault"`, `"shattered_keep"`, `"smugglers_grotto"`, `"sporecap_sanctum"`).
+2. Add your `species_id` to the theme's weighted species pool and call `spawn_monster(sp_choice, f"{theme}_r{rid:02d}_m{mi}", sx, sz, y=0.0, temperament=..., facing_deg=..., seed=...)`.
+
+### Step 5 — If Creating a Tiny Critter
+If subclassing `Critter` instead of `Beast`:
+- Add its `species_id` to `_TINY_CRITTERS` in `assets/combat/visuals.py` (L134) if you never want an overhead HP bar or nameplate over it even when `[X]` is toggled on.
+- Optionally add predator-flee or nocturnal speed rules in `EmergenceManager.tick_local_ecosystem` (`core/emergence.py` L1000+).
+
+### Step 6 — Export Wiki & Run Unit Tests
+```powershell
+python wiki/export.py --out wiki/data.json
+python -m unittest tests/test_mesa.py
+```
+
+---
+
+## 5. Checklist & Common Pitfalls
+
+- [ ] **Matching `species_id`:** `cls().species_id`, `MONSTER_TYPES[key]`, and `MONSTER_VISUAL_BUILDERS[key]` **must** all use the exact same string. `tests/test_mesa.py` automatically iterates `MONSTER_TYPES` and will fail if a visual builder is missing!
+- [ ] **Constructor defaults:** Never require extra positional arguments in `__init__` beyond `(monster_id, x, z, ...)`. `wiki/export.py` instantiates every monster with test coordinates to inspect its stats and 3D model.
+- [ ] **Super `init` attributes:** Always call `super().__init__(...)` first—forgetting it leaves `self._wander_x`, `self._rng`, or `self.bless_timer` undefined and crashes on the first frame.
+- [ ] **Screen-edge UI projection:** Always check `if ui_pos is not None:` on `_world_to_ui(...)` before setting `.position` on `hp_bg`/`label_text` (otherwise looking away from the monster behind the camera crashes with `TypeError: cannot unpack None`).
+- [ ] **Wiki immersion:** Check `cls.__doc__`—avoid Python class names, backticks, or implementation notes in the monster's docstring.

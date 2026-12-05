@@ -1,0 +1,307 @@
+# 03 — Weapons, Spells & Combat Pipeline
+
+This chapter covers physical/ranged/arcane weapons (`assets/weapons/`), shields, ranked offensive and restorative spells (`assets/magic/`), active player buffs (`core/player_effects.py`), and how `CombatController` (`assets/combat/`) resolves hits, projectiles, and bouncing currency drops.
+
+---
+
+## 1. Weapons & Shields (`assets/weapons/base.py`)
+
+### 1.1 Thin 1-Level Weapon Taxonomy
+
+```mermaid
+classDiagram
+    class Weapon {
+        <<abstract>>
+        +str id*
+        +str name*
+        +int min_damage*
+        +int max_damage*
+        +str category = "melee"
+        +str damage_type = "physical"
+        +float reach = 2.6
+        +float arc_half_deg = 75.0
+        +float swing_duration = 0.26
+        +float first_person_swing_scale = 1.5
+        +float cooldown = 0.38
+        +float knockback = 3.2
+        +roll_damage(rng) int
+        +can_hit(px, pz, facing_deg, tx, tz, target_radius) bool
+    }
+    class MeleeWeapon {
+        +category = "melee"
+        +damage_type = "physical"
+    }
+    class RangedWeapon {
+        +category = "ranged"
+        +damage_type = "physical"
+        +reach = 12.0
+        +projectile_speed = 14.0
+    }
+    class MagicWeapon {
+        +category = "magic"
+        +damage_type = "magic"
+        +reach = 12.5
+    }
+
+    Weapon <|-- MeleeWeapon : ShortSword, Trident, Pickaxe, SmallClub, GreatSword, HugeClub, Cutlass
+    Weapon <|-- RangedWeapon : (future bows / crossbows)
+    Weapon <|-- MagicWeapon : (future staves / wands)
+```
+
+### 1.2 Weapon Parameters (`assets/weapons/base.py` L23–L104)
+
+| Property | Type | Base Default | Meaning & What Reads It |
+| :--- | :--- | :--- | :--- |
+| `id` *(abstract)* | `str` | — | Unique key in `WEAPON_CATALOG` (e.g. `"short_sword"`, `"trident"`). |
+| `name` *(abstract)* | `str` | — | Display name used in Combat Log messages and Explorer's Guide equipment cards. |
+| `min_damage`, `max_damage` *(abstract)* | `int` | — | Inclusive integer damage range rolled uniformly via `rng.randint(min_damage, max_damage)`. |
+| `category` | `str` | `"melee"` | `"melee"` \| `"ranged"` \| `"magic"`. |
+| `damage_type` | `str` | `"physical"` | `"physical"` \| `"magic"`. Passed into `CombatEvent.damage_type` (tints floating damage numbers). |
+| `reach` | `float` | `2.6` | Max center-to-edge strike distance (`dist <= self.reach + target_radius`). |
+| `arc_half_deg` | `float` | `75.0` | Half-angle of the horizontal cleave cone (`±75°` = `150°` total front arc). Targets closer than `0.55u` always connect regardless of facing. |
+| `swing_duration` | `float` | `0.26` | Duration (`s`) of the 3D sword slash animation (`CombatController.swing_timer`). |
+| `first_person_swing_scale` | `float` | `1.5` | Multiplier extending first-person `[V]` weapon swing visibility so fast swings stay readable on camera. |
+| `cooldown` | `float` | `0.38` | Minimum seconds between player swings (`CombatController.cooldown_timer`). |
+| `knockback` | `float` | `3.2` | Impulse velocity (`u/s`) applied to struck monsters away from the attacker. |
+
+### 1.3 `Shield` Dataclass (`assets/weapons/base.py` L402–L409)
+- Frozen dataclass `(id="iron_rimmed_shield", name="Iron-Rimmed Shield", block_reduction=1)`.
+- Used by `Badger.take_damage` (`assets/monsters/badger.py` L88–L95): if the attacker is within `±75°` of `self.facing_deg`, incoming damage is reduced by `block_reduction` (minimum `1` damage) and knockback is multiplied by `0.75`.
+
+---
+
+## 2. Spells, Ranks & Charges (`assets/magic/spells.py`)
+
+Spells are a first-class taxonomy alongside Monsters, Biomes, and Professions—complete with their own animated **Spells** tab in the Explorer's Guide.
+
+### 2.1 `SpellRank` Hierarchy (`spells.py` L15–L41)
+
+| Enum Member | `id` | `label` | `tier` | Wiki Projectile Visual Scaling (`wiki/export.py` L1238) |
+| :--- | :--- | :--- | :--- | :--- |
+| `SpellRank.APPRENTICE` | `"apprentice"` | `"Apprentice"` | `1` | Compact modest orb (`0.15 * caster_scale`) + 2 tiny trailing sparks |
+| `SpellRank.ADEPT` | `"adept"` | `"Adept"` | `2` | Larger radiant plasma core (`0.28 * caster_scale`) + 4 orbiting shards + 3-spark comet tail |
+| `SpellRank.ARCHMAGE` | `"archmage"` | `"Archmage"` | `3` | Scaled up further (`0.35 * caster_scale`) + orbiting shards + comet tail |
+| `SpellRank.WIZARD` | `"wizard"` | `"Wizard"` | `4` | Largest apex bolt (`0.42 * caster_scale`) + orbiting shards + comet tail |
+
+### 2.2 Spell Class Hierarchy & Catalogs
+
+```mermaid
+classDiagram
+    class MagicAttack {
+        <<abstract>>
+        +SpellRank rank = APPRENTICE
+        +str school = "projectile"
+        +str effect_type = "damage"
+        +str target_type = "enemy"
+        +can_cast_on(caster_faction, target_faction, is_manual_player) bool
+        +cast(owner_id, owner_name, origin, target, seq, rng) list~MagicProjectile~
+    }
+    class MagicBolt {
+        +school = "projectile"
+        +effect_type = "damage"
+    }
+    class RestorativeSpell {
+        +school = "restorative"
+        +target_type = "self_or_allies"
+    }
+
+    MagicAttack <|-- MagicBolt
+    MagicBolt <|-- ApprenticeMagicBolt : Mage (1-2 dmg)
+    MagicBolt <|-- AdeptMagicBolt : OgreMage (4-6 dmg)
+    MagicBolt <|-- SporeBolt : Mushroom (1-2 dmg, yellow)
+    MagicAttack <|-- AdeptEnrage : OgreMage -> Ogre (+3 dmg, 1.35x spd, 7s)
+    MagicAttack <|-- RestorativeSpell
+    RestorativeSpell <|-- ApprenticeHeal : UndeadCleric (3-5 HP instant)
+    RestorativeSpell <|-- ApprenticeBless : UndeadCleric & Town Cleric (+1 dmg, 1.15x spd, 600s)
+    RestorativeSpell <|-- ApprenticeRegen : UndeadCleric (1 HP / 4s for 120s)
+```
+
+**Two Dictionaries in `assets/magic/spells.py` (L730–L743):**
+- **`SPELL_CATALOG`**: Ranked canonical spells exported to the Explorer's Guide **Spells** tab (`apprentice_magic_bolt`, `adept_magic_bolt`, `adept_enrage`, `apprentice_heal`, `apprentice_bless`, `apprentice_regen`).
+- **`MAGIC_CATALOG`**: Superset containing generic `magic_bolt`, creature-specific `spore_bolt`, plus `**SPELL_CATALOG`.
+
+### 2.3 Atomic `MagicAttack` Parameters (`spells.py` L66–L255)
+
+| Property | Type | Default | Purpose |
+| :--- | :--- | :--- | :--- |
+| `id`, `name` | `str` | *(abstract)* | Registry key (e.g. `"apprentice_bless"`) and UI/Wiki display name (`"Apprentice's Bless"`). |
+| `rank` | `SpellRank` | `APPRENTICE` | Tier enum (`APPRENTICE`, `ADEPT`, `ARCHMAGE`, `WIZARD`). |
+| `school` | `str` | `"projectile"` | `"projectile"` \| `"buff"` \| `"restorative"`. Controls whether `wiki/export.py` renders a flying bolt or 8 orbiting vertical aura bars! |
+| `effect_type` | `str` | `"damage"` | `"damage"` \| `"buff"` \| `"healing"` \| `"regen"`. Selects HUD buff icon style (`blue_cross`, `green_cross`, `red_orb`) and combat log wording. |
+| `target_type` | `str` | `"enemy"` | `"enemy"` \| `"allies"` \| `"self"` \| `"self_or_allies"`. When `"allies"` + `target_monsters` is non-empty, `wiki/export.py` showcases the buffed target monster (e.g. crimson-tinted enraged Ogre)! |
+| `casters` | `tuple[str, ...]` | `()` | Ordered tuple of monster `species_id`s that cast this spell (`casters[0]` is used as the 3D showcase model in the Explorer's Guide). |
+| `target_monsters` | `tuple[str, ...]` | `()` | Monster `species_id`s affected by ally-only buffs (e.g. `("ogre",)` on `AdeptEnrage`). |
+| `min_damage`, `max_damage` | `int` | *(abstract)* | Projectile damage range (`0` on restorative/buff spells). |
+| `healing_min`, `healing_max` | `int` | `0` | Instant HP restored by `roll_healing(rng)`. |
+| `regen_tick_hp`, `regen_tick_interval` | `int`, `float` | `0`, `0.0` | Periodic HoT tick amount and interval in seconds (e.g. `1` HP every `4.0s`). |
+| `damage_bonus`, `speed_multiplier` | `int`, `float` | `0`, `1.0` | Flat melee bonus damage and movement multiplier while active. |
+| `buff_duration` | `float` | `0.0` | Duration in seconds (`600.0` = 10 min for Bless, `120.0` = 2 min for Regen, `7.0` for Enrage). |
+| `cast_fx_duration` | `float` | `1.6` | Duration (`s`) of transient cast-time aura bars for instant heals (`ApprenticeHeal`). |
+| `persistent_fx` | `bool` | `False` | `True` when orbiting aura bars stay visible for the entire `buff_duration`. |
+| `cast_range`, `cooldown` | `float` | `12.5`, `1.95` | Max targeting distance (`u`) and per-cast cooldown (`s`). |
+| `projectile_speed`, `projectile_radius`, `max_age` | `float` | `9.5`, `0.28`, `2.6` | Flight speed (`u/s`), collision sphere radius (`u`), and lifetime (`s`) of spawned `MagicProjectile`s. |
+| `max_uses`, `recharge_seconds` | `int`, `float \| None` | `6`, `10.0` | Per-spell charge pool (instead of a shared mana bar) managed by `SpellSlot`. `None` disables passive recharge until rest (`SpellSlot.restore()`). |
+| `color_rgb`, `core_rgb` | `tuple[int,int,int]` | Purple/White | Outer glow RGB and bright inner core RGB (`0..255`) for projectiles, auras, and wiki paint swatches. |
+| `description` | `str` | `""` | Lore/mechanics summary displayed in the Explorer's Guide. |
+
+### 2.4 Faction Targeting & "Refresh, Never Stack" Rule
+- **`can_cast_on(caster_faction, target_faction, is_manual_player=False)` (`spells.py` L217):**
+  - AI monsters (`caster_faction="monster"`) only cast restorative/buff spells on `"monster"` targets—never on players or explorers.
+  - Friendly NPCs (`Town Cleric`, explorers) never cast restorative spells on monsters.
+  - Manual player casts (`is_manual_player=True`) can target anyone.
+- **Refresh, Never Stack:**
+  - On the player (`PlayerEffectManager.apply_spell` in `core/player_effects.py` L50): `self.active` is a `dict[spell_id, ActiveSpellEffect]`. Re-casting `apprentice_bless` overwrites `self.active["apprentice_bless"]` back to full `600.0s` duration—it **never** stacks duplicate icons or double-counts `+damage_bonus`.
+  - On monsters (`Monster.apply_bless` / `apply_regen` in `assets/monsters/base.py` L149–L174): `self.bless_timer = max(self.bless_timer, duration)` refreshes the timer cleanly without stacking multipliers.
+
+---
+
+## 3. Player Combat & Currency Drops (`assets/combat/controller.py`)
+
+1. **Attacking (`CombatController.try_attack` L101):**
+   - Triggered by `Left-Click` or `[J]`. Auto-unsheaths weapon if sheathed.
+   - Tests every alive monster in `active_monsters` with `self.weapon.can_hit(px, pz, facing_deg, m.x, m.z, target_radius=m.collision_radius)`. (Multiple monsters in the cleave cone can be hit by one swing!)
+   - Calls `m.take_damage(dmg, px, pz, knockback=self.weapon.knockback)`.
+   - On kill (`species_id != "loot_chest"`): increments `total_defeated` and calls `roll_monster_currency_drop(m)` (`core/currency.py` L128):
+     - Passive monsters & Critters: **`0c`**
+     - Aggressive standard monsters: **`72%` chance of `1–15c`**
+     - Aggressive Ogres / Ogre Mages: **`72%` chance of `15–25c`**
+     - Spawns `1–3` physical bouncing `CoinDrop` entities (`_spawn_coin_burst`) that arc upward, bounce once on the floor, and after `0.48s` magnetically zip into the player!
+2. **Incoming Damage & Graceful Recovery (`_apply_player_damage` L172):**
+   - `hurt_grace_timer = 0.65s` prevents instant multi-hit frame-shredding.
+   - If player `hp` reaches `0`, the player is **knocked out** (never permadeath): HP restores to `max_hp` (`20`), all monsters disengage, and `main.py` teleports the player to Room 01 (if in a tomb) or Red-Rock Mesa (if outdoors).
+   - Out of combat (no `engaged` monsters), the player passively regenerates `+1 HP` every `3.5s` (`L386–L390`).
+
+---
+
+## 4. Recipes
+
+### Recipe A: Adding a New Melee Weapon (`Warhammer`)
+1. **Define the class & register in `assets/weapons/base.py`:**
+   ```python
+   class Warhammer(MeleeWeapon):
+       """Heavy rune-stamped iron warhammer with high knockback."""
+
+       @property
+       def id(self) -> str:
+           return "warhammer"
+
+       @property
+       def name(self) -> str:
+           return "Warhammer"
+
+       @property
+       def min_damage(self) -> int:
+           return 3
+
+       @property
+       def max_damage(self) -> int:
+           return 7
+
+       @property
+       def reach(self) -> float:
+           return 2.65
+
+       @property
+       def arc_half_deg(self) -> float:
+           return 70.0
+
+       @property
+       def cooldown(self) -> float:
+           return 0.68
+
+       @property
+       def knockback(self) -> float:
+           return 4.8
+   ```
+   Add `"warhammer": Warhammer()` to `WEAPON_CATALOG` at the bottom of `assets/weapons/base.py` and re-export `Warhammer` in `assets/weapons/__init__.py`.
+2. **Equip on a Monster:** In your monster's `__init__`, set `self.weapon = Warhammer()` and return `self.weapon.roll_damage(self._rng)` from `attack_damage`. (`wiki/export.py` automatically inspects `inst.weapon` and displays its name and `3–7` damage range!)
+3. **(Optional) Make it an Inventory Item:** Add an `InventoryItem(item_id="warhammer", name="Warhammer", category="weapon", icon_key="warhammer", ...)` helper in `core/inventory.py` and add an `elif icon_key == "warhammer":` 2D quad icon block in `_build_item_icon` (`ui/inventory_ui.py` L20).
+
+---
+
+### Recipe B: Adding a New Projectile Attack Spell (`ArchmageFrostbolt`)
+1. **Subclass `MagicBolt` in `assets/magic/spells.py`:**
+   ```python
+   class ArchmageFrostbolt(MagicBolt):
+       """Piercing glacial shard of Archmage rank."""
+
+       @property
+       def id(self) -> str:
+           return "archmage_frostbolt"
+
+       @property
+       def name(self) -> str:
+           return "Archmage's Frostbolt"
+
+       @property
+       def rank(self) -> SpellRank:
+           return SpellRank.ARCHMAGE
+
+       @property
+       def min_damage(self) -> int:
+           return 6
+
+       @property
+       def max_damage(self) -> int:
+           return 9
+
+       @property
+       def cast_range(self) -> float:
+           return 15.0
+
+       @property
+       def projectile_speed(self) -> float:
+           return 11.5
+
+       @property
+       def max_uses(self) -> int:
+           return 8
+
+       @property
+       def color_rgb(self) -> tuple[int, int, int]:
+           return (74, 212, 255)
+
+       @property
+       def core_rgb(self) -> tuple[int, int, int]:
+           return (226, 252, 255)
+
+       @property
+       def casters(self) -> tuple[str, ...]:
+           return ("mage",)  # species_id of primary caster for wiki 3D showcase
+
+       @property
+       def description(self) -> str:
+           return "Hurls a crystalline shard of glacial frost that shatters upon impact."
+   ```
+2. **Register in `SPELL_CATALOG` (`assets/magic/spells.py` L730)** (which automatically merges into `MAGIC_CATALOG`) and export in `assets/magic/__init__.py`.
+3. **Add In-Game Projectile Colors in `assets/combat/visuals.py` (L23):**
+   Add `"archmage_frostbolt": ((226, 252, 255), (74, 212, 255), (44, 148, 224))` (`(core_rgb, aura_rgb, tail_rgb)`) to `_SPELL_PROJECTILE_PALETTES`! *(Important: `MagicBolt.cast` sets `MagicProjectile.spell_id = self.id`; without an entry in `_SPELL_PROJECTILE_PALETTES`, in-flight bolts fall back to default purple).*
+4. **Equip on a Monster with `SpellSlot`:**
+   ```python
+   self.spell_slot = SpellSlot(ArchmageFrostbolt())
+   # Inside update_ai(dt, px, pz, world):
+   self.spell_slot.tick(dt)
+   if self.engaged and dist_p <= self.spell_slot.attack.cast_range and self.spell_slot.can_cast:
+       bolts = self.spell_slot.try_cast(
+           owner_id=self.id,
+           owner_name=self.name,
+           origin=(self.x, self.y + 1.25, self.z),
+           target=(px, world.sample_ground(px, pz)[0] + 0.95, pz),
+           rng=self._rng,
+       )
+       self._pending_projectiles.extend(bolts)
+   ```
+
+---
+
+### Recipe C: Giving a Restorative / Buff Spell to a Friendly NPC or Monster
+- **Friendly Town NPC → Player (like Brother Aldric in Crownwatch Temple, `main.py` L733):**
+  ```python
+  spell = SPELL_CATALOG["apprentice_bless"]
+  if spell.can_cast_on("friendly", "player"):
+      self.player_effects.apply_spell(spell, caster_name=npc.name)
+      self.set_toast(f"{npc.name} cast {spell.name} on you!", 3.2)
+  ```
+  `PlayerEffectManager`, `ActiveBuffBarUI`, and `PlayerSpellAuraVisual` automatically render the countdown icon above the HP bar and orbit glowing bars around the player!
+- **Monster → Allied Monsters (like `UndeadCleric`, `assets/monsters/undead_cleric.py` L84):**
+  Implement `try_cast_restorative(self, dt: float, monsters: list[Monster])` on the monster class calling `target.apply_heal(...)`, `target.apply_bless(...)`, or `target.apply_regen(...)`. `CombatController.update` (L270) automatically detects `hasattr(m, "try_cast_restorative")` and logs casts to the Combat tab!

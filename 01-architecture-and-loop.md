@@ -1,0 +1,257 @@
+# 01 — Architecture, Coordinate System & Game Loop
+
+This chapter explains how `mesa-adventure` is structured on disk, how coordinates and angles work in 3D and 2D UI space, how `MesaUrsinaApp` orchestrates zones and inputs, and the performance invariants that keep the overworld and interiors smooth.
+
+---
+
+## 1. Repository Directory Map
+
+```text
+mesa-adventure/
+├── main.py                          # Entry point & MesaUrsinaApp coordinator (game loop, inputs, zone transitions)
+├── pyproject.toml                   # Package metadata (Python >=3.10, ursina>=7.0.0, numpy>=1.24)
+├── requirements.lock                # Exact pinned wheel versions for reproducible installs
+├── Play Mesa Adventure.bat          # One-click Windows launcher (auto-creates .venv on first run)
+├── Play Mesa Adventure.command      # One-click macOS/Linux launcher
+│
+├── assets/                          # Modular game content (Logic + 3D Visuals)
+│   ├── colors.py                    # PaintColor enum (miniature-paint names + RGB perceptual matcher)
+│   ├── weapons/
+│   │   ├── base.py                  # Weapon ABC -> MeleeWeapon / RangedWeapon / MagicWeapon + Shield + WEAPON_CATALOG
+│   │   └── __init__.py
+│   ├── magic/
+│   │   ├── spells.py                # SpellRank, MagicProjectile, MagicAttack -> bolts/buffs/restoratives, SpellSlot
+│   │   └── __init__.py
+│   ├── monsters/
+│   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Aquatic / Critter
+│   │   ├── __init__.py              # MONSTER_TYPES registry & spawn_monster() factory
+│   │   ├── <species>.py             # 27 pure-Python monster/critter/chest subclasses
+│   │   └── visuals.py               # Articulated 3D Ursina rigs & MONSTER_VISUAL_BUILDERS registry
+│   ├── combat/
+│   │   ├── controller.py            # CombatController, CombatEvent, projectile & coin-drop physics
+│   │   └── visuals.py               # CombatVisualManager (player sword, slash arc, spell auras, popups, coins)
+│   ├── professions/
+│   │   ├── core.py                  # ProfessionProgress, SpecimenRecord, PlayerProfile, rarity/XP tables
+│   │   ├── fishing.py               # FishSpecies, FISH_CATALOG (24), FishingSession state machine
+│   │   ├── fishing_visuals.py       # create_fish_entity() + FishingVisuals (rod, line, bobber, splash)
+│   │   ├── mining.py                # DepositTypeInfo, MineralSpec, MINERAL_CATALOG (24), OreDeposit, MiningSession
+│   │   ├── mining_visuals.py        # create_mineral_entity() + OreDepositNodeVisual + MiningVisuals
+│   │   ├── herbalism.py             # HerbSpec, HERB_CATALOG (24), HerbNode, gather_herb_node()
+│   │   └── herbalism_visuals.py     # create_herb_entity() + HerbNodeVisual
+│   ├── npcs/
+│   │   ├── mmo_sim.py               # WandererProfile (24), SimulatedPlayer, MMOSimulator, ChatMessage
+│   │   ├── mmo_visuals.py           # 3D explorer rigs, overhead speech bubbles, draggable Chat panel
+│   │   ├── townsfolk.py             # TownsfolkNPC (stationary Librarians & Town Cleric)
+│   │   └── townsfolk_visual.py      # Robed 3D Townsfolk rigs (books, scepter, hairstyles, speech bubbles)
+│   ├── tavern_dice.py               # Pure-Python 5-die Poker Dice state machine & AI
+│   └── tavern_darts.py              # Pure-Python 301/high-score Darts physics & scoring
+│
+├── core/                            # Engine-agnostic player/world state & persistence
+│   ├── player.py                    # ExplorerController (physics + 3D player rig) & CameraRig (3P / 1P / Iso)
+│   ├── player_effects.py            # ActiveSpellEffect & PlayerEffectManager (player buffs/regen)
+│   ├── inventory.py                 # InventoryItem, InventoryBag (25 slots), Inventory
+│   ├── currency.py                  # Currency (100:1 copper->silver->gold->platinum), CoinDrop
+│   ├── emergence.py                 # EmergenceManager (moods, pantry, records, arcs, pulses, notices, ecosystem)
+│   ├── dialogue_grammar.py          # Recursive #slot# context-free grammar dialogue generator
+│   ├── history.py                   # WorldCalendar (100d/yr, 24h/d) & WorldHistory Chronicle
+│   ├── save_data.py                 # Atomic JSON load_profile() / save_profile() (~/.mesa-adventure/save.json)
+│   └── updater.py                   # ManualUpdater ([F5] git fetch/pull) & spawn_restarted_game() ([F8])
+│
+├── world/                           # Overworld math, dungeons, interiors & lighting
+│   ├── overworld_data.py            # 13 biomes, heightfields, bridges, colliders, landmarks, ore/herb/monster spawns
+│   ├── overworld_scene.py           # 6x6 terrain chunks, 34u prop batching, distance culling, camps, clouds
+│   ├── atmosphere.py                # SkyState keyframe & biome-weighted sky/fog/sun/campfire light controller
+│   ├── tomb_dungeon.py              # 25-room Roguelike graph generator, 6 dungeon themes, TombRoomWorldData
+│   ├── tomb_scene.py                # Batched 3D tomb room builder, doors, braziers, return portal
+│   ├── tavern_data.py / _scene.py   # Two-story Pinecrest Inn, rooms, doors, NPCs, day/night windows
+│   ├── tavern_dice_visuals.py       # First-person tabletop dice cup & dice 3D visuals
+│   ├── tavern_darts_visuals.py      # First-person dartboard & flying dart 3D visuals
+│   ├── library_data.py / _scene.py  # Crownwatch Library hall, Chronicle lectern, 4 Librarians
+│   └── temple_data.py / _scene.py   # Crownwatch Temple sanctuary, pews, altar, Town Cleric
+│
+├── ui/                              # Native Ursina camera.ui overlays
+│   ├── padlock_widget.py            # PadlockToggleButton (locked/unlocked shackle icon for draggable panes)
+│   ├── buff_bar_ui.py               # PlayerHealthBarUI (draggable), ActiveBuffBarUI, PlayerSpellAuraVisual, ClericDialogUI
+│   ├── map_ui.py                    # FullMapOverlay, OverworldMiniMap (draggable), TombBlockMiniMap (draggable)
+│   ├── inventory_ui.py              # InventoryUI (draggable 5x5 grid, drag-swap, 1s hover tooltip)
+│   ├── catch_book.py                # CatchBookUI (underground studio stage at Y=-240 + Fish/Mine/Herb tabs)
+│   ├── tavern_lodging_ui.py         # InnLodgingUI, PersonalStashUI, TavernNoticeBoardUI
+│   ├── history_book_ui.py           # HistoryBookUI (scrollable parchment Chronicle with draggable scrollbar)
+│   └── thought_bubble.py            # ProfessionThoughtBubble (floating rod/pickaxe/leaf icon over player)
+│
+├── wiki/                            # Auto-generated GitHub Pages 3D Explorer's Guide
+│   ├── export.py                    # Headless Ursina-shimmed exporter -> wiki/data.json
+│   ├── data.json                    # Serialized 3D primitive trees, palettes, stats for all content
+│   ├── index.html / app.js / styles.css / world-map.jpg
+└── tests/
+    └── test_mesa.py                 # 58 headless unit tests covering every subsystem
+```
+
+---
+
+## 2. Coordinate Systems & Angle Conventions
+
+Understanding Ursina/Panda3D's coordinate space avoids 90% of spatial bugs when placing props, doors, or UI elements:
+
+### 3D World Space (`scene`)
+- **`+X` = East**, **`-X` = West**
+- **`+Y` = Up** (vertical elevation; water level is roughly `-1.25` to `-0.18` depending on biome; indoor floors are `Y = 0.0`)
+- **`+Z` = North**, **`-Z` = South**
+- **World Bounds:** Overworld spans `X ∈ [-230, +230]`, `Z ∈ [-230, +230]` (`WORLD_BOUND = 230.0` in `world/overworld_data.py` L24).
+- **Heading / Yaw (`facing_deg` / `rotation_y`):**
+  - `0°` faces **`+Z` (North)**. That means when building a 3D monster, weapon, or NPC rig in local space, **its front/face/eyes should point toward `+Z`**, its right hand is at `+X` (or `-X` depending on rig, check parent pivots), and its back/backpack is at `-Z`.
+  - `+90°` faces **`+X` (East)** (`dx = sin(rad)`, `dz = cos(rad)`).
+  - `±180°` faces **`-Z` (South)**.
+  - `-90°` faces **`-X` (West)**.
+  - Formula used everywhere (`core/player.py`, `assets/monsters/base.py`):
+    ```python
+    facing_deg = math.degrees(math.atan2(dx, dz))
+    ```
+
+### 2D Screen UI Space (`camera.ui`)
+- Origin `(0.0, 0.0)` is the **exact center of the window**.
+- Vertical `Y` spans **`[-0.5, +0.5]`** from bottom edge to top edge regardless of resolution.
+- Horizontal `X` spans **`[-0.5 * window.aspect_ratio, +0.5 * window.aspect_ratio]`** (on a `16:9` window, `aspect_ratio ≈ 1.778`, so `X ∈ [-0.889, +0.889]`).
+- All 2D UI elements **must** pass through `_ui_layer(entity, draw_order)` (`setBin("fixed", order)`, `setDepthTest(False)`, `setDepthWrite(False)`) so overlapping quads and `Text` never Z-fight.
+
+---
+
+## 3. Zone State Machine & World Duck-Typing
+
+`MesaUrsinaApp.current_zone` (`main.py` L188) is one of five string states:
+
+```mermaid
+stateDiagram-v2
+    [*] --> overworld
+    overworld --> tomb : "[F] at any of 6 dungeon portals\nenter_tomb(theme=...)"
+    tomb --> overworld : "[F] at Room 0 South exit\nexit_tomb()"
+    overworld --> tavern : "[F] at Pinecrest Inn door\nenter_tavern()"
+    tavern --> overworld : "[F] at Inn front door\nexit_tavern()"
+    overworld --> library : "[F] at Crownwatch Library\nenter_library()"
+    library --> overworld : "[F] at Library south door\nexit_library()"
+    overworld --> temple : "[F] at Crownwatch Temple\nenter_temple()"
+    temple --> overworld : "[F] at Temple south door\nexit_temple()"
+```
+
+### The `World` Duck-Typed Interface
+`ExplorerController`, `CameraRig`, `Monster.update_ai`, and `CombatController` do **not** hardcode `WorldData`. Instead, `MesaUrsinaApp.active_world` returns whichever zone data object is active (`WorldData`, `TombRoomWorldData`, `TavernWorldData`, `LibraryWorldData`, or `TempleWorldData`). Every zone data class implements the same minimal contract:
+
+| Method / Attribute | Signature | Purpose |
+| :--- | :--- | :--- |
+| `sample_ground(x, z)` | `(float, float) -> tuple[float, bool]` | Returns `(floor_y, is_in_water)` at `(x, z)`. (Multi-floor `TavernWorldData` also provides `sample_ground_3d(x, z, current_y)`.) |
+| `resolve_collisions(x, z, player_radius=0.35)` | `(float, float, float) -> tuple[float, float]` | Pushes an entity out of walls/pillars/props and clamps inside room or world bounds. (`TavernWorldData` also provides `resolve_collisions_3d`.) |
+| `camera_bounds` or `camera_bounds_for_pos(x, y, z)` | `tuple[min_x, max_x, min_z, max_z, max_y]` | Optional indoor bounding box read by `CameraRig` so 3rd-person and isometric cameras never clip outside room walls or ceilings. |
+
+When transitioning zones (`enter_tomb`, `enter_tavern`, `enter_library`, `enter_temple`), `MesaUrsinaApp`:
+1. Cancels any active Fishing or Mining session and clears in-flight projectiles (`combat.clear_projectiles(currency)`).
+2. Hides `world_scene.root.enabled = False` and `mmo_vis.set_world_visible(False)` so the entire overworld costs **zero** GPU draw calls while indoors.
+3. Enables the target interior scene (`temple_scene.set_active(True)`), swaps `self.player.world = self.temple_data`, teleports the player to the interior spawn point, and snaps `self.cam_rig`.
+
+---
+
+## 4. Per-Frame Execution Order (`MesaUrsinaApp.update`)
+
+Every frame Ursina calls `update()` in `main.py` (L2341), which delegates to `app.update()` (L1866). Notice how `dt` is clamped (`dt = max(1e-4, min(0.05, utime.dt))`) so window drags or alt-tabs never tunnel physics through walls:
+
+```mermaid
+flowchart TD
+    A["Frame Start: clamp dt <= 0.05s, update fps_ema"] --> B["Poll [F5] ManualUpdater & [F8] _pending_restart_timer"]
+    B --> C["Tick OreDeposit & HerbNode respawn timers (overworld + active tomb)"]
+    C --> D{"catch_book.is_open?"}
+    D -- Yes --> E["Disable fog, apply_studio_lighting(), spin 3D specimen at Y=-240, return early"]
+    D -- No --> F["Advance time_of_day, WorldHistory calendar, EmergenceManager hourly ticks, Inn vacancy & unattended Camp decay"]
+    F --> G{"Modal UI or Minigame blocking movement?"}
+    G -- No --> H["Read WASD/Shift -> tick Fishing/Mining -> ExplorerController.update_physics -> CameraRig.update"]
+    H --> I["CombatController.update (monster AI within 68u, spells, projectiles, coin magnet) -> CombatVisualManager.update -> _check_landmarks()"]
+    G -- Yes --> J["Tick NPC needs + AtmosphereController.update (sky/sun/fog)"]
+    I --> J
+    J --> K{"Branch by current_zone"}
+    K -- overworld --> L["tick_local_ecosystem (2Hz) -> WorldScene.update (chunk culling) -> MMOSimulator.update -> MMOVisuals.update"]
+    K -- tomb --> M["TombScene.update + chat-only UI"]
+    K -- tavern --> N["Tick Dice/Darts minigames -> TavernData.update -> TavernScene.update"]
+    K -- library --> O["LibraryScene.update + HistoryBookUI.update"]
+    K -- temple --> P["TempleScene.update"]
+    L & M & N & O & P --> Q["Tick PlayerEffectManager (Bless/Regen) -> ActiveBuffBarUI & PlayerSpellAuraVisual"]
+    Q --> R["Refresh HUD (5Hz status line, HP bar, Minimap/FullMap, Bite/Strike banner, 10Hz proximity hint & ThoughtBubble, Inventory tooltip)"]
+```
+
+---
+
+## 5. Complete Keybinding → Handler Reference
+
+All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py` L1351). Modal overlays intercept keys at the top of `handle_input` before gameplay keys run:
+
+| Key(s) | Context | Handler / Effect in `main.py` |
+| :--- | :--- | :--- |
+| `F8` | Anywhere (top priority) | `trigger_quick_restart()` — saves profile and spawns a fresh Python process after `0.12s`. |
+| `Esc` | Layered priority | Closes active minigame (`Darts`/`Dice`) → `HistoryBookUI` → `ClericDialogUI` → `InnLodgingUI` → `PersonalStashUI` → `NoticeBoardUI` → `FastTravel` → `CatchBook` → `FullMap` → `Inventory` → `Help` → shrinks `Expanded` Chat to `Compact` → saves & quits game. |
+| `W` / `A` / `S` / `D` | Gameplay (`held_keys`) | Camera-relative movement in `update()` (`Shift` = sprint `7.2 u/s` vs walk `4.5 u/s`). Moving cancels active Fishing/Mining. |
+| `Arrow Keys` / `Right-Drag` | Gameplay | Rotates `CameraRig` yaw and pitch (clamped so view never inverts). |
+| `+` / `-` / `Mouse Wheel` | Gameplay (or Scrollable UI) | Adjusts `CameraRig` zoom (`1.12x` steps) or scrolls `CatchBookUI` / `HistoryBookUI`. |
+| `Space` | Gameplay / Professions | Reels fish during `BITE`, strikes vein during `STRIKE`, or jumps (`vy = 6.9`) when grounded. |
+| `Left-Click` / `J` | Gameplay | `_handle_attack_button()` — swings equipped weapon (`CombatController.try_attack`), ignored if cursor is over any HUD pane. |
+| `Z` | Gameplay | `combat.toggle_sheath()` — draws or sheaths the player's 3D sword. |
+| `F` | Contextual Interact | `_handle_contextual_action()` (`main.py` L1121) — enters/exits tombs & buildings, opens Chronicle book, talks to Cleric/Librarians/Tavern NPCs, toggles inn doors/curtains, opens stash/notice board, starts Darts, sleeps in owned/rented bed, gathers herbs, mines ore, packs up camp, or casts fishing line. |
+| `R` | Pinecrest Inn (`tavern`) | Opens `InnLodgingUI` near Innkeeper Bramwell, or starts `TavernDiceSession` with a downstairs patron. |
+| `B` | Overworld | `try_pitch_camp()` — validates dry, flat, non-colliding land (`validate_camp_spot`) and spawns a persistent Explorer Camp. |
+| `U` | Overworld / Safe Zones | `toggle_fast_travel()` — opens modal 2-column biome picker (`WASD`/Arrows + `Enter` or mouse click). |
+| `M` / `Tab` | Overworld / Safe Zones | `cycle_map_mode()` — cycles `Full Map` → `Top-Left Minimap` → `Off`. (`Tab` toggles Shiny preview when `CatchBookUI` is open.) |
+| `I` | Anywhere | `toggle_inventory()` — toggles draggable 25-slot `InventoryUI` (`Right-Click` clears selection). |
+| `C` | Anywhere | `toggle_catch_book()` — toggles 3D `CatchBookUI` (`1`/`2`/`3` switch Fish/Mine/Herb tabs). |
+| `G` / `K` | Anywhere | `mmo_vis.cycle_chat_mode()` (`Compact` → `Expanded` → `Off`) / `mmo_vis.cycle_chat_tab()` (`All` → `Dialogue` → `Combat`). |
+| `Y` | Anywhere | Waves to nearby simulated explorers or tavern patrons (triggers reactive wave + speech bubble). |
+| `V` | Gameplay | `cam_rig.cycle_mode()` — cycles `3rd-Person` → `1st-Person` → `Isometric`. |
+| `N` / `T` | Gameplay | Jumps `time_of_day` to next preset (`Dawn`/`Noon`/`Sunset`/`Night`) / cycles clock speed (`Normal`, `Fast`, `Paused`). |
+| `X` | Anywhere | Toggles `profile.show_enemy_health_bars` (persisted in `save.json`). |
+| `H` / `?` / `/` | Anywhere | Toggles Controls Help modal (`self.help_root`). |
+| `F1` | Anywhere | Toggles `self.hud_root` visibility for clean cinematic views. |
+| `P` | Anywhere | `save_screenshot()` — saves timestamped PNG to `screenshots/mesa-YYYYMMDD-HHMMSS.png`. |
+| `F5` | Anywhere | `trigger_manual_update()` — checks `origin/main`, fast-forwards if clean, and restarts if updated. |
+
+---
+
+## 6. Performance Rules (Why the Game Runs at 60 FPS)
+
+Panda3D/Python's main bottleneck is **CPU per-Entity draw-call submission and Python scene-graph state changes**, NOT triangle count. Keep these five rules in mind whenever adding content:
+
+1. **Batch Static Props (`combine(auto_destroy=True)`):**
+   - Never leave hundreds of static cubes (trees, flowers, bricks, pews) as separate `Entity` instances.
+   - In the overworld, parent static props to `self._static_parent(x, z, emissive=...)` (`world/overworld_scene.py` L218), which merges every `34×34` chunk into **1 lit mesh + 1 unlit mesh** with flat-shaded normals.
+   - In interiors (`TempleScene`, `LibraryScene`, `TavernScene`, `TombScene`), parent static architecture to `lit_b` / `unlit_b` and call `_batch_bucket(...)` once in `__init__`.
+2. **Guard `.enabled` Mutations (`_set_enabled`):**
+   - Setting `entity.enabled = True` in Ursina calls Panda3D `NodePath.show()` even when already visible. Always use `if ent.enabled != vis: ent.enabled = vis`.
+3. **Dirty-Check `Text.text` Assignments:**
+   - Setting `text_entity.text = same_string` every frame rebuilds Panda3D's text glyph geom and tanks FPS. Cache `self._last_label` and only assign `text_entity.text` when the string actually changes, or throttle HUD refreshes (e.g. `5 Hz` for status text, `10 Hz` for proximity hints).
+4. **Never Add Raw `PointLight`s Directly to Props:**
+   - Ursina's `lit_with_shadows_shader` binds a strict light budget (`AtmosphereController` manages `sun_light`, `ambient_light`, and a pooled nearest-campfire/shrine light). Use `shader=unlit_shader, unlit=True` with warm emissive colors `(255, 214, 96)` for candles, lanterns, gems, and spell cores—they look bright at zero shader cost!
+5. **Respect Distance Culling Radii:**
+   - Monster AI skips unengaged off-screen movement beyond **`68u`** (`CombatController.update` L242).
+   - Monster 3D rigs hide beyond **`56u`**, and overhead monster UI hides beyond **`22u–30u`**.
+   - Overworld prop chunks cull beyond **`58u`** (`CHUNK_VIEW_RADIUS`), terrain chunks beyond **`96u`**.
+
+---
+
+## 7. Recipes
+
+### Recipe A: Adding a New Hotkey
+1. Pick an unused key (check the table in Section 5 above).
+2. Open `main.py` and locate `MesaUrsinaApp.handle_input(self, key: str)` (around L1590 for gameplay keys, or above L1587 if it should work while the Help overlay is open).
+3. Add an `elif key == "<your_key>":` branch:
+   ```python
+   elif key == "l":
+       cal = self.world_history.calendar.format_full()
+       self.set_toast(f"Realm Date: {cal}", 2.8)
+   ```
+4. Document the key in `HELP_TEXT` near the top of `main.py` (around L70–L108) so pressing `[H]` shows it in-game.
+
+### Recipe B: Adding a CLI Flag for Quick Testing
+1. Open `main.py` and locate `build_parser()` (around L2296).
+2. Add your argument:
+   ```python
+   parser.add_argument("--temple", action="store_true", help="Spawn directly inside Crownwatch Temple")
+   ```
+3. At the bottom of `MesaUrsinaApp.__init__` (`main.py` L261–L276), handle the flag:
+   ```python
+   elif getattr(args, "temple", False):
+       self.enter_temple()
+   ```

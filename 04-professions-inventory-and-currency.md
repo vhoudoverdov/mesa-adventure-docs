@@ -1,0 +1,166 @@
+# 04 — Professions, Inventory & Currency
+
+Discovery professions are the relaxed heart of `mesa-adventure`. Fishing, Mining, and Herbalism all plug into one shared progression, record-keeping, Catch Book, and Explorer's Guide framework.
+
+---
+
+## 1. Shared Profession Progression (`assets/professions/core.py`)
+
+```mermaid
+classDiagram
+    class PlayerProfile {
+        +set~str~ discovered_landmarks
+        +dict~str, ProfessionProgress~ professions
+        +dict~str, SpecimenRecord~ catalog
+        +list~dict~ player_camps
+        +Inventory inventory
+        +Currency currency
+        +bool show_enemy_health_bars
+        +int owned_tavern_room
+        +Inventory inn_stash
+        +EmergenceManager emergence
+        +get_profession(key) ProfessionProgress
+        +get_record(species_id) SpecimenRecord
+    }
+    class ProfessionProgress {
+        +str name
+        +int level = 1
+        +int xp = 0
+        +int total_catches = 0
+        +int shiny_catches = 0
+        +add_xp(amount) bool
+    }
+    class SpecimenRecord {
+        +str species_id
+        +int count = 0
+        +int shiny_count = 0
+        +float best_cm = 0.0
+        +str first_biome = ""
+        +record_catch(size_val, is_shiny, biome) tuple~bool, bool~
+    }
+
+    PlayerProfile "1" *-- "*" ProfessionProgress
+    PlayerProfile "1" *-- "*" SpecimenRecord
+```
+
+### Rarity & XP Curve (`core.py` L19–L45)
+- **`RARITY_ORDER`**: `("common", "uncommon", "rare", "mythic")`
+- **`RARITY_XP`**: `common = 25`, `uncommon = 55`, `rare = 120`, `mythic = 260`
+  - Fishing & Mining double XP (`2x`) on Shiny specimens; Herbalism adds `+50%` Shiny bonus + `+8 XP` first-discovery bonus.
+- **`xp_for_next_level(level)`**: `90 + (level - 1) * 65 + ((level - 1) ** 2) * 20` (Lv 1→2 = `90 XP`, Lv 2→3 = `175 XP`, Lv 5→6 = `670 XP`).
+- **Universal Measurement Field (`SpecimenRecord.best_cm`):** Every specimen across all professions shares `profile.catalog[species_id]`. `best_cm` stores **centimeters (`cm`)** for Fish, **carats (`ct`)** for Minerals, and **grams (`g`)** for Herbs!
+
+---
+
+## 2. Atomic Schemas of the Three Professions
+
+### 2.1 Fishing (`assets/professions/fishing.py`)
+- **`FishSpecies` frozen dataclass (24 species in `FISH_CATALOG`):**
+
+| Field | Type | Valid Values / Notes |
+| :--- | :--- | :--- |
+| `id` | `str` | Unique across ALL professions (keys `PlayerProfile.catalog`!). |
+| `name` | `str` | Display name (e.g. `"Canyon Sunfish"`, `"Sporefin Axolotl"`). |
+| `biome` | `str` | Native biome ID. Note `roll_fish_catch` (`L463`) maps biomes without custom fish pools (`taiga -> alpine`, `prairie -> valley`, `badlands/caldera/dwarven -> mesa`), or matches direct pools (`coast`, `fen`, `hollow`, etc.). |
+| `rarity` | `str` | `"common"` \| `"uncommon"` \| `"rare"` \| `"mythic"`. |
+| `min_cm`, `max_cm` | `float` | Length bounds (`cm`). Rolled via triangular distribution biased upward by Fishing level and `+0.14` if Shiny. |
+| `body_shape` | `str` | `"plump"` \| `"sleek"` \| `"whisker"` \| `"titan"`. Controls base proportions in `create_fish_entity` (`fishing_visuals.py` L59); species-specific `if sid == ...` blocks add bills, spines, or axolotl gills. |
+| `body_rgb`, `belly_rgb`, `fin_rgb` | `tuple[int,int,int]` | Normal `0..255` palette. |
+| `shiny_body_rgb`, `shiny_fin_rgb` | `tuple[int,int,int]` | Unlit glowing Shiny variant palette. |
+| `preferred_phases` | `tuple[str, ...]` | Subset of `("DAWN", "DAY", "SUNSET", "NIGHT")` or `()` for any time (`1.55x` spawn weight during preferred sky phase!). |
+| `lore` | `str` | Catch Book & Wiki flavor text. |
+
+- **`FishingSession` State Machine:** `IDLE` → `[F] near water` → `WAITING` (`2s` to `34s+` scaled by rarity, shiny, level `wait_mult`, and `"fish_fast"` World Pulse) → `BITE` (`1.10–1.65s + window_bonus_s` reaction window) → `[Space]/[F]` → `CAUGHT` (or slips off hook based on `reel_failure_chance`).
+- **How Fishing Spots Work:** There are **no** explicit "fishing node" objects! `find_cast_target(px, pz, facing_deg, world)` (`L500`) ray-scans `1.5–3.2u` ahead of the player and succeeds anywhere `sample_terrain_height(tx, tz) < sample_water_level(tx, tz) - 0.04`.
+
+---
+
+### 2.2 Mining (`assets/professions/mining.py`)
+- **`DepositTypeInfo` (`DEPOSIT_TYPES` dict, `L30`):** Physical rock/crystal outcrop types placed in the world (`"copper"`, `"silver"`, `"gold"`, `"quartz"`, `"amethyst"`, `"sunstone"`), defining `label`, `rock_rgb`, `vein_rgb`, `glow_rgb`, `crystal_style` (`"nugget"` \| `"spire"` \| `"geode"` \| `"relic"`), and `emissive_vein`.
+- **`MineralSpec` frozen dataclass (24 minerals in `MINERAL_CATALOG`):**
+  - `id`, `name`, `biome` (overworld biome ID or `"tomb"`), `deposit_type` (key in `DEPOSIT_TYPES`), `rarity`, `min_ct`, `max_ct`, `shape` (`"chunk"` \| `"crystal"` \| `"nugget"` \| `"geode"` \| `"prism"`), `base_rgb`, `vein_rgb`, `shiny_rgb`, `shiny_accent_rgb`, `lore`.
+- **`OreDeposit` world instance (`L477`):**
+  - Placed in `WorldData.ore_deposits` (`world/overworld_data.py` L841) and `TombRoomSpec.ore_deposits` (`world/tomb_dungeon.py`).
+  - Has a solid `CircleCollider(ox, oz, 0.82 * scale)`.
+  - Once mined (`IDLE` → `CHIPPING` → `STRIKE` → `EXTRACTED`), sets `depleted_remaining = 28.0` seconds (`MiningSession.RESPAWN_SECONDS`), ticked every frame by `tick_deposits(...)`.
+
+---
+
+### 2.3 Herbalism (`assets/professions/herbalism.py`)
+- **`HerbSpec` frozen dataclass (24 botanical species in `HERB_CATALOG`):**
+  - `id`, `name` (keep free of real-world country/state names!), `species` (Latin binomial, e.g. `"Digitalis purpurea"`), `biome`, `rarity`, `min_g`, `max_g`, `shape` (`"bloom"` \| `"fern"` \| `"herb"` \| `"berry"` \| `"lotus"`), `stem_rgb`, `petal_rgb`, `accent_rgb`, `shiny_petal_rgb`, `shiny_accent_rgb`, `lore`.
+- **`HerbNode` world instance (`L470`):**
+  - Placed sporadically (`1–2` per biome) in `WorldData.herb_nodes` (`world/overworld_data.py` L898).
+  - Non-colliding (you can walk over plants) and **instant-gather** on `[F]` (`gather_herb_node`, no timing bar), then regrows after `respawn_duration = 35.0s` (`tick_herbs`).
+
+---
+
+## 3. Inventory & Currency (`core/inventory.py`, `core/currency.py`)
+
+### Inventory (`core/inventory.py`)
+- **`InventoryItem` fields:** `item_id`, `name`, `category` (`"weapon"` \| `"tool"` \| `"consumable"` \| `"material"` \| `"misc"`), `icon_key` (`"short_sword"` \| `"pickaxe"` \| `"fishing_rod"` \| `"generic"`), `description`, `quantity`, `stackable`, `stats: dict[str, str]`.
+- **`InventoryBag`**: Default `25` slots (`5×5`). Supports `add_item` (stacks if `stackable=True`), `move_or_swap(src, dst)`, and sparse JSON serialization (`slots` dict keyed by string slot index).
+- **`Inventory`**: Holds `bags: list[InventoryBag]` (ready for multi-bag expansion) and `ensure_starter_items()` so older saves automatically receive starter tools (`Short Sword`, `Pickaxe`, `Fishing Rod`).
+- **Personal Inn Stash:** Buying the permanent room at The Pinecrest Inn (`10g` = `100,000` copper) unlocks a second persistent 25-slot `Inventory` (`profile.inn_stash`, `ensure_starters=False`).
+
+### Currency (`core/currency.py`)
+- Stored as a single integer `Currency.total_copper` (takes **0** inventory slots; displayed in the Inventory footer).
+- **100:1 WoW-style tiers:** `100c = 1s`, `100s = 1g` (`10,000c`), `100g = 1p` (`1,000,000c`).
+- Helpers: `split_copper(total)`, `format_copper(total)` (e.g. `"1s 25c"`), `currency.can_afford(cost)`, `currency.spend(cost)`.
+
+---
+
+## 4. Recipes
+
+### Recipe A: Adding a New Fish, Mineral, or Herb
+Because `CatchBookUI`, `dialogue_grammar.py`, and `wiki/export.py` iterate `FISH_CATALOG`, `MINERAL_CATALOG`, and `HERB_CATALOG` dynamically, adding a new specimen is tiny:
+
+1. **New Fish:**
+   - Append a `FishSpecies(id="...", ...)` entry to `FISH_CATALOG` in `assets/professions/fishing.py` (`FISH_BY_ID` rebuilds automatically).
+   - *(Optional)* Add a custom silhouette block `elif sid == "your_fish_id":` in `create_fish_entity` (`assets/professions/fishing_visuals.py` L99) so it looks distinct from other fish of the same `body_shape`.
+2. **New Mineral:**
+   - *(Optional)* If introducing a new outcrop rock type, add a `DepositTypeInfo` to `DEPOSIT_TYPES` in `assets/professions/mining.py` (L30).
+   - Append a `MineralSpec(id="...", ...)` entry to `MINERAL_CATALOG` in `assets/professions/mining.py`.
+   - *(Optional)* Add custom crystal geometry `elif mid == "your_mineral_id":` in `create_mineral_entity` (`assets/professions/mining_visuals.py` L112).
+   - If using a new biome/deposit combination, place an `OreDeposit` tuple in `overworld_nodes` (`world/overworld_data.py` L841).
+3. **New Herb:**
+   - Append a `HerbSpec(id="...", ...)` entry to `HERB_CATALOG` in `assets/professions/herbalism.py`.
+   - *(Optional)* Add custom flower/leaf geometry `elif hid == "your_herb_id":` in `create_herb_entity` (`assets/professions/herbalism_visuals.py` L58)—otherwise it falls back to one of the 5 base shapes (`bloom`, `fern`, `herb`, `berry`, `lotus`).
+   - Add a spawn tuple `("node_id", "your_herb_id", "biome_id", x, z, scale, rot_deg)` to `overworld_herbs` in `world/overworld_data.py` (L898).
+4. **Update Test Counts (if pinned) & Export Wiki:**
+   - Check `tests/test_mesa.py`—if a test asserts `len(HERB_CATALOG) >= 24` or exact catalog length, update the assertion, then run `python wiki/export.py` and `python -m unittest tests/test_mesa.py`.
+
+---
+
+### Recipe B: Creating a Brand-New 4th Profession End-to-End (e.g. `BugCatching` / Entomology)
+
+If you ever want to add a whole new discovery profession, follow these exact 8 touchpoints:
+
+1. **Pure-Python Logic (`assets/professions/entomology.py`):**
+   - Define `@dataclass(frozen=True) class BugSpec` (`id` unique across all catalogs, `name`, `biome`, `rarity`, `min_mm`, `max_mm`, colors, `shiny_*` colors, `lore`) and `BUG_CATALOG: tuple[BugSpec, ...]`.
+   - Define `@dataclass class BugNode` + `find_nearby_bug(px, pz, nodes)` + `tick_bugs(nodes, dt)` + `catch_bug_node(node, profile, rng)`:
+     ```python
+     prof = profile.get_profession("entomology")
+     rec = profile.get_record(spec.id)
+     is_new, is_pb = rec.record_catch(size_mm, is_shiny, node.biome)
+     leveled = prof.add_xp(xp_gain)
+     ```
+2. **3D Visual Builder (`assets/professions/entomology_visuals.py`):**
+   - Implement `create_bug_entity(spec, parent=None, scale=1.0, is_shiny=False, silhouette=False) -> tuple[Entity, list[Entity]]` (matching `create_herb_entity`'s exact signature so `CatchBookUI` and `wiki/export.py` can render normal, shiny, and undiscovered silhouettes!).
+   - Implement `BugNodeVisual` for overworld nodes.
+3. **Starter Tool in Inventory (`core/inventory.py` & `ui/inventory_ui.py`):**
+   - Add `make_starter_bug_net()` to `default_starter_inventory()` and `Inventory.ensure_starter_items()` in `core/inventory.py`.
+   - Add `elif icon_key == "bug_net":` in `_build_item_icon` (`ui/inventory_ui.py` L20).
+4. **World Spawns (`world/overworld_data.py` & `world/overworld_scene.py`):**
+   - Add `self.bug_nodes: list[BugNode] = []` in `WorldData.__init__` and populate coordinates across biomes.
+   - Instantiate `BugNodeVisual`s in `WorldScene.__init__` and cull/animate them in `WorldScene.update`.
+5. **Overhead Thought Bubble (`ui/thought_bubble.py`):**
+   - Build `self.entomology_icon` quads in `ProfessionThoughtBubble.__init__` and accept `"entomology"` in `ProfessionThoughtBubble.update` (L104).
+6. **Wire `[F]` Interaction & Loop in `main.py`:**
+   - Initialize `self.profile.get_profession("entomology")` in `MesaUrsinaApp.__init__` (L137).
+   - Call `tick_bugs(self.world_data.bug_nodes, dt)` in `MesaUrsinaApp.update` (L1891).
+   - Add `_handle_bug_button()` and call it inside `_handle_contextual_action()` (`main.py` L1250), plus add proximity detection in `_compute_profession_thought()` and `_compute_contextual_hint()`.
+7. **Add Tab `[4]` to `CatchBookUI` (`ui/catch_book.py`):**
+   - Add `("entomology", "[4] Bug", ...)` to `self._tab_buttons` (`L145`), handle `key == "4"` in `main.py` (L1551), and add `"entomology"` branches in `CatchBookUI._active_catalog()`, `_rebuild_3d_specimen()`, and `_refresh_ui()` using `create_bug_entity(..., silhouette=not rec.discovered)`.
+8. **Add to Explorer's Guide Exporter (`wiki/export.py` & `wiki/app.js`):**
+   - Append a `for bug in BUG_CATALOG:` loop in `_extract_professions()` (`wiki/export.py` L1140) with `"profession": "entomology"`, and add the `"entomology"` filter chip in `wiki/app.js` / `wiki/index.html`.

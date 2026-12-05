@@ -1,0 +1,213 @@
+# 07 — UI System, Persistence, 3D Wiki Exporter & Testing
+
+This final chapter documents how HUD panes and modals are layered and dragged, how atomic JSON saves work, how `[F5]` updates and `[F8]` quick-restarts work, how `wiki/export.py` extracts 3D Ursina models headlessly for GitHub Pages, and how to write unit tests.
+
+---
+
+## 1. Native Ursina `camera.ui` Conventions
+
+### 1.1 Fixed Draw-Order Layering (`_ui_layer`)
+Every `ui/*.py` module defines a 4-line helper:
+```python
+def _ui_layer(ent: Entity, order: int) -> Entity:
+    ent.setBin("fixed", order)
+    ent.setDepthTest(False)
+    ent.setDepthWrite(False)
+    return ent
+```
+**Standard Draw-Order Bands Across the Codebase:**
+
+| Draw Bin Range | UI Layer |
+| :--- | :--- |
+| `4 – 9` | World-projected 3D overhead UI: Monster HP bars (`6–8`), NPC nameplates & speech bubbles (`5–9`) |
+| `10 – 38` | Persistent Draggable HUD Panes: Chat (`12–28`), Overworld/Tomb Minimaps (`14–36`), Thought Bubble (`20–27`), Toast & Proximity Hint pills (`32–34`), Player Health Bar (`38–43`) |
+| `44 – 68` | Active Spell Buff Bar (`44–47`), Help Overlay (`50–52`), Draggable 5×5 Inventory & Hover Tooltip (`47–68`) |
+| `90 – 145` | Full-Screen / Tabletop Modals: Full Map (`90–110`), Inn Lodging / Stash / Notice Board / Cleric Dialog (`110–128`), Parchment World History Book (`130–145`) |
+| `158 – 168` | Topmost Global Modal: `[U]` Fast-Travel Destination Picker (`158–165` + negative Z `-0.20..-0.26` so mouse clicks raycast cleanly above open Inventory/Map panes!) |
+
+> **Important Raycast Rule for Clickable Quads:** When placing a modal backdrop `Entity(..., collider="box")` over other clickable UI, set **both** a higher `_ui_layer(..., order)` (visual draw order) **and** a more negative `z` coordinate (e.g. `position=(0, 0, -0.20)`), because Ursina's 2D mouse picker sorts collider hits by camera-space Z depth!
+
+### 1.2 Typography & Dirty-Checking
+- `main.py` sets `Text.default_font = "VeraMono.ttf"` and `Text.default_resolution = 1080 * Text.size * 2` at startup, and passes `use_tags=False` on dynamic `Text(...)` nodes so brackets like `[F]` or `[Combat]` are never misinterpreted as Ursina rich-text markup tags!
+- Always cache `self._last_text` before assigning `txt_entity.text = new_str`.
+
+### 1.3 Draggable Modular Panes & `PadlockToggleButton` (`ui/padlock_widget.py`)
+Four HUD panes are user-draggable across the full viewport (`[-0.5 * aspect_ratio, +0.5 * aspect_ratio] × [-0.5, +0.5]`):
+1. **Player Health Bar** (`PlayerHealthBarUI` in `ui/buff_bar_ui.py` — `ActiveBuffBarUI` dynamically anchors right above `health_bar_ui.buff_anchor`!)
+2. **Overworld Minimap & Tomb Minimap** (`ui/map_ui.py`)
+3. **Chat Box** (`MMOVisuals` in `assets/npcs/mmo_visuals.py`)
+4. **5×5 Inventory** (`InventoryUI` in `ui/inventory_ui.py`)
+
+All four share the exact same UX pattern via `PadlockToggleButton`:
+- Locked by default (closed slate-silver shackle).
+- Clicking the padlock toggles `self.locked = False` (shackle lifts & glows warm gold, plus an outer gold highlight border appears around the pane).
+- While unlocked, holding `mouse.left` inside `is_pointer_over()` (excluding the padlock button itself) drags `self.root.position = (clamped_x, clamped_y)`.
+- `main.py` checks `is_pointer_over()` on all HUD panes before triggering `Left-Click` weapon swings (`L1601–L1608`).
+
+---
+
+## 2. Save File Persistence (`core/save_data.py` & `PlayerProfile`)
+
+- **Save Path:** `~/.mesa-adventure/save.json` (`C:\Users\<user>\.mesa-adventure\save.json` on Windows). Pass `--no-save` on the CLI to run without reading or writing `save.json`.
+- **Atomic Crash-Safe Write (`save_profile`, `L26`):** Writes pretty-printed JSON to `save.tmp` first, then calls `tmp.replace(path)` so a power loss or crash mid-write can never corrupt `save.json`.
+- **Current Top-Level JSON Schema (`PlayerProfile.to_dict`, `assets/professions/core.py` L202):**
+  ```json
+  {
+    "version": 1,
+    "discovered_landmarks": ["crownwatch_square", "valley_tavern"],
+    "professions": {
+      "fishing": { "name": "fishing", "level": 3, "xp": 40, "total_catches": 7, "shiny_catches": 1 }
+    },
+    "catalog": {
+      "brook_trout": { "species_id": "brook_trout", "count": 4, "shiny_count": 0, "best_cm": 31.2, "first_biome": "valley" }
+    },
+    "player_camps": [
+      { "x": -12.4, "z": 115.2, "yaw_deg": 20.0, "unattended_hours": 1.25 }
+    ],
+    "inventory": { "active_bag_idx": 0, "bags": [ ... ] },
+    "currency": { "total_copper": 142 },
+    "show_enemy_health_bars": false,
+    "owned_tavern_room": null,
+    "inn_stash": { "active_bag_idx": 0, "bags": [ ... ] },
+    "no_vacancy_hours_remaining": 0.0,
+    "emergence": { ... }
+  }
+  ```
+- **What is Session-Only (Not Yet Persisted by Design):** `time_of_day`, `WorldCalendar` (`Year`/`Day`), `WorldHistory` Chronicle entries, active `TombDungeon` layouts, monster HP/positions, and active spell buffs (`PlayerEffectManager`). *(See Section 5 below if you decide to persist Calendar + Chronicle later.)*
+
+---
+
+## 3. `[F8]` Quick Dev Restart & `[F5]` Manual Git Updater (`core/updater.py`)
+
+- **`[F8]` Quick Restart (`main.py` L1673 → `spawn_restarted_game` in `core/updater.py`):**
+  - Persists `save.json`, waits `0.12s` so the `"Restarting mesa-adventure..."` toast renders, spawns `[sys.executable, "main.py", *sys.argv[1:]]` detached in `repo_dir`, and quits the current window. Essential when tweaking 3D visuals or UI coordinates in VS Code!
+- **`[F5]` Manual Update (`ManualUpdater` in `core/updater.py`):**
+  - Never runs automatically—only on explicit `[F5]` keypress.
+  - Runs `git fetch` / checks working-tree cleanliness in a background thread (`poll_result()` in `update()`), fast-forwards `origin/main` if new commits exist, and triggers the same clean restart so newly added monsters/biomes spawn immediately.
+
+---
+
+## 4. Headless 3D Explorer's Guide Exporter (`wiki/export.py`)
+
+The web wiki (`wiki/index.html` + `wiki/app.js` using Three.js/WebGL) renders the **exact same 3D models** as the Python game without maintaining duplicate asset files!
+
+### How `wiki/export.py` Works Without a GPU
+1. `_install_ursina_shim()` injects fake `ursina`, `ursina.shaders`, and `panda3d.core` modules into `sys.modules` **before** importing any `*_visuals.py` module.
+2. `_ShimEntity` records every child `Entity`'s `model` (`"cube"`, `"sphere"`, `"cone"`, `"cylinder"`, or custom `Mesh` vertices), `position`, `rotation`, `scale`, `color` (`[r, g, b, a]`), and `unlit` flag.
+3. The exporter instantiates every monster in `MONSTER_TYPES` + `MONSTER_VISUAL_BUILDERS`, every Fish/Mineral/Herb (both `is_shiny=False` and `is_shiny=True`), every ranked spell in `SPELL_CATALOG`, and every biome diorama, serializing them into `wiki/data.json`.
+4. GitHub Actions (`.github/workflows/deploy-wiki.yml`) runs `pip install numpy && python wiki/export.py --out wiki/data.json` on push to `main` and deploys the `wiki/` folder to GitHub Pages.
+
+> **Shim Compatibility Rule:** Inside `__init__` of any Monster, Fish, Mineral, or Herb visual builder, stick to standard Ursina `Entity(parent=..., model=..., position=..., rotation=..., scale=..., color=..., shader=..., unlit=...)` primitives and `Mesh(vertices=..., normals=...)`. Avoid calling live window/OpenGL methods inside `__init__` so headless export always succeeds!
+
+---
+
+## 5. Recipes
+
+### Recipe A: Building a New Draggable HUD Pane with Padlock
+```python
+from ursina import Entity, Text, camera, color, mouse, window
+from ui.padlock_widget import PadlockToggleButton
+
+def _ui_layer(ent: Entity, order: int) -> Entity:
+    ent.setBin("fixed", order)
+    ent.setDepthTest(False)
+    ent.setDepthWrite(False)
+    return ent
+
+class CompassReadoutPane:
+    _W: float = 0.26
+    _H: float = 0.06
+
+    def __init__(self, parent: Entity) -> None:
+        self.locked: bool = True
+        self._dragging: bool = False
+        self._drag_off: tuple[float, float] = (0.0, 0.0)
+        self.root = Entity(parent=parent, position=(0.0, 0.44, 0.0))
+
+        self._unlock_border = _ui_layer(
+            Entity(parent=self.root, model="quad", scale=(self._W + 0.012, self._H + 0.012),
+                   color=color.rgba32(252, 206, 76, 230), enabled=False), 35
+        )
+        _ui_layer(Entity(parent=self.root, model="quad", scale=(self._W, self._H),
+                         color=color.rgba32(16, 22, 34, 232)), 36)
+        self.label = _ui_layer(Text(parent=self.root, text="HEADING", origin=(0, 0), scale=0.68, use_tags=False), 38)
+        self.padlock = PadlockToggleButton(
+            parent=self.root,
+            position=(self._W * 0.5 - 0.022, 0.0),
+            on_click=self.toggle_lock,
+            size=0.024,
+            base_order=39,
+            locked=True,
+        )
+
+    def toggle_lock(self) -> None:
+        self.locked = not self.locked
+        self._dragging = False
+        self._unlock_border.enabled = not self.locked
+        self.padlock.set_locked(self.locked)
+
+    def is_pointer_over(self) -> bool:
+        if not self.root.enabled:
+            return False
+        wp = self.root.world_position
+        return abs(float(mouse.x) - float(wp.x)) <= self._W * 0.52 and abs(float(mouse.y) - float(wp.y)) <= self._H * 0.55
+
+    def update(self) -> None:
+        if self.locked:
+            return
+        if mouse.left:
+            if not self._dragging and self.is_pointer_over() and not self.padlock.is_pointer_over():
+                self._dragging = True
+                self._drag_off = (float(self.root.x) - float(mouse.x), float(self.root.y) - float(mouse.y))
+            if self._dragging:
+                half_x = 0.5 * float(window.aspect_ratio) - self._W * 0.5
+                half_y = 0.5 - self._H * 0.5
+                nx = max(-half_x, min(half_x, float(mouse.x) + self._drag_off[0]))
+                ny = max(-half_y, min(half_y, float(mouse.y) + self._drag_off[1]))
+                self.root.position = (nx, ny, 0.0)
+        else:
+            self._dragging = False
+```
+Don't forget to add `or self.compass_pane.is_pointer_over()` to the left-click attack guard in `main.py` (`L1601`)!
+
+---
+
+### Recipe B: Adding a New Persisted Field to `save.json`
+1. Open `assets/professions/core.py` and add your field with a safe default on `PlayerProfile` (`L144`):
+   ```python
+   favorite_biome: str = "valley"
+   ```
+2. Serialize it in `PlayerProfile.to_dict()` (`L202`):
+   ```python
+   "favorite_biome": self.favorite_biome,
+   ```
+3. Deserialize it defensively with `.get(...)` in `PlayerProfile.from_dict()` (`L219`) so existing `save.json` files without the key load seamlessly:
+   ```python
+   prof.favorite_biome = str(data.get("favorite_biome", "valley"))
+   ```
+4. Call `self.persist()` in `main.py` whenever the value changes, and add a round-trip assertion using `tempfile.TemporaryDirectory()` + `save_profile` / `load_profile` in `tests/test_mesa.py`!
+
+*(Note for future Calendar + Chronicle persistence: keep `WorldCalendar` `{year, day, hour}` inside `save.json`, and store Chronicle entries in an append-only `~/.mesa-adventure/chronicle.jsonl` file—1 JSON line per event—plus cache wrapped lines incrementally in `HistoryBookUI` so `save.json` stays tiny and opening multi-year Chronicles stays `<2 ms`.)*
+
+---
+
+### Recipe C: Writing & Running Headless Unit Tests (`tests/test_mesa.py`)
+`tests/test_mesa.py` uses standard library `unittest` with **zero** window/GPU initialization, running 58+ tests in `~1.0s`.
+
+```python
+def test_sand_wolf_stats_and_combat(self) -> None:
+    wolf = spawn_monster("sand_wolf", "test_wolf_1", x=10.0, z=10.0, temperament="aggressive", seed=7)
+    self.assertEqual(wolf.family, "beast")
+    self.assertFalse(wolf.indoor_allowed)
+    self.assertEqual(wolf.max_hp, 7)
+
+    # Verify aggro within sight_range (12.0u)
+    dmg = wolf.update_ai(dt=0.05, px=11.0, pz=10.0, world=self.world)
+    self.assertTrue(wolf.engaged)
+    self.assertGreaterEqual(dmg, 2)
+```
+
+Run a single test method instantly from your terminal:
+```powershell
+.\.venv\Scripts\python.exe -m unittest tests.test_mesa.TestMesaUrsinaCore.test_sand_wolf_stats_and_combat
+```

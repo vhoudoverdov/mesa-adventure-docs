@@ -1,0 +1,166 @@
+# 06 — Living World, NPCs, Dialogue Grammar & Chronicle
+
+Beyond combat and gathering, `mesa-adventure` runs a zero-GPU-overhead living-world simulation across 24 roaming overworld explorers, tavern regulars, stationary civic townsfolk, an emergent rumor/economy engine, a recursive dialogue grammar, and a session-wide World History Chronicle.
+
+---
+
+## 1. Two Distinct NPC Taxonomies
+
+```mermaid
+flowchart TD
+    NPC["Friendly Non-Player Characters"] --> EXP["1. Roaming Explorers (assets/npcs/mmo_sim.py)\nWandererProfile + SimulatedPlayer\n24 personas roaming 13 biomes, fishing, gathering, visiting the Inn"]
+    NPC --> TAV["2. Tavern Patrons & Staff (world/tavern_data.py)\nTavernNPC\nBramwell (Innkeeper), Doran, Lyra, Maren, Sable, Tomas, upstairs guests"]
+    NPC --> TWN["3. Stationary Civic Townsfolk (assets/npcs/townsfolk.py)\nTownsfolkNPC\n4 Crownwatch Librarians + Brother Aldric (Town Cleric)"]
+```
+
+### 1.1 `WandererProfile` Schema (`assets/npcs/mmo_sim.py` L115–L135)
+Defines each of the 24 simulated "other players" in `_RAW_WANDERER_ROSTER`:
+
+| Field | Type | Default / Allowed Values | Meaning |
+| :--- | :--- | :--- | :--- |
+| `handle` | `str` | *(required)* | Unique explorer name (e.g. `"cactus_jack"`, `"prairie_wren"`, `"forest_rowan"`). |
+| `home_biome` | `str` | *(required)* | Biome ID used for chat tags (`[RED-ROCK MESA]`) and biome-specific vocabulary. |
+| `fishing_level` | `int` | *(required)* | Determines simulated catch sizes & shiny odds when angling! |
+| `cloak_rgb`, `scarf_rgb`, `pack_rgb`, `hat_rgb` | `tuple[int,int,int]` | *(required)* | Primary outfit colors (`0..255`). |
+| `role` | `str` | `"angler"` \| `"roamer"` \| `"camper"` | Controls AI state cycle (`WALKING`, `PAUSED`, `FISHING`, `GATHERING`). |
+| `waypoints` | `tuple[tuple[float,float], ...]` | *(required)* | `(x, z)` patrol loop in overworld coordinates. |
+| `fishing_spot` | `tuple[float,float,float] \| None` | `None` | `(x, z, facing_deg)` shoreline spot where `"angler"` explorers cast real 3D fishing lines! |
+| `personality` | `str` | `"chill"` \| `"hype"` \| `"zen"` | Selects tone rules in `dialogue_grammar.py`! |
+| `gender` | `str` | `"male"` \| `"female"` | Adjusts hair/tunic geometry in `mmo_visuals.py`. |
+| `hair_rgb`, `pants_rgb`, `skin_rgb`, `eye_rgb` | `tuple[int,int,int]` | Natural palettes | Auto-varied across `NATURAL_SKIN_TONES` and `NATURAL_EYE_COLORS` if left at default. |
+| `hat_style` | `str` | `"wide_brim"` | `"wide_brim"` \| `"beanie"` \| `"hood"` \| `"tricorn"` \| `"feather_cap"` \| `"bandana"` \| `"none"`. |
+| `outfit_style` | `str` | `"tunic"` | `"tunic"` \| `"cloak"` \| `"vest"` \| `"coat"` \| `"poncho"`. |
+| `pack_style` | `str` | `"rucksack"` | `"rucksack"` \| `"bedroll_pack"` \| `"satchel"` \| `"quiver"` \| `"herb_basket"` \| `"mining_pack"` \| `"none"`. |
+
+> **Spatial Co-Location Invariant:** When `EmergenceManager.visiting_explorer_handle` selects an explorer from `VISITING_EXPLORER_POOL` (`core/emergence.py` L383) to hike into The Pinecrest Inn, `MMOSimulator` hides that explorer in the overworld for the duration of their visit so they are **never in two places at once**!
+
+---
+
+### 1.2 `TownsfolkNPC` Schema (`assets/npcs/townsfolk.py` L17–L59)
+Used for stationary indoor civic/service NPCs:
+- **Identity & Placement:** `npc_id`, `name`, `title`, `role` (`"librarian"` \| `"cleric"` \| `"merchant"` \| `"artisan"` \| `"guard"`), `zone` (`"library"`, `"temple"`), `x`, `y`, `z`, `facing_deg`.
+- **Visual Appearance (`assets/npcs/townsfolk_visual.py`):** `robe_primary_rgb`, `robe_accent_rgb`, `hair_rgb`, `hair_style` (`"parted"` \| `"bun"` \| `"shoulder"` \| `"braid"`), `skin_rgb`, `held_item` (`"book"` \| `"scepter"` \| `"staff"` \| `"none"`), `book_rgb`.
+- **Interaction:** `dialogue_lines: tuple[str, ...]` (cycled round-robin via `npc.next_dialogue_line()`), `can_cast_restorative: bool` (`True` on Brother Aldric).
+
+---
+
+## 2. The Emergence Engine (`core/emergence.py`)
+
+`EmergenceManager` (`L453`) is persisted inside `PlayerProfile.emergence` (`save.json`) and runs purely on low-frequency timers (`0.33–2 Hz` or per in-game hour) with **zero** GPU cost:
+
+| Subsystem Class | What It Tracks & How It Affects Gameplay |
+| :--- | :--- |
+| **`NPCMentalState`** (`L45`) | `mood` (`-1.0..+1.0` → `"grumpy"` to `"delighted"`), `fatigue` (`0..1`), `purse_copper`, and a 4-item `memories` ring buffer (e.g. `"lost 15c at Poker Dice"`). |
+| **`WorldEventLog`** (`world_events`, `L458`) | 25-entry rolling rumor log (`em.record_event(text)`). Automatically forwards events to `WorldHistory` Chronicle AND feeds `#world_rumor#` in NPC speech! |
+| **`InnPantry`** (`L101`) | 4 gauges (`fish`, `herbs`, `ale`, `fuel` in `0..100`) decaying slowly each game hour, plus `daily_special`. Bramwell pays **more copper (`28c` vs `10c`)** when low on stock, and selling him a specimen updates tonight's Daily Special (`"Smoked Mirage Koi Stew"`). |
+| **`TavernRecords`** (`L175`) | Reigning champions (`darts_best_score`, `darts_holder`, `dice_best_streak`, `dice_holder`) bragged about by tavern patrons until you beat them! |
+| **`NPCRelationship` & `pair_tuples`** (`L225`, `L25`) | Pairwise social ties (`friend` / `rival` / `partner`) and 4-element relational tuples `(actor_a, actor_b, verb_phrase, biome_name)` generated dynamically when two explorers cross paths! |
+| **`NPCMiniArc`** (`L248`) | 3-stage personal projects (`Lyra`'s Shattered Keep ballad, `Doran`'s brass storm lantern, etc.) that advance over game hours and log completion into `world_events`. |
+| **`WorldPulseCondition`** (`L337`) | Active regional modifiers (`active_pulses`) granting real gameplay buffs in their `biome_id`:<br>• `"fish_fast"`: faster fishing bites<br>• `"herb_shiny"`: boosted Shiny herb chance<br>• `"bonus_copper"`: extra monster copper drops<br>• `"mine_fast"`: faster ore vein chipping |
+| **`TavernNotice`** (`L394`) | 3 organic bounties/requests on the Inn Notice Board (`kind` in `"hunt"`, `"fish"`, `"herb"`, `"mine"`), progressed automatically by player actions and redeemed with `[1]`/`[2]`/`[3]` for copper! |
+| **`tick_local_ecosystem`** (`L980+`) | Runs at `2 Hz` within `35u` of the player in the overworld: frogs dart away from Red Salamanders, nocturnal Fireflies/Glow Moths pulse faster at night, Brown Horses graze near each other, etc. |
+
+---
+
+## 3. Recursive Dialogue Grammar (`core/dialogue_grammar.py`)
+
+Instead of repetitive static strings, NPCs speak via a lightweight Tracery-style context-free grammar (`expand_grammar` / `generate_dialogue`):
+
+- **Token Syntax:**
+  - `#slot#` — picks a random template from `rules["slot"]` and recursively expands nested `#...#` tokens (up to depth `10`).
+  - `#a:slot#` — prepends grammatical `"a "` or `"an "` based on the expanded word's leading vowel (`#a:fish#` → `"an Emerald Bass"` or `"a Brook Trout"`).
+  - `#cap:slot#` — capitalizes the first character of the expanded phrase.
+  - `#price#` / `#big_price#` — dynamically rolls copper/silver amounts formatted with `format_copper(...)` (e.g. `"35c"`, `"2s 40c"`).
+- **Live Catalog Injection (`_ensure_world_vocab`, `L48`):**
+  - `#fish#`, `#mineral#`, `#herb#`, and `#biome#` are populated automatically from `FISH_CATALOG`, `MINERAL_CATALOG`, `HERB_CATALOG`, and `_BIOME_PRETTY`.
+  - `build_biome_context(biome_id)` (`L409`) overrides `#local_fish#`, `#local_mineral#`, and `#local_herb#` with species native to the speaker's current biome!
+  - `build_emergence_context(emergence, npc_id=...)` (`L424`) injects `#world_rumor#`, `#daily_special#`, `#pulse_rumor#`, `#pair_story#`, `#arc_update#`, `#darts_champ#`, and `#npc_memory#` straight from live game state!
+
+---
+
+## 4. World Calendar & History Chronicle (`core/history.py`)
+
+- **`WorldCalendar` (`L27`):** Starts each session at `Year 0, Day 0` (`DAYS_PER_YEAR = 100`, `HOURS_PER_DAY = 24.0`). Advances alongside `time_of_day` whenever clock speed `> 0`.
+- **`WorldHistory` (`L74`):** Ring buffer (`MAX_HISTORY_ENTRIES = 300`) of `HistoryEntry(year, day, hour, category, text)` across `HISTORY_CATEGORIES = ("all", "travel", "inn", "gathering", "world")`.
+- Readable in-game at the central lectern inside **Crownwatch Library** (`HistoryBookUI` in `ui/history_book_ui.py`, complete with category filter tabs, mouse-wheel scrolling, and a draggable scrollbar thumb).
+
+---
+
+## 5. Recipes
+
+### Recipe A: Adding a New Overworld Explorer Persona
+Open `assets/npcs/mmo_sim.py` and append a `WandererProfile` to `_RAW_WANDERER_ROSTER` (around L150–L720):
+```python
+WandererProfile(
+    handle="mesa_marigold",
+    home_biome="mesa",
+    fishing_level=5,
+    cloak_rgb=(224, 118, 62),
+    scarf_rgb=(92, 224, 212),
+    pack_rgb=(132, 86, 52),
+    hat_rgb=(176, 128, 72),
+    role="roamer",
+    waypoints=((12.0, -8.0), (16.5, -14.0), (8.5, -16.5)),
+    personality="chill",
+    gender="female",
+    hair_rgb=(96, 52, 34),
+    hat_style="feather_cap",
+    outfit_style="vest",
+    pack_style="herb_basket",
+),
+```
+If you also want her to occasionally visit The Pinecrest Inn, append `"mesa_marigold"` to `VISITING_EXPLORER_POOL` in `core/emergence.py` (L383).
+
+### Recipe B: Adding a Stationary Townsfolk NPC
+1. Create a factory or entry in `assets/npcs/townsfolk.py` (e.g. inside `make_crownwatch_librarians()` or a new `make_crownwatch_blacksmith()`):
+   ```python
+   TownsfolkNPC(
+       npc_id="smith_torin",
+       name="Master Torin",
+       title="Village Blacksmith",
+       role="artisan",
+       zone="crownwatch",
+       x=2.0, y=0.0, z=3.5,
+       facing_deg=180.0,
+       robe_primary_rgb=(94, 62, 42),
+       robe_accent_rgb=(186, 142, 68),
+       hair_rgb=(54, 42, 36),
+       hair_style="braid",
+       held_item="none",
+       dialogue_lines=(
+           "Crownwatch steel holds an edge from here all the way to Obsidian Caldera.",
+           "Bring plenty of torches if you're heading down into Shattered Keep.",
+       ),
+   )
+   ```
+2. Append the `TownsfolkNPC` to the interior's `self.npcs` list (e.g. `LibraryWorldData.npcs` or `TempleWorldData.npcs`)—its scene (`LibraryScene` / `TempleScene`) automatically builds a `TownsfolkVisual` and `[F]` automatically speaks its `dialogue_lines` in a wrapped speech bubble + Dialogue chat tab!
+
+### Recipe C: Adding Dialogue Grammar Atoms & Templates
+Open `core/dialogue_grammar.py`:
+1. Add new vocabulary atoms to `BASE_RULES` (`L96`):
+   ```python
+   "trail_snack": (
+       "honeyed oatcakes",
+       "dried canyon jerky",
+       "roasted pine nuts",
+       "spiced apple rings",
+   ),
+   ```
+2. Reference `#trail_snack#` (or `#a:trail_snack#`) inside explorer or tavern origin templates (`EXPLORER_RULES` / `TAVERN_PATRON_RULES` around L220–L350):
+   ```python
+   "Packed #trail_snack# and #gear_note# before hiking out toward #biome#.",
+   ```
+
+### Recipe D: Adding a New Regional World Pulse Condition
+Open `core/emergence.py` (`L348`) and append a `WorldPulseCondition` to `WORLD_PULSE_CATALOG`:
+```python
+WorldPulseCondition(
+    pulse_id="taiga_berry_flush",
+    biome_id="taiga",
+    biome_name="Boreal Taiga",
+    title="Frostberry Flush",
+    rumor="an early frost in Boreal Taiga turned the wild berries luminous",
+    effect_kind="herb_shiny",  # "fish_fast" | "herb_shiny" | "bonus_copper" | "mine_fast"
+),
+```
+Because `"herb_shiny"` is already wired into `_handle_herb_button()` in `main.py` (`em.has_pulse_effect(biome, "herb_shiny")`), it immediately grants live gameplay bonuses and tavern rumors!
