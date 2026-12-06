@@ -41,7 +41,7 @@ Four HUD panes are user-draggable across the full viewport (`[-0.5 * aspect_rati
 All four share the exact same UX pattern via `PadlockToggleButton`:
 - Locked by default (closed slate-silver shackle).
 - Clicking the padlock toggles `self.locked = False` (shackle lifts & glows warm gold, plus an outer gold highlight border appears around the pane).
-- While unlocked, holding `mouse.left` inside `is_pointer_over()` (excluding the padlock button itself) drags `self.root.position = (clamped_x, clamped_y)`.
+- While unlocked, holding `mouse.left` inside `is_pointer_over()` (excluding the padlock button itself) drags `self.root.position = (clamped_x, clamped_y)`, and final HUD positions persist across restarts in `save.json` (`hud_positions`).
 - `main.py` checks `is_pointer_over()` on all HUD panes before triggering `Left-Click` weapon swings (`L1601–L1608`).
 
 ---
@@ -70,6 +70,7 @@ All four share the exact same UX pattern via `PadlockToggleButton`:
     "owned_tavern_room": null,
     "inn_stash": { "active_bag_idx": 0, "bags": [ ... ] },
     "no_vacancy_hours_remaining": 0.0,
+    "hud_positions": {},
     "emergence": { ... }
   }
   ```
@@ -83,7 +84,7 @@ All four share the exact same UX pattern via `PadlockToggleButton`:
   - Persists `save.json`, waits `0.12s` so the `"Restarting mesa-adventure..."` toast renders, spawns `[sys.executable, "main.py", *sys.argv[1:]]` detached in `repo_dir`, and quits the current window. Essential when tweaking 3D visuals or UI coordinates in VS Code!
 - **`[F5]` Manual Update (`ManualUpdater` in `core/updater.py`):**
   - Never runs automatically—only on explicit `[F5]` keypress.
-  - Runs `git fetch` / checks working-tree cleanliness in a background thread (`poll_result()` in `update()`), fast-forwards `origin/main` if new commits exist, and triggers the same clean restart so newly added monsters/biomes spawn immediately.
+  - Runs `git fetch` / checks working-tree cleanliness in a background thread (`poll_result()` in `update()`), fast-forwards `origin/main` if new commits exist, and waits `2.0s` before triggering the clean restart so update toast messages remain readable.
 
 ---
 
@@ -93,7 +94,7 @@ The web wiki (`wiki/index.html` + `wiki/app.js` using Three.js/WebGL) renders th
 
 ### How `wiki/export.py` Works Without a GPU
 1. `_install_ursina_shim()` injects fake `ursina`, `ursina.shaders`, and `panda3d.core` modules into `sys.modules` **before** importing any `*_visuals.py` module.
-2. `_ShimEntity` records every child `Entity`'s `model` (`"cube"`, `"sphere"`, `"cone"`, `"cylinder"`, or custom `Mesh` vertices), `position`, `rotation`, `scale`, `color` (`[r, g, b, a]`), and `unlit` flag.
+2. `_ShimEntity` records every child `Entity`'s `model` (`"cube"`, `"sphere"`, `"cone"`, `"cylinder"`, `"torus"`, or custom `Mesh` vertices), `position`, `rotation`, `scale`, `color` (`[r, g, b, a]`), and `unlit` flag, while `wiki/app.js` animates spell FX nodes (`projectile`, `aura`, `rising_ring`, `overhead_cross`, `sky_bolt`, `sky_bolt_flash`).
 3. The exporter instantiates every monster in `MONSTER_TYPES` + `MONSTER_VISUAL_BUILDERS`, every Fish/Mineral/Herb (both `is_shiny=False` and `is_shiny=True`), every ranked spell in `SPELL_CATALOG`, and every biome diorama, serializing them into `wiki/data.json`.
 4. GitHub Actions (`.github/workflows/deploy-wiki.yml`) runs `pip install numpy && python wiki/export.py --out wiki/data.json` on push to `main` and deploys the `wiki/` folder to GitHub Pages.
 

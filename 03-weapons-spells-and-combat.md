@@ -104,21 +104,33 @@ classDiagram
         +school = "restorative"
         +target_type = "self_or_allies"
     }
+    class WardSpell {
+        +school = "buff"
+        +target_type = "any"
+        +aura_style = "rising_rings"
+        +int aura_ring_count = 1..3
+    }
 
     MagicAttack <|-- MagicBolt
-    MagicBolt <|-- ApprenticeMagicBolt : Mage (1-2 dmg)
-    MagicBolt <|-- AdeptMagicBolt : OgreMage (4-6 dmg)
+    MagicBolt <|-- ApprenticeMagicBolt : Mage, BrimstoneImp (1 dmg)
+    MagicBolt <|-- AdeptMagicBolt : OgreMage, Acolyte (2-3 dmg)
     MagicBolt <|-- SporeBolt : Mushroom (1-2 dmg, yellow)
+    MagicAttack <|-- AdeptBolt : Seer (2-3 dmg, downward yellow sky-strike)
     MagicAttack <|-- AdeptEnrage : OgreMage -> Ogre (+3 dmg, 1.35x spd, 7s)
+    MagicAttack <|-- AdeptFervor : Hierophant -> other monsters (60s courage, red overhead cross)
     MagicAttack <|-- RestorativeSpell
     RestorativeSpell <|-- ApprenticeHeal : UndeadCleric (3-5 HP instant)
     RestorativeSpell <|-- ApprenticeBless : UndeadCleric & Town Cleric (+1 dmg, 1.15x spd, 600s)
     RestorativeSpell <|-- ApprenticeRegen : UndeadCleric (1 HP / 4s for 120s)
+    MagicAttack <|-- WardSpell
+    WardSpell <|-- ApprenticeWardFire/Water/Shadow : 1 rising ring (25% resist)
+    WardSpell <|-- AdeptWardFire/Water/Shadow : 2 darker rising rings (Acolyte casts Shadow)
+    WardSpell <|-- ArchmageWardFire/Water/Shadow : 3 even darker rising rings
 ```
 
-**Two Dictionaries in `assets/magic/spells.py` (L730–L743):**
-- **`SPELL_CATALOG`**: Ranked canonical spells exported to the Explorer's Guide **Spells** tab (`apprentice_magic_bolt`, `adept_magic_bolt`, `adept_enrage`, `apprentice_heal`, `apprentice_bless`, `apprentice_regen`).
-- **`MAGIC_CATALOG`**: Superset containing generic `magic_bolt`, creature-specific `spore_bolt`, plus `**SPELL_CATALOG`.
+**Two Dictionaries in `assets/magic/spells.py`:**
+- **`SPELL_CATALOG` (17 canonical spells):** Ranked spells exported to the Explorer's Guide **Spells** tab (`apprentice_magic_bolt`, `adept_magic_bolt`, `adept_bolt`, `adept_enrage`, `adept_fervor`, `apprentice_heal`, `apprentice_bless`, `apprentice_regen`, plus the 9 `apprentice_`/`adept_`/`archmage_ward_{fire,water,shadow}` spells).
+- **`MAGIC_CATALOG`:** Superset containing generic `magic_bolt`, creature-specific `spore_bolt`, plus `**SPELL_CATALOG`.
 
 ### 2.3 Atomic `MagicAttack` Parameters (`spells.py` L66–L255)
 
@@ -149,6 +161,9 @@ classDiagram
   - AI monsters (`caster_faction="monster"`) only cast restorative/buff spells on `"monster"` targets—never on players or explorers.
   - Friendly NPCs (`Town Cleric`, explorers) never cast restorative spells on monsters.
   - Manual player casts (`is_manual_player=True`) can target anyone.
+- **Multi-Buff Aura Cycling & Right-Click Removal (`ui/buff_bar_ui.py`):**
+  - When the player has multiple active buffs, `PlayerSpellAuraVisual` cycles cleanly through each buff's aura in cast order (`2.2s` per buff) so rings and bars never overlap into visual clutter.
+  - Right-clicking a beneficial buff icon in `ActiveBuffBarUI` dismisses it immediately (with a debuff guard preventing dismissal of negative effects).
 - **Refresh, Never Stack:**
   - On the player (`PlayerEffectManager.apply_spell` in `core/player_effects.py` L50): `self.active` is a `dict[spell_id, ActiveSpellEffect]`. Re-casting `apprentice_bless` overwrites `self.active["apprentice_bless"]` back to full `600.0s` duration—it **never** stacks duplicate icons or double-counts `+damage_bonus`.
   - On monsters (`Monster.apply_bless` / `apply_regen` in `assets/monsters/base.py` L149–L174): `self.bless_timer = max(self.bless_timer, duration)` refreshes the timer cleanly without stacking multipliers.

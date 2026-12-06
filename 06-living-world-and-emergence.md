@@ -57,7 +57,8 @@ Used for stationary indoor civic/service NPCs:
 | **`NPCRelationship` & `pair_tuples`** (`L225`, `L25`) | Pairwise social ties (`friend` / `rival` / `partner`) and 4-element relational tuples `(actor_a, actor_b, verb_phrase, biome_name)` generated dynamically when two explorers cross paths! |
 | **`NPCMiniArc`** (`L248`) | 3-stage personal projects (`Lyra`'s Shattered Keep ballad, `Doran`'s brass storm lantern, etc.) that advance over game hours and log completion into `world_events`. |
 | **`WorldPulseCondition`** (`L337`) | Active regional modifiers (`active_pulses`) granting real gameplay buffs in their `biome_id`:<br>• `"fish_fast"`: faster fishing bites<br>• `"herb_shiny"`: boosted Shiny herb chance<br>• `"bonus_copper"`: extra monster copper drops<br>• `"mine_fast"`: faster ore vein chipping |
-| **`TavernNotice`** (`L394`) | 3 organic bounties/requests on the Inn Notice Board (`kind` in `"hunt"`, `"fish"`, `"herb"`, `"mine"`), progressed automatically by player actions and redeemed with `[1]`/`[2]`/`[3]` for copper! |
+| **`TavernNotice`** (`L394`) | 3 organic bounties/requests on the Inn Notice Board (`kind` in `"hunt"`, `"fish"`, `"herb"`, `"mine"`, target quantities `1–10`) with NPC courier messages, progressed automatically by player actions and redeemed with `[1]`/`[2]`/`[3]` for copper! |
+| **`MonsterReactionRule`** | General relational emergence tuple schema (`trigger`, `subject_species`, `reactor_species`, `reaction` in `"aggro"` / `"flee"`, `radius`, `biome_id`) driving cross-species dynamics (e.g. Mushrooms defending Will-o'-Wisps in Mushroom Hollow, and 4 Forestman / Crownwatch Escort / Dark Forest rules alongside dusk/night **Toll of the Greenwood** & signal lanterns). |
 | **`tick_local_ecosystem`** (`L980+`) | Runs at `2 Hz` within `35u` of the player in the overworld: frogs dart away from Red Salamanders, nocturnal Fireflies/Glow Moths pulse faster at night, Brown Horses graze near each other, etc. |
 
 ---
