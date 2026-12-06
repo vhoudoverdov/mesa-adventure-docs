@@ -1,6 +1,6 @@
 # 05 — World, Biomes, Roguelike Dungeons & Interiors
 
-This chapter explains how the continuous 13-biome overworld is calculated and batched, how sky/fog lighting blends across borders, how the six 25-room roguelike tombs generate, and how peaceful interiors (`The Pinecrest Inn`, `Crownwatch Library`, `Crownwatch Temple`) and tavern minigames work.
+This chapter explains how the continuous 13-biome overworld is calculated and batched, how sky/fog lighting blends across borders, how the seven 25-room roguelike tombs generate, and how peaceful interiors (`The Pinecrest Inn`, `Crownwatch Library`, `Crownwatch Temple`, `Hollow Tree Fortress`) and tavern minigames work.
 
 ---
 
@@ -21,7 +21,7 @@ The overworld spans `[-230, +230] × [-230, +230]` (`+X` East, `+Z` North). Unli
 | `"coast"` | Coral Cove | `(12.0, -118.0)` | `-0.22` | **Smuggler's Grotto** (`theme="smugglers_grotto"`) |
 | `"hollow"` | Mushroom Hollow | `(122.0, -104.0)` | `-0.58` | **Sporecap Sanctum** (`theme="sporecap_sanctum"`) |
 | `"caldera"` | Obsidian Caldera | `(-164.0, -158.0)` | `-1.25` | **Ancient Tech Vault** (`theme="ancient_vault"`) |
-| `"dark_forest"` | Dark Forest | `(-64.0, 194.0)` | `-0.34` | — |
+| `"dark_forest"` | Dark Forest | `(-64.0, 194.0)` | `-0.34` | **Hollow Tree Fortress** (`current_zone="fortress"`) & **Forsaken Chapel** (`theme="forsaken_chapel"`) |
 | `"crownwatch"` | Crownwatch Village | `(128.0, 194.0)` | `-0.65` | **Crownwatch Library** & **Crownwatch Temple** |
 
 ### Core Terrain & Collision Functions (`overworld_data.py`)
@@ -46,7 +46,7 @@ The overworld spans `[-230, +230] × [-230, +230]` (`+X` East, `+Z` North). Unli
 
 ## 3. 25-Room Roguelike Dungeons (`world/tomb_dungeon.py`, `tomb_scene.py`)
 
-All six dungeons share **one** procedural generator (`TombDungeon.generate(num_rooms=25, seed=..., theme=...)`) and **one** 3D room renderer (`TombScene`):
+All seven dungeons share **one** procedural generator (`TombDungeon.generate(num_rooms=25, seed=..., theme=...)`) and **one** 3D room renderer (`TombScene`):
 
 ```mermaid
 flowchart LR
@@ -61,7 +61,7 @@ flowchart LR
 - `title: str`, `archetype: str` (`"entry_vestibule"` \| `"pillared_hall"` \| `"sunken_mosaic"` \| `"obelisk_chamber"` \| `"catacomb_vault"` \| `"oasis_grotto"` \| `"sun_sanctum"`).
 - `half_x: float`, `half_z: float`, `ceil_y: float` — room interior half-extents and ceiling height.
 - `doors: dict[str, int]` — maps `"N"`/`"S"`/`"E"`/`"W"` → connected `target_room_id` (bidirectional: if Room 3's `"N"` points to `7`, Room 7's `"S"` points to `3`; Room 0's `"S"` is `-1` = `OVERWORLD_EXIT_ID`).
-- `palette: tuple[rgb_dark, rgb_mid, rgb_warm]` — chosen from the theme's palette table (`_TOMB_PALETTES`, `_CAVERN_PALETTES`, `_VAULT_PALETTES`, `_KEEP_PALETTES`, `_GROTTO_PALETTES`, `_SANCTUM_PALETTES`).
+- `palette: tuple[rgb_dark, rgb_mid, rgb_warm]` — chosen from the theme's palette table (`_TOMB_PALETTES`, `_CAVERN_PALETTES`, `_VAULT_PALETTES`, `_KEEP_PALETTES`, `_GROTTO_PALETTES`, `_SANCTUM_PALETTES`, `_CHAPEL_PALETTES` — desecrated white Crownwatch aesthetic with cracked stained glass & toppled candles, populated by `Acolyte`, `Hierophant`, `CenserBearer`, `BrimstoneImp`, `SootImp`, and `Seer`).
 - `pillar_coords`, `brazier_coords`, `center_feature` (`"none"` \| `"obelisk"` \| `"sarcophagus"` \| `"mosaic"` \| `"oasis_pool"` \| `"idol_altar"`), `puzzle_slot`, `ore_deposits`, `monsters`, `return_portal_pos`, `visited: bool`.
 - **Dungeon Compass Mechanic:** Breaking the `LootChest(special_item="tomb_compass")` sets `dungeon.has_compass = True` (`main.py`), which reveals the golden boss-room marker on `TombBlockMiniMap`!
 
@@ -73,7 +73,8 @@ flowchart LR
 | :--- | :--- | :--- | :--- |
 | **The Pinecrest Inn** | `world/tavern_data.py` | `world/tavern_scene.py` | **2 floors** (`sample_ground_3d` & staircase ramp!), cozy red patterned carpet, hearth, Notice Board, Darts corridor (`tavern_darts.py`), Poker Dice table (`tavern_dice.py`), Innkeeper Bramwell (`[R]` lodging/pantry), 6 upstairs rooms with interactive doors (`[F]`), day/night animated windows + curtains (`[F]`), bed sleep (`Well-Rested`), and `10g` permanent room chest (`PersonalStashUI`). |
 | **Crownwatch Library** | `world/library_data.py` | `world/library_scene.py` | Peaceful long archive hall (`LIBRARY_ENTRY_SPAWN` stepped forward of south wall so camera never clips), central Chronicle lectern (`[F]` opens `HistoryBookUI`), day/night arched north window, and 4 stationary `TownsfolkNPC` Librarians. |
-| **Crownwatch Temple** | `world/temple_data.py` | `world/temple_scene.py` | Limestone sanctuary with royal-blue & gold aisle runner, 6 oak pews (AABB collision), marble altar with unlit candles, day/night north window, and Brother Aldric (`[F]` opens `ClericDialogUI` to cast `Apprentice's Bless`). |
+| **Crownwatch Temple** | `world/temple_data.py` | `world/temple_scene.py` | Limestone sanctuary with stained-glass windows, royal-blue & gold aisle runner, 6 oak pews (AABB collision), marble altar with candles, day/night north window, and Brother Aldric (`[F]` opens `ClericDialogUI` to cast `Apprentice's Bless`). |
+| **Hollow Tree Fortress** | `world/fortress_data.py` | `world/fortress_scene.py` | Bolstered Dark Forest woodland stronghold with opaque entrance, timber interior, treasure chest, and dynamic explorer field notes (`ui/fortress_ui.py`). |
 
 ---
 

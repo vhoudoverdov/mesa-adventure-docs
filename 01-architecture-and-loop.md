@@ -23,9 +23,9 @@ mesa-adventure/
 │   │   ├── spells.py                # SpellRank, MagicProjectile, MagicAttack -> bolts/buffs/restoratives, SpellSlot
 │   │   └── __init__.py
 │   ├── monsters/
-│   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Aquatic / Critter
+│   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Fiend / Aquatic / Critter
 │   │   ├── __init__.py              # MONSTER_TYPES registry & spawn_monster() factory
-│   │   ├── <species>.py             # 27 pure-Python monster/critter/chest subclasses
+│   │   ├── <species>.py             # 36 pure-Python monster/fiend/critter/chest subclasses
 │   │   └── visuals.py               # Articulated 3D Ursina rigs & MONSTER_VISUAL_BUILDERS registry
 │   ├── combat/
 │   │   ├── controller.py            # CombatController, CombatEvent, projectile & coin-drop physics
@@ -55,22 +55,27 @@ mesa-adventure/
 │   ├── dialogue_grammar.py          # Recursive #slot# context-free grammar dialogue generator
 │   ├── history.py                   # WorldCalendar (100d/yr, 24h/d) & WorldHistory Chronicle
 │   ├── save_data.py                 # Atomic JSON load_profile() / save_profile() (~/.mesa-adventure/save.json)
+│   ├── interactions.py              # Contextual [F] interaction resolver across overworld, tombs, and interiors
+│   ├── zone_manager.py              # ZoneSpec & ZoneRegistry (active world, safe-zone flag, exclusive scene switching)
 │   └── updater.py                   # ManualUpdater ([F5] git fetch/pull) & spawn_restarted_game() ([F8])
 │
 ├── world/                           # Overworld math, dungeons, interiors & lighting
 │   ├── overworld_data.py            # 13 biomes, heightfields, bridges, colliders, landmarks, ore/herb/monster spawns
 │   ├── overworld_scene.py           # 6x6 terrain chunks, 34u prop batching, distance culling, camps, clouds
 │   ├── atmosphere.py                # SkyState keyframe & biome-weighted sky/fog/sun/campfire light controller
-│   ├── tomb_dungeon.py              # 25-room Roguelike graph generator, 6 dungeon themes, TombRoomWorldData
+│   ├── tomb_dungeon.py              # 25-room Roguelike graph generator, 7 dungeon themes (incl. Forsaken Chapel), TombRoomWorldData
 │   ├── tomb_scene.py                # Batched 3D tomb room builder, doors, braziers, return portal
 │   ├── tavern_data.py / _scene.py   # Two-story Pinecrest Inn, rooms, doors, NPCs, day/night windows
 │   ├── tavern_dice_visuals.py       # First-person tabletop dice cup & dice 3D visuals
 │   ├── tavern_darts_visuals.py      # First-person dartboard & flying dart 3D visuals
 │   ├── library_data.py / _scene.py  # Crownwatch Library hall, Chronicle lectern, 4 Librarians
-│   └── temple_data.py / _scene.py   # Crownwatch Temple sanctuary, pews, altar, Town Cleric
+│   ├── temple_data.py / _scene.py   # Crownwatch Temple sanctuary, stained glass, pews, altar, Town Cleric
+│   └── fortress_data.py / _scene.py # Dark Forest Hollow Tree Fortress interior, treasure chest & explorer notes
 │
 ├── ui/                              # Native Ursina camera.ui overlays
 │   ├── padlock_widget.py            # PadlockToggleButton (locked/unlocked shackle icon for draggable panes)
+│   ├── modal_manager.py             # ModalManager (exclusive modal stacking & Escape/backdrop routing)
+│   ├── fortress_ui.py               # Hollow Tree Fortress explorer-note & chest inspection UI
 │   ├── buff_bar_ui.py               # PlayerHealthBarUI (draggable), ActiveBuffBarUI, PlayerSpellAuraVisual, ClericDialogUI
 │   ├── map_ui.py                    # FullMapOverlay, OverworldMiniMap (draggable), TombBlockMiniMap (draggable)
 │   ├── inventory_ui.py              # InventoryUI (draggable 5x5 grid, drag-swap, 1s hover tooltip)
@@ -84,7 +89,7 @@ mesa-adventure/
 │   ├── data.json                    # Serialized 3D primitive trees, palettes, stats for all content
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
-    └── test_mesa.py                 # 58 headless unit tests covering every subsystem
+    └── test_mesa.py                 # 61 headless unit tests covering every subsystem
 ```
 
 ---

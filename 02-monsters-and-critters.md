@@ -34,6 +34,10 @@ classDiagram
         +family = "humanoid"
         +indoor_allowed = True
     }
+    class Fiend {
+        +family = "fiend"
+        +indoor_allowed = True
+    }
     class Aquatic {
         +family = "aquatic"
         +indoor_allowed = False
@@ -51,9 +55,10 @@ classDiagram
         +move_speed = 0.0
     }
 
-    Monster <|-- Undead : Skeleton, Zombie, Mage, UndeadCleric
+    Monster <|-- Undead : Skeleton, Zombie, Mage, UndeadCleric, Acolyte, Hierophant, CenserBearer
     Monster <|-- Beast : Badger, Bear, BrownBear, BrownHorse, Mushroom, RedSalamander, Goblin, Orc
-    Monster <|-- Humanoid : DwarvenMiner, ZombieDwarf, Ogre, OgreMage, Pirate
+    Monster <|-- Humanoid : DwarvenMiner, ZombieDwarf, Ogre, OgreMage, Pirate, Forestman, CrownwatchGuard
+    Monster <|-- Fiend : BrimstoneImp, SootImp, Seer
     Monster <|-- Aquatic : (future water monsters)
     Monster <|-- Critter : Penguin, Butterfly, Squirrel, Stoat, Frog, Lizard, Crab, GlowMoth, Firefly, Snake
     Monster <|-- LootChest : Metal Loot Chest / Compass Chest
@@ -69,10 +74,10 @@ classDiagram
 
 | Attribute | Type | Base Default | What It Controls & What Reads It |
 | :--- | :--- | :--- | :--- |
-| `family` | `str` | `"generic"` | Taxonomic badge (`"undead"`, `"beast"`, `"humanoid"`, `"aquatic"`, `"critter"`, `"destructible"`). Read by `wiki/export.py` for Explorer's Guide family filters. |
+| `family` | `str` | `"generic"` | Taxonomic badge (`"undead"`, `"beast"`, `"humanoid"`, `"fiend"`, `"aquatic"`, `"critter"`, `"destructible"`). Read by `wiki/export.py` for Explorer's Guide family filters. |
 | `indoor_allowed` | `bool` | `True` | `False` on `Beast`, `Aquatic`, `Critter`. Signals whether the creature may appear inside dungeons/tombs (enforced by unit tests & wiki traits). Override to `True` on dungeon-dwelling beasts. |
 | `aquatic` | `bool` | `False` | Read by `Monster.update_ai` (L331): if `False`, water blocks movement; if `True`, **dry land** blocks movement so the monster stays in rivers/lakes! |
-| `can_cast_magic` | `bool` | `False` | Set `True` on spellcasters (`Mage`, `OgreMage`, `Mushroom`, `UndeadCleric`). Exported to wiki traits. |
+| `can_cast_magic` | `bool` | `False` | Set `True` on spellcasters (`Mage`, `OgreMage`, `Mushroom`, `UndeadCleric`, `Acolyte`, `Hierophant`, `BrimstoneImp`, `Seer`). Exported to wiki traits. |
 | `never_engages` | `bool` | `False` | Set `True` on `Critter`. Forces `self.engaged = False` every frame even if struck, suppresses currency drops (`roll_monster_currency_drop`), and prevents `UndeadCleric`/`OgreMage` from buffing critters. |
 | `native_biomes` | `tuple[str, ...]` | `()` | Biome IDs (e.g. `("valley",)` or `("dark_forest",)`). Read by `wiki/export.py` (`_extract_biomes`) to link monsters to biome pages even if dynamically spawned. |
 
@@ -113,11 +118,12 @@ Every monster registered in `MONSTER_TYPES` **must** accept these standard keywo
   - `hit_flash_timer: float` (`0.24s` on hit) — read by the Visual class to flash body parts coral-red `(255, 118, 102)`.
   - `attack_swing_timer: float` (`0.30s` on melee strike) — read by the Visual class to animate a weapon/claw swing.
   - `death_timer: float` — counts up once `hp <= 0`; at `1.25s`, `self.removed = True` (unless a subclass like overworld monsters or chests overrides behavior).
-  - `heal_fx_timer`, `bless_timer`, `regen_timer` — ticked by `CombatController` via `m.tick_restorative_effects(dt)` and rendered as orbiting colored aura bars by `CombatVisualManager`.
-- **Optional Special AI Methods Checked by `CombatController.update` (`assets/combat/controller.py` L257–L293):**
-  1. **Ranged Projectiles:** Queue `MagicProjectile` instances into `self._pending_projectiles` inside `update_ai(...)` (see `assets/monsters/mage.py` or `mushroom.py`). `CombatController` drains them every frame via `m.pop_projectiles()`.
+  - `heal_fx_timer`, `bless_timer`, `regen_timer`, `shadow_ward_timer`, `fervor_timer`, `flee_timer` — ticked by `CombatController` via `m.tick_restorative_effects(dt)` / `update_ai(dt)` and rendered as orbiting aura bars, rising ward rings, or hovering overhead red crosses by `CombatVisualManager`.
+- **Optional Special AI Methods Checked by `CombatController.update` (`assets/combat/controller.py`):**
+  1. **Ranged Projectiles:** Queue `MagicProjectile` instances into `self._pending_projectiles` inside `update_ai(...)` (see `mage.py`, `mushroom.py`, `brimstone_imp.py`, or `seer.py` for vertical sky-strikes). `CombatController` drains them every frame via `m.pop_projectiles()`.
   2. **Ally Enrage Buffs:** Implement `try_cast_ally_buff(self, dt: float, monsters: list[Monster]) -> list[Monster]` (see `assets/monsters/ogre_mage.py`).
   3. **Restorative / Blessing Spells:** Implement `try_cast_restorative(self, dt: float, monsters: list[Monster]) -> list[tuple[MagicAttack, Monster, int]]` (see `assets/monsters/undead_cleric.py`).
+  4. **Ward & Fervor Spells:** Implement `try_cast_ward(self, dt, monsters)` (see `assets/monsters/acolyte.py` — casts `Adept's Ward: Shadow`) or `try_cast_fervor(self, dt, monsters)` (see `assets/monsters/hierophant.py` — casts `Adept's Fervor` on other room allies, never self).
 
 ---
 
