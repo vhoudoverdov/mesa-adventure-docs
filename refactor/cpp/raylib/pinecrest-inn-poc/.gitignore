@@ -1,0 +1,5 @@
+.toolchain/
+build/
+*.exe
+*.o
+*_capture.png
