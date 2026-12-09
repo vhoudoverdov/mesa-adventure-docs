@@ -38,6 +38,10 @@ classDiagram
         +family = "fiend"
         +indoor_allowed = True
     }
+    class Ooze {
+        +family = "ooze"
+        +indoor_allowed = True
+    }
     class Aquatic {
         +family = "aquatic"
         +indoor_allowed = False
@@ -55,16 +59,24 @@ classDiagram
         +move_speed = 0.0
     }
 
-    Monster <|-- Undead : Skeleton, Zombie, Mage, UndeadCleric, Acolyte, Hierophant, CenserBearer
-    Monster <|-- Beast : Badger, Bear, BrownBear, BrownHorse, Mushroom, RedSalamander, Goblin, Orc
-    Monster <|-- Humanoid : DwarvenMiner, ZombieDwarf, Ogre, OgreMage, Pirate, Forestman, CrownwatchGuard
-    Monster <|-- Fiend : BrimstoneImp, SootImp, Seer
+    Monster <|-- Undead : Skeleton, Zombie, Mummy, Ghost, Mage, UndeadCleric, Acolyte, Hierophant, CenserBearer, DreadSkull, CandelabraWraith, DrownedDeckhand
+    Monster <|-- Beast : Badger, Bear, BrownBear, Yeti, SnowWolf, BrownHorse, Mushroom, RedSalamander, Goblin, KeepSapper, Orc, BannerShaman
+    Monster <|-- Humanoid : DwarvenMiner, ZombieDwarf, Ogre, OgreMage, Pirate, BarnacledHulk, SeaHag, PetrifiedGolem, ChapelGuardian, Forestman, CrownwatchGuard
+    Monster <|-- Fiend : BrimstoneImp, SootImp, Seer, Overseer, Tesseract, ArchTesseract, EchoShade, SconceCrawler
+    Monster <|-- Ooze : Ozone, InkBlot, Quicksilver, CosmicTear, Seaweed
     Monster <|-- Aquatic : (future water monsters)
-    Monster <|-- Critter : Penguin, Butterfly, Squirrel, Stoat, Frog, Lizard, Crab, GlowMoth, Firefly, Snake
-    Monster <|-- LootChest : Metal Loot Chest / Compass Chest
+    Monster <|-- Critter : Penguin, Butterfly, Squirrel, Stoat, Frog, LanternTurtle, Lizard, Crab, GlowMoth, Firefly, Snake, Sara, ChurchMouse
+    Monster <|-- LootChest : Metal Loot Chest (drops 3D floor items & coins)
 ```
 
-> **Design Note:** Notice that `Goblin`, `Orc`, and `Mushroom` subclass `Beast` (with `Mushroom` overriding `can_cast_magic = True` and `indoor_allowed = True` so it can inhabit Sporecap Sanctum, and `Goblin`/`Orc` overriding `indoor_allowed = True` so they can inhabit Shattered Keep). Always check class attributes when placing an outdoor species inside a dungeon!
+> **Design Note (62 Registered Species):** `MONSTER_TYPES` (`assets/monsters/__init__.py`) now registers **62 species** across 8 families (`Undead`, `Beast`, `Humanoid`, `Fiend`, `Ooze`, `Aquatic`, `Critter`, `LootChest`). Notable recent AI & visual mechanics:
+> - **Depleted-Magic Staff Melee Fallback**: Staff-wielding casters (`SeaHag`, `DreadSkull`, `CandelabraWraith`) automatically transition to melee combat via `is_magic_exhausted()` once all spell slots are spent rather than standing idle.
+> - **Corner-Pin Flee Stutter Guard**: `Monster.step_flee_with_corner_guard()` detects when a fleeing/kiting enemy (`KeepSapper`, `DreadSkull`, `CandelabraWraith`) is backed against a wall or corner and cleanly commits to either halting or picking a lateral escape tangent instead of rapidly oscillating left/right.
+> - **Ranged Non-Spell Physical Attacks**: `try_ranged_attack()` supports physical projectiles separate from spells — used by `KeepSapper` (flickering-fuse bombs with throw → run → throw hit-and-run cycle and impact burst).
+> - **Hierophant Kneeling-for-Mercy**: `Hierophant` sets `kneels_for_mercy = True`; instead of running away when alone, it halts, faces the player, drops to both knees (`kneel_progress: 0 -> 1`) with outstretched trembling hands, and logs `"Hierophant kneels and begs for mercy."`.
+> - **Candle-Themed Chapel Enemies**: `CandelabraWraith` hovers with 5 spectral tapers whose flames visibly snuff out one by one (`lit_candle_count: 5 -> 0`) as it casts `AdeptMagicBolt`; `SconceCrawler` sits flush on flagstones `disguised = True` as an ordinary 3-candle votive dish (hiding its HP bar/nameplate) until approached within `6.2u` or struck, then unfolds 6 blackened-iron spider legs (`unfold_progress: 0 -> 1`) and scuttles into melee.
+> - **Incorporeal Phase Evasion**: `Ghost` and `EchoShade` (`70%` physical phase) evade physical strikes with spectral phase feedback while remaining vulnerable to magic.
+> - **Scaled Ogres**: `Ogre` and `OgreMage` visuals are scaled to `0.55` (~`2.2u` tall) so they tower menacingly over the player without feeling giant-sized.
 
 ---
 

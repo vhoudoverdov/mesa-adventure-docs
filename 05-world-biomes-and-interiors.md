@@ -1,6 +1,6 @@
 # 05 — World, Biomes, Roguelike Dungeons & Interiors
 
-This chapter explains how the continuous 13-biome overworld is calculated and batched, how sky/fog lighting blends across borders, how the seven 25-room roguelike tombs generate, and how peaceful interiors (`The Pinecrest Inn`, `Crownwatch Library`, `Crownwatch Temple`, `Hollow Tree Fortress`) and tavern minigames work.
+This chapter explains how the continuous 13-biome overworld is calculated and batched, how sky/fog lighting blends across borders, how the **eight** 25-room roguelike dungeons generate, how **five** peaceful interiors (`The Pinecrest Inn`, `Crownwatch Library`, `Crownwatch Temple`, `Hollow Tree Fortress`, `Sunken Bell-Shrine`) and tavern minigames work, and how the **6 modular procedural prop & texture libraries** are structured.
 
 ---
 
@@ -16,13 +16,13 @@ The overworld spans `[-230, +230] × [-230, +230]` (`+X` East, `+Z` North). Unli
 | `"alpine"` | Alpine Peaks | `(118.0, 108.0)` | `-0.35` | — |
 | `"taiga"` | Boreal Taiga | `(126.0, 18.0)` | `-0.36` | — |
 | `"dwarven"` | Dwarven Mountains | `(-76.0, -72.0)` | `-1.15` | **Echoing Caverns** (`theme="echoing_caverns"`) |
-| `"fen"` | Lantern Fen | `(-118.0, 114.0)` | `-0.18` | — |
-| `"badlands"` | Petrified Badlands | `(-126.0, 8.0)` | `-0.95` | **Shattered Keep** (`theme="shattered_keep"`) |
-| `"coast"` | Coral Cove | `(12.0, -118.0)` | `-0.22` | **Smuggler's Grotto** (`theme="smugglers_grotto"`) |
-| `"hollow"` | Mushroom Hollow | `(122.0, -104.0)` | `-0.58` | **Sporecap Sanctum** (`theme="sporecap_sanctum"`) |
-| `"caldera"` | Obsidian Caldera | `(-164.0, -158.0)` | `-1.25` | **Ancient Tech Vault** (`theme="ancient_vault"`) |
+| `"fen"` | Lantern Fen | `(-118.0, 114.0)` | `-0.18` | **Sunken Bell-Shrine** (`current_zone="bell_shrine"`) → 20s Shaft Elevator → Sunken Undercroft → **Desecrated Fane** (`theme="desecrated_fane"`), plus Old Wick & Bog-Witch Maren |
+| `"badlands"` | Petrified Badlands | `(-126.0, 8.0)` | `-0.95` | **The Ossuary** (`theme="the_ossuary"`, guarded by Ogres) |
+| `"coast"` | Coral Cove | `(12.0, -118.0)` | `-0.22` | **Smuggler's Grotto** (`theme="smugglers_grotto"`, tidewater) |
+| `"hollow"` | Mushroom Hollow | `(122.0, -104.0)` | `-0.58` | **Astral Realm** (`theme="astral_realm"`, floating glyph monoliths) |
+| `"caldera"` | Obsidian Caldera | `(-164.0, -158.0)` | `-1.25` | **Shattered Keep** (`theme="shattered_keep"`, open-sky volcanic siege camp) |
 | `"dark_forest"` | Dark Forest | `(-64.0, 194.0)` | `-0.34` | **Hollow Tree Fortress** (`current_zone="fortress"`) & **Forsaken Chapel** (`theme="forsaken_chapel"`) |
-| `"crownwatch"` | Crownwatch Village | `(128.0, 194.0)` | `-0.65` | **Crownwatch Library** & **Crownwatch Temple** |
+| `"crownwatch"` | Crownwatch Village | `(128.0, 194.0)` | `-0.65` | **Crownwatch Library**, **Crownwatch Temple**, & **Grand Merchant Faire** (`(62, 195)`) |
 
 ### Core Terrain & Collision Functions (`overworld_data.py`)
 - **`biome_weight_map(x, z) -> dict[str, float]`**: Computes normalized `[0..1]` weights summing to `1.0` for all 13 biomes at `(x, z)`.
@@ -46,35 +46,40 @@ The overworld spans `[-230, +230] × [-230, +230]` (`+X` East, `+Z` North). Unli
 
 ## 3. 25-Room Roguelike Dungeons (`world/tomb_dungeon.py`, `tomb_scene.py`)
 
-All seven dungeons share **one** procedural generator (`TombDungeon.generate(num_rooms=25, seed=..., theme=...)`) and **one** 3D room renderer (`TombScene`):
+All **eight** dungeons share **one** procedural generator (`TombDungeon.generate(num_rooms=25, seed=..., theme=...)`) and **one** 3D room renderer (`TombScene`):
 
-```mermaid
-flowchart LR
-    R0["Room 00: Entry Vestibule\n(South Door -> OVERWORLD_EXIT_ID = -1)"] --- R1["23 Interconnected Rooms\n(1-4 Cardinal Doors N/S/E/W)"]
-    R1 --- RC["1 Random Mid-Room:\nCompass Chest (special_item='tomb_compass')"]
-    R1 --- RS["Deepest BFS Room:\nGrand Sanctum (Idol + LootChest + Return Portal)"]
-    RS -. "Return Portal [F]" .-> R0
-```
+| Theme ID | Display Name | Location | Signature Visuals & Roster |
+| :--- | :--- | :--- | :--- |
+| `"sun_tomb"` | Sunken Sun Tomb | Red-Rock Mesa | Sandstone vaults, sun-idol sanctum; `Skeleton`, `Zombie`, `Mummy`, `Ghost`, `Mage`, `UndeadCleric`. |
+| `"echoing_caverns"` | Echoing Caverns | Dwarven Mountains | Crystal-lit mine shafts & turquoise cisterns; `ZombieDwarf`, `DwarvenMiner`, `Skeleton`. |
+| `"the_ossuary"` | The Ossuary | Petrified Badlands | Bone-sandstone columns with glowing amber resin fissures & Petrified Titan's Heart sanctum; `PetrifiedGolem`, `DreadSkull` (`Entropic Decay`), `Ogre`, `OgreMage`. |
+| `"shattered_keep"` | Shattered Keep | Obsidian Caldera | Open-sky ruined volcanic keep with live outdoor sky lighting & tattered banners; `BannerShaman`, `KeepSapper`, `Orc`, `Goblin`. |
+| `"smugglers_grotto"` | Smuggler's Grotto | Coral Cove | Animated tidewater sea-caves & driftwood props; `BarnacledHulk`, `SeaHag`, `DrownedDeckhand`, `Pirate`, `Seaweed`. |
+| `"astral_realm"` | Astral Realm | Mushroom Hollow | Metallic starship circuitry walls, spaceport viewports, twinkling LEDs, ancient glyph columns; `Tesseract`, `ArchTesseract`, `EchoShade`, `Overseer`, `Quicksilver`, `CosmicTear`. |
+| `"forsaken_chapel"` | Forsaken Chapel | Dark Forest | Cracked stained glass, polychrome **Orthodox Sanctuary Statues** (`statue_props.py`), **The Waxen Monolith** (`candle_props.py`), flickering votive stands; `Acolyte`, `Hierophant` (kneels for mercy), `CenserBearer`, `CandelabraWraith`, `SconceCrawler`, `ChapelGuardian`, `BrimstoneImp`, `SootImp`, `Seer`, `ChurchMouse`. |
+| `"desecrated_fane"` | Desecrated Fane | Beneath Sunken Undercroft (`bell_shrine`) | Flooded stone belfry monument (no stained glass), blind iron-grated arches, dangling chains, floating inverted bronze bells, obsidian Astral shards, **Sanctum of the Drowned Star**. Exits back into `bell_shrine` (`level="lower"`); fast travel blocked while inside. |
 
-### `TombRoomSpec` Fields (`tomb_dungeon.py` L260+)
-- `room_id: int` (`0..24`), `grid_x: int`, `grid_z: int` (2D layout coordinates rendered on `TombBlockMiniMap`).
-- `title: str`, `archetype: str` (`"entry_vestibule"` \| `"pillared_hall"` \| `"sunken_mosaic"` \| `"obelisk_chamber"` \| `"catacomb_vault"` \| `"oasis_grotto"` \| `"sun_sanctum"`).
-- `half_x: float`, `half_z: float`, `ceil_y: float` — room interior half-extents and ceiling height.
-- `doors: dict[str, int]` — maps `"N"`/`"S"`/`"E"`/`"W"` → connected `target_room_id` (bidirectional: if Room 3's `"N"` points to `7`, Room 7's `"S"` points to `3`; Room 0's `"S"` is `-1` = `OVERWORLD_EXIT_ID`).
-- `palette: tuple[rgb_dark, rgb_mid, rgb_warm]` — chosen from the theme's palette table (`_TOMB_PALETTES`, `_CAVERN_PALETTES`, `_VAULT_PALETTES`, `_KEEP_PALETTES`, `_GROTTO_PALETTES`, `_SANCTUM_PALETTES`, `_CHAPEL_PALETTES` — desecrated white Crownwatch aesthetic with cracked stained glass & toppled candles, populated by `Acolyte`, `Hierophant`, `CenserBearer`, `BrimstoneImp`, `SootImp`, and `Seer`).
-- `pillar_coords`, `brazier_coords`, `center_feature` (`"none"` \| `"obelisk"` \| `"sarcophagus"` \| `"mosaic"` \| `"oasis_pool"` \| `"idol_altar"`), `puzzle_slot`, `ore_deposits`, `monsters`, `return_portal_pos`, `visited: bool`.
-- **Dungeon Compass Mechanic:** Breaking the `LootChest(special_item="tomb_compass")` sets `dungeon.has_compass = True` (`main.py`), which reveals the golden boss-room marker on `TombBlockMiniMap`!
+- **Persistent Tomb Compass & Floor Loot:** The tomb minimap tracks visited rooms and shows the persistent compass; breaking `LootChest` spawns 3D ground item drops with rarity-colored tethered stat callouts.
 
 ---
 
-## 4. Peaceful Interiors & Tavern Minigames
+## 4. Peaceful Interiors, Elevator Illusion & Modular Prop Libraries
 
 | Interior | Data Module | Scene Module | Key Features |
 | :--- | :--- | :--- | :--- |
-| **The Pinecrest Inn** | `world/tavern_data.py` | `world/tavern_scene.py` | **2 floors** (`sample_ground_3d` & staircase ramp!), cozy red patterned carpet, hearth, Notice Board, Darts corridor (`tavern_darts.py`), Poker Dice table (`tavern_dice.py`), Innkeeper Bramwell (`[R]` lodging/pantry), 6 upstairs rooms with interactive doors (`[F]`), day/night animated windows + curtains (`[F]`), bed sleep (`Well-Rested`), and `10g` permanent room chest (`PersonalStashUI`). |
-| **Crownwatch Library** | `world/library_data.py` | `world/library_scene.py` | Peaceful long archive hall (`LIBRARY_ENTRY_SPAWN` stepped forward of south wall so camera never clips), central Chronicle lectern (`[F]` opens `HistoryBookUI`), day/night arched north window, and 4 stationary `TownsfolkNPC` Librarians. |
-| **Crownwatch Temple** | `world/temple_data.py` | `world/temple_scene.py` | Limestone sanctuary with stained-glass windows, royal-blue & gold aisle runner, 6 oak pews (AABB collision), marble altar with candles, day/night north window, and Brother Aldric (`[F]` opens `ClericDialogUI` to cast `Apprentice's Bless`). |
-| **Hollow Tree Fortress** | `world/fortress_data.py` | `world/fortress_scene.py` | Bolstered Dark Forest woodland stronghold with opaque entrance, timber interior, treasure chest, and dynamic explorer field notes (`ui/fortress_ui.py`). |
+| **The Pinecrest Inn** | `world/tavern_data.py` | `world/tavern_scene.py` | **2 floors**, Z-fighting-free red tartan carpets, upgraded **stone hearth** (iron andirons, crisscrossed charred logs, pulsing embers, 9 layered flame tongues, rising sparks), **3-tier back-bar beverage display** (26 stoppered bottles behind Bramwell), **6 procedural cross-stitch country samplers**, Notice Board, Darts, Poker Dice, 6 upstairs rooms with doors/windows/curtains/beds/personal stash. |
+| **Crownwatch Library** | `world/library_data.py` | `world/library_scene.py` | Archive hall, Chronicle lectern (`HistoryBookUI`), flickering votive candle clusters on tables & brass lectern stands, day/night north window, 4 Librarians. |
+| **Crownwatch Temple** | `world/temple_data.py` | `world/temple_scene.py` | Stained-glass sanctuary, golden votive altar candle clusters, oak pews, Brother Aldric (`ClericDialogUI`). |
+| **Hollow Tree Fortress** | `world/fortress_data.py` | `world/fortress_scene.py` | Dark Forest hollow-bark hideout, treasure chest, explorer notes (`ui/fortress_ui.py`), planning-table votive candles. |
+| **Sunken Bell-Shrine** | `world/bell_shrine_data.py` | `world/bell_shrine_scene.py` | Half-submerged tilted Romanesque tower in murky Lantern Fen swamp water. Features an eerie 28-candle melted votive altar in the Upper Belfry and a **20-second bare granite shaft elevator** (scrolling 12-ring shaft sleeve + streaking mist motes conveying immense subterranean depth without deep-world geometry) descending to the root-choked **Sunken Undercroft** and the **Desecrated Fane** portal. |
+
+### Modular Procedural Prop & Texture Libraries (`world/`)
+To avoid one-off blocky geometry and keep draw calls batched at zero runtime cost, reusable 3D art lives in dedicated modules:
+- **`world/candle_props.py`**: 5 compact 2–4 taper votive cluster variants (`duo_lean`, `trio_huddle`, `trio_stub`, `quartet_altar`, `duo_tall`), shared upright flickering flames (`spawn_candle_flames`, `animate_candle_flames`), and **The Waxen Monolith** (`add_waxen_monolith`, 8-hue amalgamated wax pillar with 22 fused ribs & 28 tapers).
+- **`world/bottle_props.py`**: 10 stoppered glass vessel styles (`round_elixir`, `tall_wine`, `squat_jug`, `slender_vial`, `broad_flask`, `teardrop_draught`, `crystal_decanter`, `gourd_pot`, `apothecary_jar`, `tall_flagon`) deployed to the Grand Merchant Faire & Pinecrest Inn back-bar.
+- **`world/statue_props.py`**: 5 Orthodox polychrome sanctuary statue varieties (`hierarch_blessing`, `monk_scroll`, `martyr_cross`, `seraph_orans`, `censer_deacon`) × 4 stained-glass church palettes (`crimson`, `sapphire`, `emerald`, `ochre`), ~`1.5u` tall with gilded halos.
+- **`world/cross_stitch_art.py`**: 6 procedural woven-Aida-linen + raised `X`-stitch country samplers (`fruit_bowl`, `country_cottage`, `woodland_birds`, `meadow_pasture`, `orchard_harvest`, `songbird_wreath`) mounted on single quads inside 4-rail carved oak frames (`mount_cross_stitch_frame`) for zero Z-fighting.
+- **`world/fog_gate.py`** & **`world/tomb_exteriors.py`**: Shared swirling fog-gate / glyph-monolith Panda3D textures and reusable dungeon portal exteriors shared between `overworld_scene.py` and `wiki/export.py`.
 
 ---
 

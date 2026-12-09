@@ -16,20 +16,27 @@ mesa-adventure/
 │
 ├── assets/                          # Modular game content (Logic + 3D Visuals)
 │   ├── colors.py                    # PaintColor enum (miniature-paint names + RGB perceptual matcher)
+│   ├── items/                       # Full RPG item hierarchy, randomization & 156-item catalog
+│   │   ├── base.py                  # Item ABC, ItemRarity (Common/Magic/Renowned/Sacred), Armor/Trinket/Consumable bases
+│   │   ├── rolls.py                 # StatRollSpec, SpellPoolEntry, doubly-random affixes & dynamic pricing
+│   │   ├── catalog.py               # ITEM_CATALOG aggregator, Swords, Staves, Shields, Consumables, make_inventory_item()
+│   │   ├── armor_catalog.py         # 105 medieval armor items across 8 categories (head/chest/legs)
+│   │   ├── trinket_catalog.py       # 28 necklaces, rings, amulets & relics (e.g. Fragment of a Dead Star)
+│   │   └── magic_catalog.py         # 42+ Magic & Renowned items with Diablo-style rolled affixes & perks
 │   ├── weapons/
 │   │   ├── base.py                  # Weapon ABC -> MeleeWeapon / RangedWeapon / MagicWeapon + Shield + WEAPON_CATALOG
 │   │   └── __init__.py
 │   ├── magic/
-│   │   ├── spells.py                # SpellRank, MagicProjectile, MagicAttack -> bolts/buffs/restoratives, SpellSlot
+│   │   ├── spells.py                # SpellRank, MagicProjectile, GroundHazard, ChanneledBeam, 26 spells, SpellSlot
 │   │   └── __init__.py
 │   ├── monsters/
-│   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Fiend / Aquatic / Critter
-│   │   ├── __init__.py              # MONSTER_TYPES registry & spawn_monster() factory
-│   │   ├── <species>.py             # 36 pure-Python monster/fiend/critter/chest subclasses
-│   │   └── visuals.py               # Articulated 3D Ursina rigs & MONSTER_VISUAL_BUILDERS registry
+│   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Fiend / Ooze / Aquatic / Critter
+│   │   ├── __init__.py              # MONSTER_TYPES registry (62 species) & spawn_monster() factory
+│   │   ├── <species>.py             # Pure-Python monster/fiend/ooze/critter/chest subclasses
+│   │   └── visuals.py               # Articulated 3D Ursina rigs & MONSTER_VISUAL_TYPES registry
 │   ├── combat/
-│   │   ├── controller.py            # CombatController, CombatEvent, projectile & coin-drop physics
-│   │   └── visuals.py               # CombatVisualManager (player sword, slash arc, spell auras, popups, coins)
+│   │   ├── controller.py            # CombatController, CombatEvent, projectile/hazard/beam/loot-drop physics
+│   │   └── visuals.py               # CombatVisualManager (equipped 3D weapons/staves, slash arc, ground drops, tethered stat panes)
 │   ├── professions/
 │   │   ├── core.py                  # ProfessionProgress, SpecimenRecord, PlayerProfile, rarity/XP tables
 │   │   ├── fishing.py               # FishSpecies, FISH_CATALOG (24), FishingSession state machine
@@ -40,45 +47,54 @@ mesa-adventure/
 │   │   └── herbalism_visuals.py     # create_herb_entity() + HerbNodeVisual
 │   ├── npcs/
 │   │   ├── mmo_sim.py               # WandererProfile (24), SimulatedPlayer, MMOSimulator, ChatMessage
-│   │   ├── mmo_visuals.py           # 3D explorer rigs, overhead speech bubbles, draggable Chat panel
-│   │   ├── townsfolk.py             # TownsfolkNPC (stationary Librarians & Town Cleric)
-│   │   └── townsfolk_visual.py      # Robed 3D Townsfolk rigs (books, scepter, hairstyles, speech bubbles)
+│   │   ├── mmo_visuals.py           # 3D explorer rigs, overhead speech bubbles, scrollable draggable Chat panel
+│   │   ├── townsfolk.py             # TownsfolkNPC (Librarians, Cleric, 6 Faire Merchants, Old Halvar, Old Wick, Bog-Witch Maren)
+│   │   └── townsfolk_visual.py      # Robed & swamp-hag 3D Townsfolk rigs (books, scepter, lantern, toadstool stave)
 │   ├── tavern_dice.py               # Pure-Python 5-die Poker Dice state machine & AI
 │   └── tavern_darts.py              # Pure-Python 301/high-score Darts physics & scoring
 │
 ├── core/                            # Engine-agnostic player/world state & persistence
-│   ├── player.py                    # ExplorerController (physics + 3D player rig) & CameraRig (3P / 1P / Iso)
-│   ├── player_effects.py            # ActiveSpellEffect & PlayerEffectManager (player buffs/regen)
-│   ├── inventory.py                 # InventoryItem, InventoryBag (25 slots), Inventory
+│   ├── player.py                    # ExplorerController (physics + 3D equipped-armor rig) & CameraRig (3P / 1P / Iso)
+│   ├── stats.py                     # 4-stat CharacterStats (Strength, Dexterity, Magic, Vitality) & innate perk resolver
+│   ├── player_effects.py            # ActiveSpellEffect & PlayerEffectManager (player buffs/wards/debuffs/regen)
+│   ├── inventory.py                 # InventoryItem (rolled affixes, charges), InventoryBag (25 slots), Inventory & equip slots
 │   ├── currency.py                  # Currency (100:1 copper->silver->gold->platinum), CoinDrop
 │   ├── emergence.py                 # EmergenceManager (moods, pantry, records, arcs, pulses, notices, ecosystem)
 │   ├── dialogue_grammar.py          # Recursive #slot# context-free grammar dialogue generator
 │   ├── history.py                   # WorldCalendar (100d/yr, 24h/d) & WorldHistory Chronicle
 │   ├── save_data.py                 # Atomic JSON load_profile() / save_profile() (~/.mesa-adventure/save.json)
-│   ├── interactions.py              # Contextual [F] interaction resolver across overworld, tombs, and interiors
+│   ├── interactions.py              # Unified priority-ordered contextual [F] interaction resolver
 │   ├── zone_manager.py              # ZoneSpec & ZoneRegistry (active world, safe-zone flag, exclusive scene switching)
 │   └── updater.py                   # ManualUpdater ([F5] git fetch/pull) & spawn_restarted_game() ([F8])
 │
-├── world/                           # Overworld math, dungeons, interiors & lighting
+├── world/                           # Overworld math, dungeons, interiors, lighting & modular prop libraries
 │   ├── overworld_data.py            # 13 biomes, heightfields, bridges, colliders, landmarks, ore/herb/monster spawns
-│   ├── overworld_scene.py           # 6x6 terrain chunks, 34u prop batching, distance culling, camps, clouds
+│   ├── overworld_scene.py           # 6x6 terrain chunks, 34u prop batching, distance culling, Faire, camps, clouds
 │   ├── atmosphere.py                # SkyState keyframe & biome-weighted sky/fog/sun/campfire light controller
-│   ├── tomb_dungeon.py              # 25-room Roguelike graph generator, 7 dungeon themes (incl. Forsaken Chapel), TombRoomWorldData
-│   ├── tomb_scene.py                # Batched 3D tomb room builder, doors, braziers, return portal
-│   ├── tavern_data.py / _scene.py   # Two-story Pinecrest Inn, rooms, doors, NPCs, day/night windows
+│   ├── tomb_dungeon.py              # 25-room Roguelike graph generator, 8 dungeon themes, TombRoomWorldData
+│   ├── tomb_scene.py                # Batched 3D tomb room builder, doors, braziers, return portal, theme details
+│   ├── tomb_exteriors.py            # Shared 3D dungeon portal exterior emitters (overworld + wiki)
+│   ├── fog_gate.py                  # Procedural domain-warped swirling fog gate & glyph monolith textures
+│   ├── candle_props.py              # Reusable melted votive candle clusters (5 variants) & The Waxen Monolith
+│   ├── bottle_props.py              # Reusable 10-style stoppered glass bottle, potion vial & decanter library
+│   ├── statue_props.py              # Reusable Orthodox polychrome sanctuary statues (5 variants x 4 stained-glass palettes)
+│   ├── cross_stitch_art.py          # Procedural woven-linen + raised X-stitch country sampler textures & frames
+│   ├── tavern_data.py / _scene.py   # Two-story Pinecrest Inn, rooms, doors, NPCs, hearth fire, 3-tier back-bar, cross-stitch art
 │   ├── tavern_dice_visuals.py       # First-person tabletop dice cup & dice 3D visuals
 │   ├── tavern_darts_visuals.py      # First-person dartboard & flying dart 3D visuals
 │   ├── library_data.py / _scene.py  # Crownwatch Library hall, Chronicle lectern, 4 Librarians
 │   ├── temple_data.py / _scene.py   # Crownwatch Temple sanctuary, stained glass, pews, altar, Town Cleric
-│   └── fortress_data.py / _scene.py # Dark Forest Hollow Tree Fortress interior, treasure chest & explorer notes
+│   ├── fortress_data.py / _scene.py # Dark Forest Hollow Tree Fortress interior, treasure chest & explorer notes
+│   └── bell_shrine_data.py / _scene.py # Half-submerged Sunken Bell-Shrine, 20s granite shaft elevator & Sunken Undercroft
 │
 ├── ui/                              # Native Ursina camera.ui overlays
 │   ├── padlock_widget.py            # PadlockToggleButton (locked/unlocked shackle icon for draggable panes)
 │   ├── modal_manager.py             # ModalManager (exclusive modal stacking & Escape/backdrop routing)
+│   ├── merchant_shop_ui.py          # Side-by-side Merchant bartering UI, NPC purse, staff recharge & Ctrl-to-Compare
 │   ├── fortress_ui.py               # Hollow Tree Fortress explorer-note & chest inspection UI
 │   ├── buff_bar_ui.py               # PlayerHealthBarUI (draggable), ActiveBuffBarUI, PlayerSpellAuraVisual, ClericDialogUI
 │   ├── map_ui.py                    # FullMapOverlay, OverworldMiniMap (draggable), TombBlockMiniMap (draggable)
-│   ├── inventory_ui.py              # InventoryUI (draggable 5x5 grid, drag-swap, 1s hover tooltip)
+│   ├── inventory_ui.py              # InventoryUI (draggable 5x5 grid, equip slots, rarity borders, Ctrl-to-Compare)
 │   ├── catch_book.py                # CatchBookUI (underground studio stage at Y=-240 + Fish/Mine/Herb tabs)
 │   ├── tavern_lodging_ui.py         # InnLodgingUI, PersonalStashUI, TavernNoticeBoardUI
 │   ├── history_book_ui.py           # HistoryBookUI (scrollable parchment Chronicle with draggable scrollbar)
@@ -89,7 +105,8 @@ mesa-adventure/
 │   ├── data.json                    # Serialized 3D primitive trees, palettes, stats for all content
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
-    └── test_mesa.py                 # 61 headless unit tests covering every subsystem
+    ├── test_mesa.py                 # 83 headless unit tests covering every pure-Python subsystem
+    └── test_smoke.py                # Offscreen Panda3D/Ursina startup, batching, combat & UI smoke test
 ```
 
 ---
@@ -123,23 +140,33 @@ Understanding Ursina/Panda3D's coordinate space avoids 90% of spatial bugs when 
 
 ## 3. Zone State Machine & World Duck-Typing
 
-`MesaUrsinaApp.current_zone` (`main.py` L188) is one of five string states:
+`MesaUrsinaApp.current_zone` is one of **seven** registered zone IDs managed by `ZoneRegistry` (`core/zone_manager.py`):
 
 ```mermaid
 stateDiagram-v2
     [*] --> overworld
-    overworld --> tomb : "[F] at any of 6 dungeon portals\nenter_tomb(theme=...)"
+    overworld --> tomb : "[F] at any of 7 overworld dungeon portals\nenter_tomb(theme=...)"
     tomb --> overworld : "[F] at Room 0 South exit\nexit_tomb()"
     overworld --> tavern : "[F] at Pinecrest Inn door\nenter_tavern()"
     tavern --> overworld : "[F] at Inn front door\nexit_tavern()"
-    overworld --> library : "[F] at Crownwatch Library\nenter_library()"
-    library --> overworld : "[F] at Library south door\nexit_library()"
-    overworld --> temple : "[F] at Crownwatch Temple\nenter_temple()"
-    temple --> overworld : "[F] at Temple south door\nexit_temple()"
+    overworld --> library : "[F] at Crownwatch Library\nenter_interior('library')"
+    library --> overworld : "[F] at Library south door"
+    overworld --> temple : "[F] at Crownwatch Temple\nenter_interior('temple')"
+    temple --> overworld : "[F] at Temple south door"
+    overworld --> fortress : "[F] at Hollow Tree Fortress\nenter_interior('fortress')"
+    fortress --> overworld : "[F] at Fortress exit"
+    overworld --> bell_shrine : "[F] at Sunken Bell-Shrine\nenter_interior('bell_shrine')"
+    bell_shrine --> overworld : "[F] at Upper Belfry exit"
+    bell_shrine --> tomb : "[F] in Sunken Undercroft\nenter_tomb(theme='desecrated_fane')"
+    tomb --> bell_shrine : "[F] at Desecrated Fane Room 0 exit\nreturns to Sunken Undercroft"
 ```
 
+### Fast-Travel Unwind & Deep-Underground Restriction
+- `fast_travel(biome_key)` (`main.py`) cleanly unwinds **any** active zone before teleporting to `FAST_TRAVEL_SPOTS[biome_key]`: it first exits `"tomb"` if active, then exits `"tavern"` or any registered interior (`self.zones.get(self.current_zone) is not None`, resetting the bell-shrine elevator to `"upper"` if needed).
+- `fast_travel_blocked_reason()` disallows fast travel (both opening `[U]` and calling `fast_travel()`) while deep underground in the **Sunken Undercroft** (`bell_shrine` with `level == "lower"` or while riding the shaft elevator) or inside the **Desecrated Fane** (`active_dungeon_theme == "desecrated_fane"`).
+
 ### The `World` Duck-Typed Interface
-`ExplorerController`, `CameraRig`, `Monster.update_ai`, and `CombatController` do **not** hardcode `WorldData`. Instead, `MesaUrsinaApp.active_world` returns whichever zone data object is active (`WorldData`, `TombRoomWorldData`, `TavernWorldData`, `LibraryWorldData`, or `TempleWorldData`). Every zone data class implements the same minimal contract:
+`ExplorerController`, `CameraRig`, `Monster.update_ai`, and `CombatController` do **not** hardcode `WorldData`. Instead, `MesaUrsinaApp.active_world` returns whichever zone data object is active (`WorldData`, `TombRoomWorldData`, `TavernWorldData`, `LibraryWorldData`, `TempleWorldData`, `FortressWorldData`, or `BellShrineWorldData`). Every zone data class implements the same minimal contract:
 
 | Method / Attribute | Signature | Purpose |
 | :--- | :--- | :--- |
