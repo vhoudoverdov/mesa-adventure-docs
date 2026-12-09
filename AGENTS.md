@@ -1,0 +1,98 @@
+# `mesa-adventure-docs` Agent Guide
+
+Instructions for keeping the **`mesa-adventure-docs`** developer handbook synchronized with the sibling game repository (`../mesa-adventure`).
+
+This handbook exists so a human developer can open `mesa-adventure` in any standard editor (VS Code, Vim, PyCharm) **with zero AI assistance**, understand every atomic concept, taxonomy, schema field, and engine invariant, and manually extend the game via copy-pasteable cookbooks.
+
+---
+
+## 1. Repository Boundaries & Sync Policy
+
+- **Ad-Hoc Updates Only:** Do **not** proactively edit `mesa-adventure-docs` during routine `mesa-adventure` feature work. Only update this documentation repository when the user explicitly asks to sync or update the docs.
+- **Treat `../mesa-adventure` as Read-Only:** Never modify, stage, commit, or revert files inside `../mesa-adventure` while performing a documentation update — the user actively develops there in parallel and may have uncommitted work in progress.
+- **Preserve `refactor/` Experiments:** Keep portability prototypes under `refactor/` (e.g., `refactor/cpp/raylib/`) untouched during handbook syncs unless explicitly requested.
+- **Shell Environment:** Windows PowerShell 5.1 — chain commands with `;` (never `&&` or `||`), and always invoke Python via `..\mesa-adventure\.venv\Scripts\python.exe`.
+
+---
+
+## 2. Sync Baseline Tracking ("Changes Since the Last Change")
+
+To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
+
+### Current Handbook Baseline
+- **Last Synced `mesa-adventure` Commit:** `b85b48c` (`PR #127` — *candle enemies, Waxen Monolith, Orthodox statues, cross-stitch art & Z-fighting sweep*, 2026-12-08)
+- **Corresponding `mesa-adventure-docs` Commit:** `8f9a435` (`PR #2` — *comprehensive handbook refresh*)
+
+> **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR.
+
+---
+
+## 3. Incremental Sync Workflow
+
+Follow these steps in order whenever asked to update `mesa-adventure-docs`:
+
+### Step 1 — Compute the Git Delta in `../mesa-adventure`
+Inspect all commits and modified files between the baseline SHA above and `../mesa-adventure`'s current `HEAD`:
+
+```powershell
+$base = "b85b48c"   # Replace with the current Last Synced SHA above
+git -C ..\mesa-adventure status -sb
+git -C ..\mesa-adventure log --oneline "$base..HEAD"
+git -C ..\mesa-adventure diff --stat "$base..HEAD"
+```
+
+- Document committed `main` architecture by default (check `git status -sb` only for awareness unless the user explicitly asks to document uncommitted changes).
+- If the baseline SHA is ever missing or unreachable, fall back to comparing the author timestamp of the last handbook commit (`git log -1 --format="%ai" -- README.md`) against `git -C ..\mesa-adventure log --format="%h %ai %s"`.
+
+### Step 2 — Map Changed Game Files to Handbook Chapters
+Use the `diff --stat` output and the matrix below to identify every chapter affected by the delta:
+
+| `../mesa-adventure` Source Paths | Target Doc File(s) | What Must Stay Current |
+| :--- | :--- | :--- |
+| *Cross-cutting counts, new zones, new CLI flags* | `README.md` | Quick Navigation table summaries, live catalog/test counts, CLI cheat sheet, Golden Architectural Rule |
+| `main.py`, `core/player.py`, `core/chat_commands.py` | `01-architecture-and-loop.md` | Directory map, coordinate rules, `MesaUrsinaApp` 60 FPS `update()` flow, zone state machine & transitions, hotkey/slash-command tables, CLI flags, Z-fighting & GPU batching invariants |
+| `assets/monsters/*.py`, `assets/colors.py` | `02-monsters-and-critters.md` | `Monster` ABC parameters/properties (`alive`, `is_player_ally`), 1-level taxonomy (`Undead`, `Beast`, `Humanoid`, `Fiend`, `Ooze`, `Aquatic`, `Critter`, `LootChest`), mercenaries/summons, novel AI hooks, `MONSTER_VISUAL_BUILDERS` 3D rigs, `PaintColor` swatches, manual creation recipes |
+| `assets/weapons/*.py`, `assets/magic/*.py`, `assets/combat/*.py` | `03-weapons-spells-and-combat.md` | `Weapon` hierarchy, grips & dual-wielding, `Shield` block math, `MagicAttack` & `SpellRank` (`Apprentice` → `Archmage`), summoning/time/ward/restorative spells, `SpellSlot` charges, ranged physical attacks, `PlayerEffectManager`, ally friendly-fire exclusions, regen/grace rules, `CombatController` pipeline |
+| `assets/professions/*.py`, `core/inventory.py`, `core/currency.py` | `04-professions-inventory-and-currency.md` | `ProfessionProgress`, Fishing/Mining/Herbalism specs & sessions, 3D specimen builders, `5×5` bag `Inventory` (`active_bag.slots`, `equipped` flag), `100:1` `Currency`, `ProfessionThoughtBubble`, 4th-profession recipe |
+| `world/*.py` (`*_data.py`, `*_scene.py`, `tomb_dungeon.py`, `atmosphere.py`, `*_props.py`, `cross_stitch_art.py`, `fog_gate.py`, `tomb_exteriors.py`) | `05-world-biomes-and-interiors.md` | 13-biome heightfield & Gaussian blending, `34u` chunk batching, cross-zone weather/atmosphere, 25-room `TombDungeon` themes & room clear rules, peaceful interiors & multi-stage structures (elevators/undercrofts), modular procedural prop & texture libraries |
+| `assets/npcs/*.py`, `core/emergence.py`, `core/dialogue_grammar.py`, `core/history.py` | `06-living-world-and-emergence.md` | `WandererProfile` explorers, `TownsfolkNPC`s (civic, faire, trainers, mercenary captains), `EmergenceManager` mental state/pantry/arcs/world pulse/notices, recursive `#slot#` CFG dialogue & rumors, `WorldHistory` Chronicle |
+| `ui/*.py`, `core/persistence.py`, `core/updater.py`, `wiki/export.py`, `tests/*.py` | `07-ui-persistence-wiki-and-tooling.md` | `camera.ui` draw-bin bands (`_ui_layer`), dirty-checked `Text`, `PadlockToggleButton` draggable HUD panes, tooltips & modals, `save.json` schema/migrations, `[F5]`/`[F8]` lifecycle, headless `_ShimEntity` 3D Wiki exporter, two-tier test suite (`test_mesa.py` + `test_smoke.py`) |
+| `assets/items/*.py`, `core/stats.py`, `ui/merchant_shop_ui.py` | `08-items-randomization-and-economy.md` | `Item` subclasses & catalog breakdown, `ItemRarity` (`Common` → `Sacred`), Diablo-style stat/affix/spell rolling (`rolls.py`), 4-stat character sheet (`Strength`, `Dexterity`, `Magic`, `Vitality`), innate perks, vendor bartering & recharging, 3D tomb floor loot |
+
+**When to create a new chapter (`09-<topic>.md`):** Only split out a new numbered chapter when an entirely new top-level domain lands (as `08-items-randomization-and-economy.md` did for the 156-item RPG economy & stat engine). Otherwise, expand the existing `01`–`08` chapters and update `README.md` navigation.
+
+### Step 3 — Read Actual Source Definitions & Query Live Counts
+Never rely on commit messages alone. Read the changed Python modules in `../mesa-adventure` (`git -C ..\mesa-adventure show <sha>` or direct file reads) to verify exact field names, types, defaults, and method signatures.
+
+Run a headless query against `../mesa-adventure`'s virtual environment so catalog and test counts in `README.md` and chapter headings are 100% authoritative:
+
+```powershell
+..\mesa-adventure\.venv\Scripts\python.exe -c "import sys; sys.path.insert(0, r'..\mesa-adventure'); from assets.monsters import MONSTER_TYPES; from assets.magic.spells import SPELL_CATALOG; from assets.items.catalog import ITEM_CATALOG; from world.overworld_data import BIOME_IDS; import unittest; suite = unittest.defaultTestLoader.discover(r'..\mesa-adventure\tests', pattern='test_mesa.py'); print(f'monsters={len(MONSTER_TYPES)} spells={len(SPELL_CATALOG)} items={len(ITEM_CATALOG)} biomes={len(BIOME_IDS)} unit_tests={suite.countTestCases()}')"
+```
+
+### Step 4 — Audit Cross-Chapter Ripple Effects & Cookbooks
+Before finishing edits, check for downstream ripple effects across the handbook:
+1. **`README.md` Sync:** Any change to total monster species, spells, items, dungeon themes, peaceful interiors, prop libraries, CLI launch flags, or unit test counts **must** be updated in `README.md` as well as the domain chapter.
+2. **Manual Extension Cookbooks & Pitfalls Checklists:** If a base class `__init__`, registry dictionary, `wiki/export.py` serializer hook, Z-fighting offset rule, or count-assertion test in `tests/test_mesa.py` changed, update the step-by-step `"How to Add a New ..."` recipe in that chapter so manual VS Code workflows never break.
+3. **Architectural Invariants:** Clearly preserve the boundary between **Pure-Python Engine-Agnostic Logic** (zero `ursina`/`panda3d` imports) and **Ursina 3D Scene & UI Builders**, along with critical invariants:
+   - Field units (`1u ≈ 1m`, degrees with `0° = +Z` North and `+90° = +X` East, `0–255` RGB tuples via `color.rgba32`, currency in integer copper).
+   - Read-only `Monster.alive` (`hp > 0`), `is_player_ally` friendly-fire & tomb room-clear exclusions, and equipped items remaining inside `inv.active_bag.slots` (`item.equipped = True`).
+   - Zero Z-fighting (`>= 0.006u` face separation on 3D boxes; `_ui_layer(ent, order)` fixed bins on `camera.ui`), static `.combine(auto_destroy=True)` batching, dirty-checked `Text.text` / `.enabled` assignments, and headless `_ShimEntity` safety in visual constructors.
+4. **Markdown & Mermaid Hygiene:** Use standard GitHub-Flavored Markdown tables and supported `mermaid` diagrams (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`). Always quote Mermaid node labels containing parentheses or special characters (e.g., `id["Update Loop (60 FPS)"]`).
+
+### Step 5 — Advance the Sync Baseline
+Update **Section 2 (`Current Handbook Baseline`)** in this `AGENTS.md` file with the latest `../mesa-adventure` commit SHA, PR `#`, date, and summary covered by your edits (and note any newly added chapter in the mapping table if applicable).
+
+---
+
+## 4. Commit, PR & Squash-Merge (`prm`)
+
+Follow the workspace `prm` workflow (`.agents/skills/prm/SKILL.md`) for `vhoudoverdov/mesa-adventure-docs`:
+
+1. **Skip Python test suites** if only `mesa-adventure-docs` was modified.
+2. **Branch, commit & push** (never commit directly to `main`):
+   ```powershell
+   git checkout -b docs/<slug>; git add -A; git commit -m "docs: <concise summary>"; git push -u origin docs/<slug>
+   ```
+3. **Open PR, squash-merge & clean up via GitHub REST API** (`gh` CLI is not installed; extract credentials via `git credential fill` and call `Invoke-RestMethod` against `https://api.github.com/repos/vhoudoverdov/mesa-adventure-docs/pulls`, squash-merge, then `git checkout main; git pull --ff-only origin main; git branch -D docs/<slug>; git push origin --delete docs/<slug>`).
+4. **Report** the PR URL, squash-merge commit SHA, and a concise summary of updated chapters (plus the new `mesa-adventure` baseline SHA) to the user.
