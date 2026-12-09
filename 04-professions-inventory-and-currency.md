@@ -2,6 +2,8 @@
 
 Discovery professions are the relaxed heart of `mesa-adventure`. Fishing, Mining, and Herbalism all plug into one shared progression, record-keeping, Catch Book, and Explorer's Guide framework.
 
+> **See also [08 — Items, Randomization, Character Stats & Economy](08-items-randomization-and-economy.md)** for the full 156-item RPG taxonomy, `ItemRarity` tiers, Diablo II-style affix/spell rolling (`assets/items/rolls.py`), 4-stat character sheet (`core/stats.py`), Grand Merchant Faire bartering, and Ctrl-to-Compare gear tooltips.
+
 ---
 
 ## 1. Shared Profession Progression (`assets/professions/core.py`)

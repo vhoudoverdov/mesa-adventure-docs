@@ -44,8 +44,8 @@ classDiagram
     }
 
     Weapon <|-- MeleeWeapon : ShortSword, Trident, Pickaxe, SmallClub, GreatSword, HugeClub, Cutlass
-    Weapon <|-- RangedWeapon : (future bows / crossbows)
-    Weapon <|-- MagicWeapon : (future staves / wands)
+    Weapon <|-- RangedWeapon : (non-spell monster projectiles via try_ranged_attack, e.g. KeepSapper bombs)
+    Weapon <|-- MagicWeapon : Magic Staves (Simple Wooden Staff, Cantor's Apprentice Stave, Magic/Renowned staves)
 ```
 
 ### 1.2 Weapon Parameters (`assets/weapons/base.py` L23–L104)
@@ -129,8 +129,16 @@ classDiagram
 ```
 
 **Two Dictionaries in `assets/magic/spells.py`:**
-- **`SPELL_CATALOG` (17 canonical spells):** Ranked spells exported to the Explorer's Guide **Spells** tab (`apprentice_magic_bolt`, `adept_magic_bolt`, `adept_bolt`, `adept_enrage`, `adept_fervor`, `apprentice_heal`, `apprentice_bless`, `apprentice_regen`, plus the 9 `apprentice_`/`adept_`/`archmage_ward_{fire,water,shadow}` spells).
+- **`SPELL_CATALOG` (26 canonical spells):** Ranked spells exported to the Explorer's Guide **Spells** tab across `Apprentice`, `Adept`, and `Archmage` tiers:
+  - **Damage / Projectiles / Beams / Hazards**: `apprentice_magic_bolt`, `apprentice_tidal_bolt` (`Seaweed` / `SeaHag`), `adept_magic_bolt`, `adept_bolt` (`Seer` sky-strike), `adept_void` (`InkBlot` pulsing shadow ground hazard), `archmage_nova` (`ChapelGuardian` / `Tesseract` AoE ring), `archmage_chain_lightning` (`Overseer` channeled beam with LOS pillar break), and `archmage_entropic_decay` (`DreadSkull` slow 20s homing shadow orb dealing 50% of current HP on contact and dissipating on obstacle hit or expiry).
+  - **Buffs / Debuffs / Restoratives**: `apprentice_heal`, `apprentice_bless`, `apprentice_regen`, `apprentice_haste`, `adept_enrage`, `adept_fervor`, `adept_slow` (`Ozone`), `archmage_enrage` & `archmage_haste` (`BannerShaman` multi-target buffs).
+  - **Elemental Wards (9 spells)**: `apprentice_`, `adept_`, and `archmage_` variants of `ward_fire`, `ward_water`, and `ward_shadow`.
 - **`MAGIC_CATALOG`:** Superset containing generic `magic_bolt`, creature-specific `spore_bolt`, plus `**SPELL_CATALOG`.
+
+### 2.2b Combat Safeguards, Staff Charges & 4-Stat Scaling
+- **Room-Entry Grace Period (`0.95s`)**: Entering any dungeon room grants `room_entry_grace_timer = 0.95` so monsters never land unfair frame-1 hits on room transitions.
+- **Right-Click Spell Charges & Staff Melee Fallback**: Equipped Magic Staves and charged Trinkets cast their bound spell on right-click (`use_charge`), scaling damage & charge refresh with the player's **Magic** stat (`core/stats.py`, see [Chapter 08](08-items-randomization-and-economy.md)). At `0` charges, a Magic Staff swings as a physical melee weapon until recharged.
+- **Campfire Regen**: Standing near any lit overworld campfire gently restores player HP over time.
 
 ### 2.3 Atomic `MagicAttack` Parameters (`spells.py` L66–L255)
 

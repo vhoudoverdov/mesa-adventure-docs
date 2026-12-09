@@ -192,8 +192,19 @@ Don't forget to add `or self.compass_pane.is_pointer_over()` to the left-click a
 
 ---
 
-### Recipe C: Writing & Running Headless Unit Tests (`tests/test_mesa.py`)
-`tests/test_mesa.py` uses standard library `unittest` with **zero** window/GPU initialization, running 58+ tests in `~1.0s`.
+### Recipe C: Two-Tier Testing (`tests/test_mesa.py` & `tests/test_smoke.py`)
+
+`mesa-adventure` maintains **two complementary test suites**:
+
+1. **Headless Unit Tests (`tests/test_mesa.py` — 83 tests, ~4–5s)**:
+   - Zero window/GPU initialization; exercises pure-Python world math, biomes, dungeon generation, all 62 monster species, 26 spells, 156 items & Diablo-style roll/pricing math, 4-stat character calculations, professions, economy, interactions, and atomic `save.json` round-trips.
+2. **Offscreen Ursina Startup & Gameplay Smoke Test (`tests/test_smoke.py` — 1 comprehensive E2E test, ~35–50s)**:
+   - Boots the real `MesaUrsinaApp` inside a Panda3D `offscreen` window (no visible desktop window), verifies every 3D scene builds & batches without shader/attribute errors, opens `MerchantShopUI` (including **Ctrl-to-Compare** tooltips), equips 3D weapons/staves, enters `sun_tomb`, `smugglers_grotto`, `shattered_keep`, `the_ossuary`, and `forsaken_chapel` (including Waxen Monolith & Sanctum combat ticks), rides the 20-second Sunken Bell-Shrine shaft elevator into Sunken Undercroft → `desecrated_fane` (verifying underground fast-travel block and Upper Belfry fast-travel unwind), and verifies the **Escape Exit Confirmation modal** (`EXIT GAME?`).
+
+### Recent UI & Wiki Highlights
+- **Ctrl-to-Compare Tooltips** (`ui/inventory_ui.py`, `ui/merchant_shop_ui.py`): Holding `Ctrl` while hovering over any unequipped gear item pops a side-by-side `CURRENTLY EQUIPPED` comparison panel for that slot.
+- **Escape Exit Confirmation Modal** (`main.py`): Pressing `Escape` with no open modal intercepts immediate quit and prompts `EXIT GAME?` (`Y`/Enter confirms, `N`/Escape cancels).
+- **Wiki 3D Spell Target Showcase** (`wiki/export.py`): Spells that target another monster (e.g. `Archmage's Enrage`, `Archmage's Haste`) automatically render a default humanoid target (`Crownwatch Escort`, with Enrage's red tint effect), while caster-only spells render the caster.
 
 ```python
 def test_sand_wolf_stats_and_combat(self) -> None:
@@ -208,7 +219,8 @@ def test_sand_wolf_stats_and_combat(self) -> None:
     self.assertGreaterEqual(dmg, 2)
 ```
 
-Run a single test method instantly from your terminal:
+Run either suite from your terminal:
 ```powershell
-.\.venv\Scripts\python.exe -m unittest tests.test_mesa.TestMesaUrsinaCore.test_sand_wolf_stats_and_combat
+.\.venv\Scripts\python.exe -m unittest tests/test_mesa.py
+.\.venv\Scripts\python.exe -m unittest tests/test_smoke.py
 ```

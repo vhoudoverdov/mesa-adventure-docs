@@ -1,0 +1,141 @@
+# 08 — Items, Randomization, Character Stats & Economy
+
+This chapter documents the RPG item taxonomy (`assets/items/`), Diablo II-inspired doubly-random stat/affix/spell rolling (`assets/items/rolls.py`), the 4-stat character sheet (`core/stats.py`), Grand Merchant Faire bartering (`ui/merchant_shop_ui.py`), and 3D tomb-chest floor loot.
+
+---
+
+## 1. Item Taxonomy & 156-Item Catalog
+
+All items inherit from `Item` (`assets/items/base.py`) and are aggregated into `ITEM_CATALOG` (`assets/items/catalog.py`):
+
+```mermaid
+classDiagram
+    class Item {
+        <<abstract>>
+        +item_id: str
+        +name: str
+        +category: str
+        +subtype: str
+        +rarity: ItemRarity
+        +value_copper: int
+        +stats: dict[str, str]
+        +stackable: bool
+    }
+    class WeaponItem {
+        +damage_min: int
+        +damage_max: int
+        +two_handed: bool
+        +spell_id: str
+        +max_charges: int
+    }
+    class ArmorItem {
+        +equip_slot: str  %% head | chest | legs
+        +armor_class: str %% cloth | leather | chain | plate
+        +armor_rating: int
+    }
+    class TrinketItem {
+        +equip_slot: str  %% neck | ring | charm
+        +spell_id: str
+        +max_charges: int
+    }
+    class ConsumableItem {
+        +stackable = True
+        +heal_hp: int
+        +liquid_rgb: tuple
+        +stopper_rgb: tuple
+    }
+    class ProfessionToolItem {
+        +profession: str  %% fishing | mining
+    }
+
+    Item <|-- WeaponItem
+    Item <|-- ArmorItem
+    Item <|-- TrinketItem
+    Item <|-- ConsumableItem
+    Item <|-- ProfessionToolItem
+```
+
+### Live Catalog Breakdown (`156` items total)
+| Module | Contents | Count |
+| :--- | :--- | :---: |
+| `assets/items/catalog.py` | Historical 1H/2H Swords, Shields, Magic Staves (`Item > Weapon > Staff`), Profession Tools, Consumables (`HealingPotionItem`) | 23 |
+| `assets/items/armor_catalog.py` | 80+ foundational Common medieval armor pieces across 8 categories (Cloth/Leather/Chain/Plate × Head/Chest/Legs) | 105 |
+| `assets/items/trinket_catalog.py` | Necklaces, rings, medallions, amulets, and unique relics (e.g. `fragment_of_a_dead_star` dropped by The Arch-Tesseract) | 28 |
+| `assets/items/magic_catalog.py` | 42+ Magic & Renowned weapons, staves, armor, and trinkets with Diablo-style stat/spell roll specs and innate perks | *(merged into above)* |
+
+### `ItemRarity` Tiers
+| Tier | Enum | Color RGB | Roll Behavior |
+| :--- | :--- | :--- | :--- |
+| **Common** | `ItemRarity.COMMON` | `(226, 232, 240)` | Deterministic base stats & fixed `value_copper` |
+| **Magic** | `ItemRarity.MAGIC` | `(96, 178, 255)` | 1 random core-stat affix (`+N Stat`), optional spell pool roll, `0.85×–1.45×` dynamic pricing |
+| **Renowned** | `ItemRarity.RENOWNED` | `(186, 112, 255)` | 3–5 distinct affixes (core stats + secondary affixes), rarity floor premium `1.15×–1.85×` |
+| **Sacred** | `ItemRarity.SACRED` | `(248, 198, 66)` | 4–7 distinct affixes, highest rarity floor premium `1.40×–2.30×` |
+
+Inventory and Merchant slots outline each item with its `ItemRarity` color and display concise `+N Stat` affix labels in hover tooltips.
+
+---
+
+## 2. Procedural Affix & Spell Randomization (`assets/items/rolls.py`)
+
+When `make_inventory_item(item_id, rng=...)` creates an `InventoryItem` instance, non-Common items run through `assets/items/rolls.py`:
+
+1. **`StatRollSpec(label, min_val, max_val, fmt="+{v}", unit_copper=8)`**:
+   - `roll_stat_specs()` rolls each range independently, computes normalized quality `quality_01 ∈ [0.0, 1.0]`, and accumulates per-point `extra_copper`.
+2. **Doubly-Random Tattooed Affixes**:
+   - **Core Stat Pool (`_CORE_STAT_POOL`)**: `Strength`, `Dexterity`, `Magic`, `Vitality`.
+   - **Secondary Affix Pool (`_EXTRA_AFFIX_POOL`)**: `Fire Ward`, `Water Ward`, `Shadow Ward`, `Coin Find %`, `Charge Refresh %`.
+   - `Magic` items roll 1 distinct core-stat affix; `Renowned` roll 3–5; `Sacred` roll 4–7.
+3. **Weighted Spell Pool Rolling (`SpellPoolEntry`)**:
+   - Magic Staves and enchanted Trinkets may roll an active spell from weighted `SPELL_CATALOG` pools (`pick_weighted_spell()`), with `Archmage` spells weighted exceedingly rare and carrying high `value_bonus_copper`.
+   - Charges are activated via **right-click** (staves when equipped, or spell-charged trinkets); when a Magic Staff reaches `0` charges, it seamlessly falls back to a physical melee striking weapon until recharged at **Cantor Orin** or via passive charge refresh.
+4. **Dynamic Appraisal (`compute_rolled_value_copper`)**:
+   - Combines `base_copper`, the rarity multiplier band `[lo, hi]` interpolated by `quality_01`, and `extra_copper` so high rolls visibly sell and buy for more while Renowned/Sacred pieces always command a prestige floor.
+
+---
+
+## 3. 4-Stat Character System (`core/stats.py`)
+
+`mesa-adventure` uses a **level-less, gear-and-buff-driven 4-stat system** (`CharacterStats`). All four core stats start at `BASE_STAT_VALUE = 10` (`BASE_MAX_HP = 20`) and are recomputed dynamically from equipped gear (including innate signature perks parsed by `_apply_innate_item_stats()`) plus active `PlayerEffectManager` buffs/debuffs:
+
+| Stat | Short | Gameplay Effects |
+| :--- | :---: | :--- |
+| **Strength** | `STR` | `+1` melee damage per `+3` above 10 (`-1` per `-4` below); knockback multiplier `1.0 + delta * 0.03` (`[0.75, 1.45]`). |
+| **Dexterity** | `DEX` | Move speed `1.0 + delta * 0.015` (`[0.75, 1.50]`); attack cooldown `1.0 - delta * 0.015` (`[0.65, 1.25]`); glancing dodge chance `delta * 1.2%` (up to `25%`). |
+| **Magic** | `MAG` | `+1` staff spell damage per `+3` above 10 (+ innate Spell Focus); passive charge refresh `1.0 + delta * 0.03` (`[0.70, 2.20]`); flat magic resist `delta // 6` (+ flat ward perks). |
+| **Vitality** | `VIT` | `Max HP = max(10, 20 + (VIT - 10) + bonus_max_hp)`; regen speed multiplier `1.0 + delta * 0.025` (`[0.75, 2.00]`). |
+
+---
+
+## 4. Grand Merchant Faire, Bartering & Tomb Floor Loot
+
+### Grand Merchant Faire (`FAIRE_CENTER = (62.0, 195.0)`)
+Located on the trade road between Crownwatch Village and Dark Forest, the Faire houses **6 specialized vendors**:
+- **Master Garrick** — Weapons Pavilion (1H/2H swords, shields; 2H swords enforce mutual exclusion with shields).
+- **Toren** — Armor Marquee (Cloth, Leather, Chain, Plate across head/chest/legs).
+- **Vespera** — Trinket Pavilion (Necklaces, rings, amulets, charms).
+- **Mireille** — Apothecary & Curio Pavilion (Healing Potions & stoppered vessels).
+- **Cantor Orin** — Magic Weapons Pavilion (Magic Staves + **Staff Recharge** service).
+- **Madame Sybil** — Conical Fortune Teller Tent (animated spherical crystal ball & fortunes).
+
+### Side-by-Side Bartering & Ctrl-to-Compare (`ui/merchant_shop_ui.py`, `ui/inventory_ui.py`)
+- Opening any merchant opens `MerchantShopUI` side-by-side with the player's inventory; each merchant carries a tracked **NPC purse** and rotates randomized stock.
+- **Ctrl-to-Compare**: While hovering over any unequipped gear item in either `InventoryUI` or `MerchantShopUI`, holding **`Ctrl`** pops a side-by-side **`CURRENTLY EQUIPPED`** comparison tooltip for that exact equipment slot (`Inventory.get_equipped_for_item()`).
+
+### Tomb Chest Floor Loot (`assets/combat/controller.py`, `assets/combat/visuals.py`)
+- Breaking a `LootChest` inside any roguelike dungeon arcs physical **3D ground item drops** (`spawn_tomb_chest_items()`) onto the chamber floor.
+- Landed drops display a floating **tethered stat callout pane** color-coded by `ItemRarity`, and are picked up with `[F]`.
+
+---
+
+## 5. Manual Extension Cookbooks
+
+### Cookbook A: Adding a New Randomized Magic or Renowned Item
+1. Subclass `WeaponItem`, `ArmorItem`, or `TrinketItem` in `assets/items/magic_catalog.py`.
+2. Set `rarity = ItemRarity.MAGIC` or `ItemRarity.RENOWNED`, `base_value_copper`, and optional `roll_specs = (StatRollSpec(...), ...)` or `spell_pool = (SpellPoolEntry(...), ...)`.
+3. Register the instance in `ITEM_CATALOG` (`assets/items/catalog.py`).
+4. Run `python -m unittest tests/test_mesa.py` — the catalog integrity & connectivity tests automatically verify roll ranges, pricing, and 3D equip/icon coverage.
+
+### Cookbook B: Adding a New Faire Vendor
+1. Define the `TownsfolkNPC` with `shop_id="<id>"` in `make_faire_merchants()` (`assets/npcs/townsfolk.py`).
+2. Add the vendor's stock generator in `ui/merchant_shop_ui.py` (filtering `ITEM_CATALOG` by category/subtype).
+3. Build the vendor's pavilion props in `_build_medieval_faire()` (`world/overworld_scene.py`), using `world/bottle_props.py` or `world/candle_props.py` as appropriate.
