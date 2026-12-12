@@ -58,7 +58,7 @@ classDiagram
 ### Live Catalog Breakdown (`156` items total)
 | Module | Contents | Count |
 | :--- | :--- | :---: |
-| `assets/items/catalog.py` | Historical 1H/2H Swords, Shields, Magic Staves (`Item > Weapon > Staff`), Profession Tools, Consumables (`HealingPotionItem`) | 23 |
+| `assets/items/catalog.py` | Historical 1H/2H Swords, Shields (`Item > Armor > Shield`; off-hand armor, not weapons), Magic Staves (`Item > Weapon > Staff`), Profession Tools, Consumables (`HealingPotionItem`) | 23 |
 | `assets/items/armor_catalog.py` | 80+ foundational Common medieval armor pieces across 8 categories (Cloth/Leather/Chain/Plate × Head/Chest/Legs) | 105 |
 | `assets/items/trinket_catalog.py` | Necklaces, rings, medallions, amulets, and unique relics (e.g. `fragment_of_a_dead_star` dropped by The Arch-Tesseract) | 28 |
 | `assets/items/magic_catalog.py` | 42+ Magic & Renowned weapons, staves, armor, and trinkets with Diablo-style stat/spell roll specs and innate perks | *(merged into above)* |
