@@ -93,6 +93,7 @@ mesa-adventure/
 │   ├── merchant_shop_ui.py          # Side-by-side Merchant bartering UI, NPC purse, staff recharge & Ctrl-to-Compare
 │   ├── fortress_ui.py               # Hollow Tree Fortress explorer-note & chest inspection UI
 │   ├── buff_bar_ui.py               # PlayerHealthBarUI (draggable), ActiveBuffBarUI, PlayerSpellAuraVisual, ClericDialogUI
+│   ├── spell_fx_shapes.py          # SINGLE SOURCE OF TRUTH for spell FX geometry/animation shared by player auras & monster auras (fervor cross, arrows, rising rings, orbit motes, frozen clock)
 │   ├── map_ui.py                    # FullMapOverlay, OverworldMiniMap (draggable), TombBlockMiniMap (draggable)
 │   ├── inventory_ui.py              # InventoryUI (draggable 5x5 grid, equip slots, rarity borders, Ctrl-to-Compare)
 │   ├── catch_book.py                # CatchBookUI (underground studio stage at Y=-240 + Fish/Mine/Herb tabs)
