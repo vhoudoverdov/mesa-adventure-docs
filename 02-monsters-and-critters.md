@@ -130,7 +130,7 @@ Every monster registered in `MONSTER_TYPES` **must** accept these standard keywo
   - `hit_flash_timer: float` (`0.24s` on hit) — read by the Visual class to flash body parts coral-red `(255, 118, 102)`.
   - `attack_swing_timer: float` (`0.30s` on melee strike) — read by the Visual class to animate a weapon/claw swing.
   - `death_timer: float` — counts up once `hp <= 0`; at `1.25s`, `self.removed = True` (unless a subclass like overworld monsters or chests overrides behavior).
-  - `heal_fx_timer`, `bless_timer`, `regen_timer`, `shadow_ward_timer`, `fervor_timer`, `flee_timer` — ticked by `CombatController` via `m.tick_restorative_effects(dt)` / `update_ai(dt)` and rendered as orbiting aura bars, rising ward rings, or hovering overhead red crosses by `CombatVisualManager`.
+  - `heal_fx_timer`, `bless_timer`, `regen_timer`, `shadow_ward_timer`, `fervor_timer`, `flee_timer` — ticked by `CombatController` via `m.tick_restorative_effects(dt)` / `update_ai(dt)` and rendered as orbiting aura bars, rising ward rings, or hovering overhead red crosses by `CombatVisualManager` (all aura geometry/animation comes from the shared `ui/spell_fx_shapes.py`, also used by the player aura).
 - **Optional Special AI Methods Checked by `CombatController.update` (`assets/combat/controller.py`):**
   1. **Ranged Projectiles:** Queue `MagicProjectile` instances into `self._pending_projectiles` inside `update_ai(...)` (see `mage.py`, `mushroom.py`, `brimstone_imp.py`, or `seer.py` for vertical sky-strikes). `CombatController` drains them every frame via `m.pop_projectiles()`.
   2. **Ally Enrage Buffs:** Implement `try_cast_ally_buff(self, dt: float, monsters: list[Monster]) -> list[Monster]` (see `assets/monsters/ogre_mage.py`).

@@ -172,6 +172,9 @@ classDiagram
 - **Multi-Buff Aura Cycling & Right-Click Removal (`ui/buff_bar_ui.py`):**
   - When the player has multiple active buffs, `PlayerSpellAuraVisual` cycles cleanly through each buff's aura in cast order (`2.2s` per buff) so rings and bars never overlap into visual clutter.
   - Right-clicking a beneficial buff icon in `ActiveBuffBarUI` dismisses it immediately (with a debuff guard preventing dismissal of negative effects).
+- **Single Source of Truth for Spell FX (`ui/spell_fx_shapes.py`):**
+  - The same spell must look identical whether a monster or the player is affected. Both `PlayerSpellAuraVisual` (`ui/buff_bar_ui.py`) and `CombatVisualManager` (`assets/combat/visuals.py`) build and animate auras exclusively through this module: `build_fervor_cross`/`pose_fervor_cross` (Adept's Fervor `overhead_cross`), `build_arrow_glyph` (haste up / falling-arrow down), `pose_rising_ring` + `make_rising_ring_mesh` (wards, Greenwood), `style_orbit_bar`/`pose_orbit_bar` (heal/regen/bless/enrage motes), and `build_frozen_analog_clock` (Time Stop).
+  - A new `aura_style` must be implemented as a builder + pose function here and consumed by BOTH renderers; otherwise `PlayerSpellAuraVisual._classify_aura` silently falls back to the generic bless-style orbiting bars (this is why Fervor once showed bars on the player but a red cross on monsters).
 - **Refresh, Never Stack:**
   - On the player (`PlayerEffectManager.apply_spell` in `core/player_effects.py` L50): `self.active` is a `dict[spell_id, ActiveSpellEffect]`. Re-casting `apprentice_bless` overwrites `self.active["apprentice_bless"]` back to full `600.0s` duration—it **never** stacks duplicate icons or double-counts `+damage_bonus`.
   - On monsters (`Monster.apply_bless` / `apply_regen` in `assets/monsters/base.py` L149–L174): `self.bless_timer = max(self.bless_timer, duration)` refreshes the timer cleanly without stacking multipliers.
