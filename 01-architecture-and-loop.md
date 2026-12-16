@@ -73,6 +73,7 @@ mesa-adventure/
 │   ├── player_effects.py            # ActiveSpellEffect & PlayerEffectManager (player buffs/wards/debuffs/regen)
 │   ├── inventory.py                 # InventoryItem (rolled affixes, charges), InventoryBag (25 slots), Inventory & equip slots
 │   ├── currency.py                  # Currency (100:1 copper->silver->gold->platinum), CoinDrop
+│   ├── economy.py                   # Central value model: item appraisal, vendor buy/sell spread, income & service prices
 │   ├── emergence.py                 # EmergenceManager (moods, pantry, records, arcs, pulses, notices, ecosystem)
 │   ├── dialogue_grammar.py          # Recursive #slot# context-free grammar dialogue generator
 │   ├── history.py                   # WorldCalendar (100d/yr, 24h/d) & WorldHistory Chronicle

@@ -224,8 +224,8 @@ Beneficial spells whose `target_type` is `self_or_allies`, `allies` or `any` (Bl
    - Calls `m.take_damage(dmg, px, pz, knockback=self.weapon.knockback)`.
    - On kill (`species_id != "loot_chest"`): increments `total_defeated` and calls `roll_monster_currency_drop(m)` (`core/currency.py` L128):
      - Passive monsters & Critters: **`0c`**
-     - Aggressive standard monsters: **`72%` chance of `1–15c`**
-     - Aggressive Ogres / Ogre Mages: **`72%` chance of `15–25c`**
+     - Aggressive standard monsters: **`72%` chance of `4–60c`** (legacy `1–15c` × `INCOME_SCALE` 4, `core/economy.py`)
+     - Aggressive Ogres / Ogre Mages: **`72%` chance of `60–100c`**
      - Spawns `1–3` physical bouncing `CoinDrop` entities (`_spawn_coin_burst`) that arc upward, bounce once on the floor, and after `0.48s` magnetically zip into the player!
 2. **Incoming Damage & Graceful Recovery (`_apply_player_damage` L172):**
    - `hurt_grace_timer = 0.65s` prevents instant multi-hit frame-shredding.
