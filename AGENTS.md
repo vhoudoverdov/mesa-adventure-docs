@@ -20,7 +20,7 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `81f808c` (`PR #278` — *Fennick the Prodigy hedge-mage mercenary & real Adept's Slow on monsters*, 2026-12-15). This sync covered leveling/XP & stat points, the Quest system, Cooking, shield blocking, maces/wands/crossbow, Cobalt Demon, three mercenaries, lock spells, lazy interiors & shared-mesh memory work, Crownwatch Castle, and the isometric-only camera.
+- **Last Synced `mesa-adventure` Commit:** `aad5657` (`PR #283` — *gradual level-up stat point scaling*, 2026-12-15; also covers #279–#282). This sync covered leveling/XP & stat points, the Quest system, Cooking, shield blocking, maces/wands/crossbow, Cobalt Demon, three mercenaries, lock spells, lazy interiors & shared-mesh memory work, Crownwatch Castle, and the isometric-only camera.
 - **Corresponding `mesa-adventure-docs` Commit:** the squash-merge of the *"docs: sync handbook through PR #278"* PR (previous baseline: `b85b48c` / PR #127 → `8f9a435`).
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR.
