@@ -72,10 +72,10 @@ classDiagram
 ### `ItemRarity` Tiers
 | Tier | Enum | Color RGB | Roll Behavior |
 | :--- | :--- | :--- | :--- |
-| **Common** | `ItemRarity.COMMON` | `(226, 232, 240)` | Deterministic base stats & fixed `value_copper` |
-| **Magic** | `ItemRarity.MAGIC` | `(96, 178, 255)` | 1 random core-stat affix (`+N Stat`), optional spell pool roll, `0.85×–1.45×` dynamic pricing |
-| **Renowned** | `ItemRarity.RENOWNED` | `(186, 112, 255)` | 3–5 distinct affixes (core stats + secondary affixes), rarity floor premium `1.15×–1.85×` |
-| **Sacred** | `ItemRarity.SACRED` | `(248, 198, 66)` | 4–7 distinct affixes, highest rarity floor premium `1.40×–2.30×` |
+| **Common** | `ItemRarity.COMMON` | `(226, 232, 240)` | Deterministic base stats & fixed `value_copper` (raw × 6 gear / × 2.5 commodity) |
+| **Magic** | `ItemRarity.MAGIC` | `(96, 178, 255)` | 1 random core-stat affix (`+N Stat`), optional spell pool roll, band `0.85×–1.45×`, rarity premium `×2.5` |
+| **Renowned** | `ItemRarity.RENOWNED` | `(186, 112, 255)` | 3–5 distinct affixes (core stats + secondary affixes), band `1.15×–1.85×`, rarity premium `×4` |
+| **Sacred** | `ItemRarity.SACRED` | `(248, 198, 66)` | 4–7 distinct affixes, band `1.40×–2.30×`, rarity premium `×7` |
 
 Inventory and Merchant slots outline each item with its `ItemRarity` color and display concise `+N Stat` affix labels in hover tooltips.
 
@@ -94,8 +94,8 @@ When `make_inventory_item(item_id, rng=...)` creates an `InventoryItem` instance
 3. **Weighted Spell Pool Rolling (`SpellPoolEntry`)**:
    - Magic Staves and enchanted Trinkets may roll an active spell from weighted `SPELL_CATALOG` pools (`pick_weighted_spell()`), with `Archmage` spells weighted exceedingly rare and carrying high `value_bonus_copper`.
    - Charges are activated via **right-click** (staves when equipped, or spell-charged trinkets); when a Magic Staff reaches `0` charges, it seamlessly falls back to a physical melee striking weapon until recharged at **Cantor Orin** or via passive charge refresh.
-4. **Dynamic Appraisal (`compute_rolled_value_copper`)**:
-   - Combines `base_copper`, the rarity multiplier band `[lo, hi]` interpolated by `quality_01`, and `extra_copper` so high rolls visibly sell and buy for more while Renowned/Sacred pieces always command a prestige floor.
+4. **Dynamic Appraisal (`compute_rolled_value_copper` → `core.economy.rolled_item_value`)**:
+   - `value = (base_copper × band(quality_01 ^ 1.5) + extra_copper) × 6 × rarity premium`. `base_copper` is the item's RAW catalog value and `extra_copper` the legacy-scale worth of rolled stat points/charges/damage, so each point is worth more on rarer tiers and strong rolls are priced convexly. Details in §5.
 
 ---
 
@@ -149,7 +149,7 @@ Located on the trade road between Crownwatch Village and Dark Forest, the Faire 
 - **Madame Sybil** — Conical Fortune Teller Tent (animated spherical crystal ball & fortunes).
 
 ### Side-by-Side Bartering & Ctrl-to-Compare (`ui/merchant_shop_ui.py`, `ui/inventory_ui.py`)
-- **Selling:** vendors buy **whole stacks** in one transaction (split stacks first to sell part), and trade notices land in chat.
+- **Selling:** vendors buy **whole stacks** in one transaction (split stacks first to sell part), at the vendor sell ratio (§5), and trade notices land in chat. Shop tooltips show the vendor buy price; inventory tooltips show fair value.
 - Opening any merchant opens `MerchantShopUI` side-by-side with the player's inventory; each merchant carries a tracked **NPC purse** and rotates randomized stock.
 - **Ctrl-to-Compare**: While hovering over any unequipped gear item in either `InventoryUI` or `MerchantShopUI`, holding **`Ctrl`** pops a side-by-side **`CURRENTLY EQUIPPED`** comparison tooltip for that exact equipment slot (`Inventory.get_equipped_for_item()`).
 
@@ -159,7 +159,29 @@ Located on the trade road between Crownwatch Village and Dark Forest, the Faire 
 
 ---
 
-## 5. Manual Extension Cookbooks
+## 5. Economy & Value Model (`core/economy.py`)
+
+Everything is in copper. `InventoryItem.value_copper` is an item's **fair appraised value**; vendors never trade at exactly that.
+
+| Concept | Rule |
+| :--- | :--- |
+| **Common appraisal** | `common_item_value(raw)`: raw catalog value × `GEAR_VALUE_SCALE` (6), or × `COMMODITY_VALUE_SCALE` (2.5) for stackables (potions, ammo, ingredients). Applied in `Item.to_inventory_item`. |
+| **Rolled appraisal** | `rolled_item_value(base, rarity, quality, extra)` (§2). MAGIC+ items keep the raw base in `to_inventory_item` until their roll recomputes the value, so the scale is never applied twice. |
+| **Vendor buy price** | `vendor_buy_unit_price(item)`: value × `GEAR_BUY_MARKUP` 1.25 (gear) / `COMMODITY_BUY_MARKUP` 1.10, rounded up. Bundles (e.g. 50 bolts) multiply by `vendor_bundle_size`. |
+| **Vendor sell price** | `vendor_sell_unit_price(item)`: value × `GEAR_SELL_RATIO` 0.35 (gear) / `COMMODITY_SELL_RATIO` 0.50, so buy/sell round trips always lose coin. |
+| **Income** | `INCOME_SCALE` 4 via `scale_income()`: monster coin, quest rewards, pantry payouts. Tavern wagers are `0/20/60/200`. Merchant purses × `NPC_PURSE_SCALE` 4. |
+| **Services** | Night's rest `60c`, permanent room `25,000c`, Forestman toll `60c`, mercenaries `2,500c / 2,500c / 3,000c` (`MERCENARY_COST_SCALE` 10 over legacy 250/250/300), staff recharge `staff_recharge_cost_per_charge` (full refill ≈ 5% of stave value, min 4c/charge). |
+| **Display** | `catalog_display_value(item)` feeds the wiki: Common exact, rolled tiers at median roll. |
+
+**Price ladder (typical):** Common gear ≈ 100c–1.5k; Magic ≈ 2k–6k; permanent room 25k and mercenaries 2.5k–3k sit between top Common and Renowned (≈ 13k–24k). Renowned/historic pieces that are valuable without big stat rolls should simply carry a high raw `base_copper` (no dedicated lore-premium field exists yet).
+
+**Save migration:** `PlayerProfile.to_dict()` stores `economy_version` (`ECONOMY_VERSION` 2). Older saves are repriced once on load (`migrate_legacy_inventory`: Common items take canonical values, rolled items scale by 6 × rarity premium) and `npc_purses` are multiplied by `NPC_PURSE_SCALE`. Mercenary inventories inside `mercenary_data` are not repriced.
+
+**Tests:** `test_economy_value_ladder_vendor_spread_and_services`, `test_legacy_save_reprices_gear_and_scales_merchant_purses_once` (`tests/test_items_economy.py`).
+
+---
+
+## 6. Manual Extension Cookbooks
 
 ### Cookbook A: Adding a New Randomized Magic or Renowned Item
 1. Subclass `WeaponItem`, `ArmorItem`, or `TrinketItem` in `assets/items/magic_catalog.py`.

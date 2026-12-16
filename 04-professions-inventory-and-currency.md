@@ -125,11 +125,12 @@ Cooking gathers nothing from the world; at a **campfire** (`[F]`) the player ope
 - **`Inventory`**: Holds `bags: list[InventoryBag]` (ready for multi-bag expansion) and `ensure_starter_items()` so older saves automatically receive starter tools (`Short Sword`, `Pickaxe`, `Fishing Rod`).
 - **Paper-doll vs. grid:** equipped gear stays in its bag slot with `item.equipped = True`, but equipped paper-doll gear is **hidden from the grid** (`off-grid` slots hold only equipped items; unequipping returns an item to the grid, failing with *No room in your pack* when full). Equipping a 2H weapon unequips the shield and vice-versa (`is_two_handed_item()`).
 - **Stack splitting:** `ui/split_stack_modal.py` splits stacks into sub-stacks that can be placed on hidden-gear grid cells, across inventories (pack ↔ merchant ↔ mercenary windows) and sold; vendors buy **whole stacks** at once. Drag ghosts, tooltips and the split dialog render above every window.
-- **Personal Inn Stash:** Buying the permanent room at The Pinecrest Inn (`10g` = `100,000` copper) unlocks a second persistent 25-slot `Inventory` (`profile.inn_stash`, `ensure_starters=False`).
+- **Personal Inn Stash:** Buying the permanent room at The Pinecrest Inn (`2g 50s` = `25,000` copper, `ROOM_BUY_PERMANENT_COPPER`; a night's rest is `60c`) unlocks a second persistent 25-slot `Inventory` (`profile.inn_stash`, `ensure_starters=False`).
 
 ### Currency (`core/currency.py`)
 - Stored as a single integer `Currency.total_copper` (takes **0** inventory slots; displayed in the Inventory footer).
 - **100:1 WoW-style tiers:** `100c = 1s`, `100s = 1g` (`10,000c`), `100g = 1p` (`1,000,000c`).
+- All prices, vendor margins, income and service costs are defined centrally in `core/economy.py` (see chapter 08 §5).
 - Helpers: `split_copper(total)`, `format_copper(total)` (e.g. `"1s 25c"`), `currency.can_afford(cost)`, `currency.spend(cost)`.
 
 ---
