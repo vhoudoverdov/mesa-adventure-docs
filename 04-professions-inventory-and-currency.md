@@ -1,8 +1,8 @@
 # 04 — Professions, Inventory & Currency
 
-Discovery professions are the relaxed heart of `mesa-adventure`. Fishing, Mining, and Herbalism all plug into one shared progression, record-keeping, Catch Book, and Explorer's Guide framework.
+Discovery professions are the relaxed heart of `mesa-adventure`. Fishing, Mining, and Herbalism all plug into one shared progression, record-keeping, Catch Book, and Explorer's Guide framework. **Cooking** is a fourth, *secondary* profession that consumes the fish and herbs those three produce. This chapter also owns the **character level / XP / stat-point** layer that lives on `PlayerProfile`.
 
-> **See also [08 — Items, Randomization, Character Stats & Economy](08-items-randomization-and-economy.md)** for the full 156-item RPG taxonomy, `ItemRarity` tiers, Diablo II-style affix/spell rolling (`assets/items/rolls.py`), 4-stat character sheet (`core/stats.py`), Grand Merchant Faire bartering, and Ctrl-to-Compare gear tooltips.
+> **See also [08 — Items, Randomization, Character Stats & Economy](08-items-randomization-and-economy.md)** for the full 237-item RPG taxonomy, `ItemRarity` tiers, Diablo II-style affix/spell rolling (`assets/items/rolls.py`), 4-stat character sheet (`core/stats.py`), Grand Merchant Faire bartering, and Ctrl-to-Compare gear tooltips.
 
 ---
 
@@ -52,9 +52,21 @@ classDiagram
 - **`xp_for_next_level(level)`**: `90 + (level - 1) * 65 + ((level - 1) ** 2) * 20` (Lv 1→2 = `90 XP`, Lv 2→3 = `175 XP`, Lv 5→6 = `670 XP`).
 - **Universal Measurement Field (`SpecimenRecord.best_cm`):** Every specimen across all professions shares `profile.catalog[species_id]`. `best_cm` stores **centimeters (`cm`)** for Fish, **carats (`ct`)** for Minerals, and **grams (`g`)** for Herbs!
 
+### Character Level, XP & Stat Points (`core/leveling.py`, `PlayerProfile`)
+Separate from per-profession `ProfessionProgress.level`, the **character** has its own level `1–99` (`MIN_LEVEL`/`MAX_LEVEL`):
+- **`PlayerProfile` fields:** `level`, `xp`, `unspent_stat_points`, `allocated_stats` (`{strength, dexterity, magic, vitality: int}`). `add_xp(amount) -> LevelUpResult` loops level-ups (each grants **+1 unspent stat point**) and pins XP to `0` at level 99; `spend_stat_point(stat_key) -> bool` permanently allocates a point. Allocated points feed `compute_character_stats(inventory, player_effects, allocated_stats)` on top of the flat `BASE_STAT_VALUE = 10`. Legacy saves load at `LEGACY_SAVE_START_LEVEL = 10` with `9` unspent points (`level - MIN_LEVEL`).
+- **XP curve:** `XP_TO_NEXT_LEVEL` is built once by `_build_xp_table()`: anchors `500 / 625 / 750 / 875` for levels 1–4, then geometric growth (`1.068×` rising to ~`1.13×` per level) with extra tier jumps every 10 levels (`1.21×` at 10 → `1.45×` at 90), rounded to clean RPG increments and strictly increasing. `xp_needed_for_next_level(level)` is the accessor.
+- **Sources:** monster kills (`MONSTER_LEVEL_XP[species_id] = (level, base_xp)` via `monster_level_and_xp()`, scaled by `scaled_monster_xp()` so low-level foes fade to 0 XP) and quest rewards (`Quest.xp_reward`, via `main._award_experience`). Allies, critters and chests grant nothing.
+- **UI:** the Character window's `stats` tab (`StatsPage`) shows level/XP and the `+` allocation buttons (see chapter 07).
+
+### Quests (`core/quests.py`)
+Engine-agnostic quest layer, persisted as `PlayerProfile.quest_log` → `save.json["quest_log"]`:
+- `QuestObjective` (`kind`, target, `progress`, `goal`, `advance()`, `matches()`), `Quest` (`category` ∈ `gathering | hunting | delivery | dungeon | exploration | crafting | misc`, `term` `short|long`, `source_type` `notice_board|npc|world`, `status` `available → active → turned_in`, `xp_reward`, `reward_copper`, `reward_items`, `repeatable`, optional `condition` callback) and `QuestLog`.
+- **Flow:** the Pinecrest Notice Board offers `available` quests; `QuestLog.accept()` moves one to `active`; gameplay hooks call `record_gather()`, `record_monster_defeat()`, `record_delivery()`, `record_dungeon_complete()`; `ready_to_turn_in(source_id)` / `turn_in()` pay out at the source. Legacy `TavernNotice` dicts upgrade through `Quest.from_legacy_notice_dict()` (`LEGACY_NOTICE_KIND_MAP`) and `EmergenceManager.ensure_notices(quest_log)` keeps the board stocked.
+
 ---
 
-## 2. Atomic Schemas of the Three Professions
+## 2. Atomic Schemas of the Four Professions
 
 ### 2.1 Fishing (`assets/professions/fishing.py`)
 - **`FishSpecies` frozen dataclass (24 species in `FISH_CATALOG`):**
@@ -95,6 +107,13 @@ classDiagram
   - Placed sporadically (`1–2` per biome) in `WorldData.herb_nodes` (`world/overworld_data.py` L898).
   - Non-colliding (you can walk over plants) and **instant-gather** on `[F]` (`gather_herb_node`, no timing bar), then regrows after `respawn_duration = 35.0s` (`tick_herbs`).
 
+### 2.4 Cooking (`assets/professions/cooking.py`, `cooking_visuals.py`, `assets/items/cooking_items.py`, `ui/cooking_ui.py`)
+Cooking gathers nothing from the world; at a **campfire** (`[F]`) the player opens the `CookingUI` window (`MAX_COOK_SLOTS = 5` inventory-style slots) and combines fish + herbs from the pack.
+- **`DishSpec`:** `id` (`dish_<slug>`), `name`, `rarity` (highest ingredient rarity), `ingredients` (2–5 distinct species × small counts), `heal_hp` / `masterwork_hp`, `min_level`, `biome`, `bowl_rgb`/`broth_rgb`/`garnish_rgb`, `lore`. `DISH_CATALOG` holds **50 seafood-stew recipes** built from `_RECIPES` by `_build_dish()`; `match_recipe(contents)` returns `(DishSpec, portions)` for an exact multiple of a recipe's counts.
+- **Rolls:** `cook_success_chance(level, dish) = clamp(0.70 + 0.04·(level − min_level), 0.45, 0.97)`; `masterwork_chance = 0` below `min_level`, then `+8%` per level up to `80%` (skill-scaled, never flat). Masterwork heals `MASTERWORK_HEAL_MULT = 1.6×`. `cook(profile, contents, rng) -> CookResult(dish, portions, normal, masterwork, failed, xp_gained, leveled_up, is_new_recipe)` awards XP (`RARITY_XP`, +50% for masterwork, +10 for a new recipe, small XP for ruined food) and records the dish in the Catch Book. First pass effect is a fixed HP heal; buffs are future work.
+- **Items:** `IngredientItem` (`ing_<species_id>`, subtype `fish|herb`) and dish items (`dish_<slug>`, `dish_<slug>_mw`) live in `COOKING_ITEM_CATALOG` and are resolved lazily by `get_item()`, so the 150 generated entries never enter vendor/loot pools or the pinned `ITEM_CATALOG` counts. Caught fish and gathered herbs are deposited as `ing_*` items by `add_ingredient_to_inventory()` (called from `main._stash_ingredient`; per-species icons from `ui/ingredient_icons.py`).
+- **UI flow:** drag a fish/herb onto the window (or right-click it in the pack) to add 1; click a slot to return its stack, right-click to return 1; `Cook` consumes ingredients; `Cancel`/`Esc`/leaving the zone returns everything. The window has text-fit panel layout, a padlock and close button, and shows a recipe hint only for mixes that match a known recipe. Dish 3D models have wispy fading steam and distinct per-dish Masterwork metal/tint palettes. The Catch Book gains a fourth **Cooking** tab (`4`).
+
 ---
 
 ## 3. Inventory & Currency (`core/inventory.py`, `core/currency.py`)
@@ -103,6 +122,8 @@ classDiagram
 - **`InventoryItem` fields:** `item_id`, `name`, `category` (`"weapon"` \| `"tool"` \| `"consumable"` \| `"material"` \| `"misc"`), `icon_key` (`"short_sword"` \| `"pickaxe"` \| `"fishing_rod"` \| `"generic"`), `description`, `quantity`, `stackable`, `stats: dict[str, str]`.
 - **`InventoryBag`**: Default `25` slots (`5×5`). Supports `add_item` (stacks if `stackable=True`), `move_or_swap(src, dst)`, and sparse JSON serialization (`slots` dict keyed by string slot index).
 - **`Inventory`**: Holds `bags: list[InventoryBag]` (ready for multi-bag expansion) and `ensure_starter_items()` so older saves automatically receive starter tools (`Short Sword`, `Pickaxe`, `Fishing Rod`).
+- **Paper-doll vs. grid:** equipped gear stays in its bag slot with `item.equipped = True`, but equipped paper-doll gear is **hidden from the grid** (`off-grid` slots hold only equipped items; unequipping returns an item to the grid, failing with *No room in your pack* when full). Equipping a 2H weapon unequips the shield and vice-versa (`is_two_handed_item()`).
+- **Stack splitting:** `ui/split_stack_modal.py` splits stacks into sub-stacks that can be placed on hidden-gear grid cells, across inventories (pack ↔ merchant ↔ mercenary windows) and sold; vendors buy **whole stacks** at once. Drag ghosts, tooltips and the split dialog render above every window.
 - **Personal Inn Stash:** Buying the permanent room at The Pinecrest Inn (`10g` = `100,000` copper) unlocks a second persistent 25-slot `Inventory` (`profile.inn_stash`, `ensure_starters=False`).
 
 ### Currency (`core/currency.py`)
@@ -134,7 +155,8 @@ Because `CatchBookUI`, `dialogue_grammar.py`, and `wiki/export.py` iterate `FISH
 
 ---
 
-### Recipe B: Creating a Brand-New 4th Profession End-to-End (e.g. `BugCatching` / Entomology)
+### Recipe B: Creating a Brand-New Profession End-to-End (e.g. `BugCatching` / Entomology)
+> *Cooking (`assets/professions/cooking.py`) is the reference for a **secondary** profession that crafts from other professions' items rather than gathering from the world; mirror it when the new profession consumes items instead of spawning nodes. For world-gathered professions, remember to build one shared unit-scale mesh per species and `instanceTo` it per node (chapter 01 §6).*
 
 If you ever want to add a whole new discovery profession, follow these exact 8 touchpoints:
 

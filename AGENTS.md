@@ -20,8 +20,8 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `b85b48c` (`PR #127` — *candle enemies, Waxen Monolith, Orthodox statues, cross-stitch art & Z-fighting sweep*, 2026-12-08)
-- **Corresponding `mesa-adventure-docs` Commit:** `8f9a435` (`PR #2` — *comprehensive handbook refresh*)
+- **Last Synced `mesa-adventure` Commit:** `81f808c` (`PR #278` — *Fennick the Prodigy hedge-mage mercenary & real Adept's Slow on monsters*, 2026-12-15). This sync covered leveling/XP & stat points, the Quest system, Cooking, shield blocking, maces/wands/crossbow, Cobalt Demon, three mercenaries, lock spells, lazy interiors & shared-mesh memory work, Crownwatch Castle, and the isometric-only camera.
+- **Corresponding `mesa-adventure-docs` Commit:** the squash-merge of the *"docs: sync handbook through PR #278"* PR (previous baseline: `b85b48c` / PR #127 → `8f9a435`).
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR.
 
@@ -35,7 +35,7 @@ Follow these steps in order whenever asked to update `mesa-adventure-docs`:
 Inspect all commits and modified files between the baseline SHA above and `../mesa-adventure`'s current `HEAD`:
 
 ```powershell
-$base = "b85b48c"   # Replace with the current Last Synced SHA above
+$base = "81f808c"   # Replace with the current Last Synced SHA above
 git -C ..\mesa-adventure status -sb
 git -C ..\mesa-adventure log --oneline "$base..HEAD"
 git -C ..\mesa-adventure diff --stat "$base..HEAD"
@@ -50,14 +50,14 @@ Use the `diff --stat` output and the matrix below to identify every chapter affe
 | `../mesa-adventure` Source Paths | Target Doc File(s) | What Must Stay Current |
 | :--- | :--- | :--- |
 | *Cross-cutting counts, new zones, new CLI flags* | `README.md` | Quick Navigation table summaries, live catalog/test counts, CLI cheat sheet, Golden Architectural Rule |
-| `main.py`, `core/player.py`, `core/chat_commands.py` | `01-architecture-and-loop.md` | Directory map, coordinate rules, `MesaUrsinaApp` 60 FPS `update()` flow, zone state machine & transitions, hotkey/slash-command tables, CLI flags, Z-fighting & GPU batching invariants |
-| `assets/monsters/*.py`, `assets/colors.py` | `02-monsters-and-critters.md` | `Monster` ABC parameters/properties (`alive`, `is_player_ally`), 1-level taxonomy (`Undead`, `Beast`, `Humanoid`, `Fiend`, `Ooze`, `Aquatic`, `Critter`, `LootChest`), mercenaries/summons, novel AI hooks, `MONSTER_VISUAL_BUILDERS` 3D rigs, `PaintColor` swatches, manual creation recipes |
-| `assets/weapons/*.py`, `assets/magic/*.py`, `assets/combat/*.py` | `03-weapons-spells-and-combat.md` | `Weapon` hierarchy, grips & dual-wielding, `Shield` block math, `MagicAttack` & `SpellRank` (`Apprentice` → `Archmage`), summoning/time/ward/restorative spells, `SpellSlot` charges, ranged physical attacks, `PlayerEffectManager`, ally friendly-fire exclusions, regen/grace rules, `CombatController` pipeline |
-| `assets/professions/*.py`, `core/inventory.py`, `core/currency.py` | `04-professions-inventory-and-currency.md` | `ProfessionProgress`, Fishing/Mining/Herbalism specs & sessions, 3D specimen builders, `5×5` bag `Inventory` (`active_bag.slots`, `equipped` flag), `100:1` `Currency`, `ProfessionThoughtBubble`, 4th-profession recipe |
+| `main.py`, `core/player.py`, `core/chat_commands.py`, `core/zone_manager.py`, `world/mesh_utils.py` | `01-architecture-and-loop.md` | Directory map, lazy zone build/unload & memory rules, coordinate rules, `MesaUrsinaApp` 60 FPS `update()` flow, zone state machine & transitions, hotkey/slash-command tables, CLI flags, Z-fighting & GPU batching invariants |
+| `assets/monsters/*.py` (incl. `mercenary.py`, `visuals/`), `assets/colors.py` | `02-monsters-and-critters.md` | `Monster` ABC parameters/properties (`alive`, `is_player_ally`, `level`/`xp_reward`, slow, shield, `reflects_magic`), mercenary roster & characteristics, locked chests, 1-level taxonomy (`Undead`, `Beast`, `Humanoid`, `Fiend`, `Ooze`, `Aquatic`, `Critter`, `LootChest`), mercenaries/summons, novel AI hooks, `MONSTER_VISUAL_BUILDERS` 3D rigs, `PaintColor` swatches, manual creation recipes |
+| `assets/weapons/*.py`, `assets/magic/*.py`, `assets/combat/*.py`, `core/blocking.py`, `core/spell_targeting.py` | `03-weapons-spells-and-combat.md` | `Weapon` hierarchy, grips & dual-wielding, `Shield` block math, `MagicAttack` & `SpellRank` (`Apprentice` → `Archmage`), summoning/time/ward/restorative spells, `SpellSlot` charges, ranged physical attacks, `PlayerEffectManager`, ally friendly-fire exclusions, regen/grace rules, `CombatController` pipeline |
+| `assets/professions/*.py` (incl. `cooking.py`), `core/inventory.py`, `core/currency.py`, `core/leveling.py`, `core/quests.py` | `04-professions-inventory-and-currency.md` | Character level/XP/stat points, `QuestLog`, Cooking, `ProfessionProgress`, Fishing/Mining/Herbalism specs & sessions, 3D specimen builders, `5×5` bag `Inventory` (`active_bag.slots`, `equipped` flag), `100:1` `Currency`, `ProfessionThoughtBubble`, 4th-profession recipe |
 | `world/*.py` (`*_data.py`, `*_scene.py`, `tomb_dungeon.py`, `atmosphere.py`, `*_props.py`, `cross_stitch_art.py`, `fog_gate.py`, `tomb_exteriors.py`) | `05-world-biomes-and-interiors.md` | 13-biome heightfield & Gaussian blending, `34u` chunk batching, cross-zone weather/atmosphere, 25-room `TombDungeon` themes & room clear rules, peaceful interiors & multi-stage structures (elevators/undercrofts), modular procedural prop & texture libraries |
-| `assets/npcs/*.py`, `core/emergence.py`, `core/dialogue_grammar.py`, `core/history.py` | `06-living-world-and-emergence.md` | `WandererProfile` explorers, `TownsfolkNPC`s (civic, faire, trainers, mercenary captains), `EmergenceManager` mental state/pantry/arcs/world pulse/notices, recursive `#slot#` CFG dialogue & rumors, `WorldHistory` Chronicle |
-| `ui/*.py`, `core/persistence.py`, `core/updater.py`, `wiki/export.py`, `tests/*.py` | `07-ui-persistence-wiki-and-tooling.md` | `camera.ui` draw-bin bands (`_ui_layer`), dirty-checked `Text`, `PadlockToggleButton` draggable HUD panes, tooltips & modals, `save.json` schema/migrations, `[F5]`/`[F8]` lifecycle, headless `_ShimEntity` 3D Wiki exporter, two-tier test suite (`test_mesa.py` + `test_smoke.py`) |
-| `assets/items/*.py`, `core/stats.py`, `ui/merchant_shop_ui.py` | `08-items-randomization-and-economy.md` | `Item` subclasses & catalog breakdown, `ItemRarity` (`Common` → `Sacred`), Diablo-style stat/affix/spell rolling (`rolls.py`), 4-stat character sheet (`Strength`, `Dexterity`, `Magic`, `Vitality`), innate perks, vendor bartering & recharging, 3D tomb floor loot |
+| `assets/npcs/*.py` (incl. Captain Vane recruiter), `core/emergence.py` (Notice Board quests), `core/dialogue_grammar.py`, `core/history.py` | `06-living-world-and-emergence.md` | `WandererProfile` explorers, `TownsfolkNPC`s (civic, faire, trainers, mercenary captains), `EmergenceManager` mental state/pantry/arcs/world pulse/notices, recursive `#slot#` CFG dialogue & rumors, `WorldHistory` Chronicle |
+| `ui/*.py` (Character window, cooking, mercenary, split-stack, world plates), `core/icon_variants.py`, `core/persistence.py`, `core/updater.py`, `wiki/export.py`, `tests/*.py` | `07-ui-persistence-wiki-and-tooling.md` | `camera.ui` draw-bin bands (`_ui_layer`), dirty-checked `Text`, `PadlockToggleButton` draggable HUD panes, tooltips & modals, `save.json` schema/migrations, `[F5]`/`[F8]` lifecycle, headless `_ShimEntity` 3D Wiki exporter, two-tier test suite (`test_mesa.py` + `test_smoke.py`) |
+| `assets/items/*.py` (incl. `shield_catalog`, `mace_catalog`, `cooking_items`), `core/stats.py`, `ui/merchant_shop_ui.py` | `08-items-randomization-and-economy.md` | `Item` subclasses & catalog breakdown, `ItemRarity` (`Common` → `Sacred`), Diablo-style stat/affix/spell rolling (`rolls.py`), 4-stat character sheet (`Strength`, `Dexterity`, `Magic`, `Vitality`), innate perks, vendor bartering & recharging, 3D tomb floor loot |
 
 **When to create a new chapter (`09-<topic>.md`):** Only split out a new numbered chapter when an entirely new top-level domain lands (as `08-items-randomization-and-economy.md` did for the 156-item RPG economy & stat engine). Otherwise, expand the existing `01`–`08` chapters and update `README.md` navigation.
 
@@ -94,5 +94,5 @@ Follow the workspace `prm` workflow (`.agents/skills/prm/SKILL.md`) for `vhoudov
    ```powershell
    git checkout -b docs/<slug>; git add -A; git commit -m "docs: <concise summary>"; git push -u origin docs/<slug>
    ```
-3. **Open PR, squash-merge & clean up via GitHub REST API** (`gh` CLI is not installed; extract credentials via `git credential fill` and call `Invoke-RestMethod` against `https://api.github.com/repos/vhoudoverdov/mesa-adventure-docs/pulls`, squash-merge, then `git checkout main; git pull --ff-only origin main; git branch -D docs/<slug>; git push origin --delete docs/<slug>`).
+3. **Open PR, squash-merge & clean up via `gh`** (use the installed, authenticated `gh` CLI (`gh pr create`, then `gh pr merge --squash --delete-branch`), then `git checkout main; git pull --ff-only origin main; git branch -D docs/<slug>; git push origin --delete docs/<slug>`).
 4. **Report** the PR URL, squash-merge commit SHA, and a concise summary of updated chapters (plus the new `mesa-adventure` baseline SHA) to the user.
