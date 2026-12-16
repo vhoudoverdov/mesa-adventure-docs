@@ -60,6 +60,7 @@ classDiagram
 | :--- | :--- | :---: |
 | `assets/items/catalog.py` | Historical 1H/2H Swords (Short Sword, Estoc, Falchion, Tulwar, Shamshir, Longsword, Claymore, Zweihander), Tundra Gothic Axe, Twin Daggers, **1H Crossbow + 50-bolt Bolt bundles** (`ExplorerCrossbowItem`, `CrossbowBoltsItem`), Simple Wooden Staff, Cantor's Apprentice Stave, Profession Tools (Pickaxe, Fishing Rod), Consumables (`HealingPotionItem`) | 17 |
 | `assets/items/shield_catalog.py` | 20 medieval shields incl. signature Forestman's Shield (`Item > Armor > Shield`; off-hand armor, not weapons); 5 vendor-stocked by Toren | 20 |
+| `assets/items/sword_catalog.py` | 30 spec-driven swords from medieval forms (10 Common, 10 Magic, 6 Renowned, 4 Sacred); each pins level + stat requirements (`CatalogSwordItem.requirements`) and a parametric `SwordVisual` (icon, held mesh and Wiki diorama are generated, no per-sword art). Common + Magic are vendor-sold; Renowned/Sacred are drop-only. A minority can roll an **elemental edge** (see below) | 30 |
 | `assets/items/mace_catalog.py` | 30 maces (Common/Magic/Renowned) from 17 historical forms; 12 vendor-eligible (Garrick stocks 5 at a time); magic maces roll **beneficial or holy** (Holy Bolts, Smite) spell charges | 30 |
 | `assets/items/armor_catalog.py` | 80 foundational Common medieval armor pieces across 8 categories (Caster/Leather/Fighter × Head/Chest/Legs) | 80 |
 | `assets/items/trinket_catalog.py` | 10 necklaces + 10 charms inspired by historical amulets | 20 |
@@ -193,3 +194,11 @@ Everything is in copper. `InventoryItem.value_copper` is an item's **fair apprai
 1. Define the `TownsfolkNPC` with `shop_id="<id>"` in `make_faire_merchants()` (`assets/npcs/townsfolk.py`).
 2. Add the vendor's stock generator in `ui/merchant_shop_ui.py` (filtering `ITEM_CATALOG` by category/subtype).
 3. Build the vendor's pavilion props in `_build_medieval_faire()` (`world/overworld_scene.py`), using `world/bottle_props.py` or `world/candle_props.py` as appropriate.
+
+
+## Catalog Swords & Elemental Edges (`assets/items/sword_catalog.py`)
+
+- **Requirements:** Common L2-5, Magic L5-8, Renowned L10-14, Sacred L20-24; Strength for blades, Dexterity for light/thrusting ones, a little Magic on vigil/moon blades. `get_item_requirements` consults `CatalogSwordItem.requirements` after `EXPLICIT_REQUIREMENTS`.
+- **Pricing:** raw `base_copper` through `core/economy.py` (Common x6, Magic x15, Renowned x24, Sacred x42) plus rolled-damage, bonus-stat and edge extras (`EDGE_VALUE_PER_POINT`). Typical ladder: Common ~170-620c, Magic ~4-7k, Renowned ~22-38k, Sacred ~70-90k.
+- **Elemental edge:** only specs with an `EdgeSpec` (3 Magic, 5 Renowned, 4 Sacred) can roll one, with `chance` < 1 (Magic 30%, Renowned 45-50%, Sacred 70%) and a `dual_chance` for a second element. Result is stored as `stats["<Element> Damage"] = "+lo-hi"` (e.g. `Fire Damage: +3-5`); the sword stays physical (Slashing/Piercing). Catalog stats show `Possible Edge` only on the catalog entry.
+- **Combat:** `parse_elemental_edges` (`core/elements.py`) feeds `InventorySwordWeapon.elemental_edges`; each player melee hit rolls every edge and passes it through `CombatController._elemental_scale` (weakness/resistance, Turn Undead / Banish) before summing into the hit.

@@ -75,6 +75,9 @@ classDiagram
 
 > **Inventory shields vs. this dataclass:** inventory shields are `Item > Armor > Shield` (off-hand armor, not weapons). `ShieldItem.taxonomy_category` is `"armor"` (drives `taxonomy_path` and the Wiki `category` filter) while the runtime `category` stays `"shield"`, so inventory/equip/sheath logic is unchanged.
 
+### 1.2c Catalog Swords & Elemental Edges
+`assets/items/sword_catalog.py` adds 30 spec-driven swords. Un-rolled (Common) swords take their fixed damage from the catalog entry in `weapon_from_inventory_item`; rolled ones use `rolled_min/max_damage`. Swords whose `Style` is `Thrusting` (rapiers) lunge like the Estoc. A sword may carry `stats["<Element> Damage"]`; `InventorySwordWeapon.roll_elemental_edges()` rolls them and `CombatController` adds each (scaled by `apply_elemental_hit`) to the player's melee damage. Mercenary melee does not use edges.
+
 ### 1.3 `Shield` Dataclass (`assets/weapons/base.py` L402–L409)
 - Frozen dataclass `(id="iron_rimmed_shield", name="Iron-Rimmed Shield", block_reduction=1)`.
 - Used by `Badger.take_damage` (`assets/monsters/badger.py` L88–L95): if the attacker is within `±75°` of `self.facing_deg`, incoming damage is reduced by `block_reduction` (minimum `1` damage) and knockback is multiplied by `0.75`.
