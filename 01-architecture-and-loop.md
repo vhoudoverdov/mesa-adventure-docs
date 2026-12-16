@@ -64,6 +64,8 @@ mesa-adventure/
 │   ├── stats.py                     # 4-stat CharacterStats (Strength, Dexterity, Magic, Vitality), allocated points & innate perk resolver
 │   ├── leveling.py                  # Levels 1-99 XP curve, MONSTER_LEVEL_XP table & scaled_monster_xp() fade-out
 │   ├── quests.py                    # Quest, QuestObjective & QuestLog (accept → progress → turn in; persisted)
+│   ├── elements.py                  # Spell elements, FAMILY_AFFINITY / SPECIES_AFFINITY weaknesses & resistances, apply_elemental_hit() (Turn Undead / Banish Fiends)
+│   ├── ko_pose.py                   # Procedural KO collapse poses ("kneel" / "fallback") shared by the player and mercenary rigs
 │   ├── blocking.py                  # Active shield blocking: raise timing, 75° arc & Dexterity-scaled block_chance()
 │   ├── spell_targeting.py           # PendingSpellTarget & beneficial-spell ally target selection (right-click casting)
 │   ├── chat_commands.py             # Slash emote registry (/sit, /bow, /wave) parsed from the chat input

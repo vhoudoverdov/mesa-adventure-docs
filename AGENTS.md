@@ -35,7 +35,7 @@ Follow these steps in order whenever asked to update `mesa-adventure-docs`:
 Inspect all commits and modified files between the baseline SHA above and `../mesa-adventure`'s current `HEAD`:
 
 ```powershell
-$base = "81f808c"   # Replace with the current Last Synced SHA above
+$base = "<sha>"   # Replace with the current Last Synced SHA above
 git -C ..\mesa-adventure status -sb
 git -C ..\mesa-adventure log --oneline "$base..HEAD"
 git -C ..\mesa-adventure diff --stat "$base..HEAD"
@@ -59,7 +59,7 @@ Use the `diff --stat` output and the matrix below to identify every chapter affe
 | `ui/*.py` (Character window, cooking, mercenary, split-stack, world plates), `core/icon_variants.py`, `core/persistence.py`, `core/updater.py`, `wiki/export.py`, `tests/*.py` | `07-ui-persistence-wiki-and-tooling.md` | `camera.ui` draw-bin bands (`_ui_layer`), dirty-checked `Text`, `PadlockToggleButton` draggable HUD panes, tooltips & modals, `save.json` schema/migrations, `[F5]`/`[F8]` lifecycle, headless `_ShimEntity` 3D Wiki exporter, two-tier test suite (`test_mesa.py` + `test_smoke.py`) |
 | `assets/items/*.py` (incl. `shield_catalog`, `mace_catalog`, `cooking_items`), `core/stats.py`, `ui/merchant_shop_ui.py` | `08-items-randomization-and-economy.md` | `Item` subclasses & catalog breakdown, `ItemRarity` (`Common` → `Sacred`), Diablo-style stat/affix/spell rolling (`rolls.py`), 4-stat character sheet (`Strength`, `Dexterity`, `Magic`, `Vitality`), innate perks, vendor bartering & recharging, 3D tomb floor loot |
 
-**When to create a new chapter (`09-<topic>.md`):** Only split out a new numbered chapter when an entirely new top-level domain lands (as `08-items-randomization-and-economy.md` did for the 156-item RPG economy & stat engine). Otherwise, expand the existing `01`–`08` chapters and update `README.md` navigation.
+**When to create a new chapter (`09-<topic>.md`):** Only split out a new numbered chapter when an entirely new top-level domain lands (as `08-items-randomization-and-economy.md` did for the RPG economy & stat engine). Otherwise, expand the existing `01`–`08` chapters and update `README.md` navigation.
 
 ### Step 3 — Read Actual Source Definitions & Query Live Counts
 Never rely on commit messages alone. Read the changed Python modules in `../mesa-adventure` (`git -C ..\mesa-adventure show <sha>` or direct file reads) to verify exact field names, types, defaults, and method signatures.
@@ -74,10 +74,7 @@ Run a headless query against `../mesa-adventure`'s virtual environment so catalo
 Before finishing edits, check for downstream ripple effects across the handbook:
 1. **`README.md` Sync:** Any change to total monster species, spells, items, dungeon themes, peaceful interiors, prop libraries, CLI launch flags, or unit test counts **must** be updated in `README.md` as well as the domain chapter.
 2. **Manual Extension Cookbooks & Pitfalls Checklists:** If a base class `__init__`, registry dictionary, `wiki/export.py` serializer hook, Z-fighting offset rule, or count-assertion test in `tests/test_mesa.py` changed, update the step-by-step `"How to Add a New ..."` recipe in that chapter so manual VS Code workflows never break.
-3. **Architectural Invariants:** Clearly preserve the boundary between **Pure-Python Engine-Agnostic Logic** (zero `ursina`/`panda3d` imports) and **Ursina 3D Scene & UI Builders**, along with critical invariants:
-   - Field units (`1u ≈ 1m`, degrees with `0° = +Z` North and `+90° = +X` East, `0–255` RGB tuples via `color.rgba32`, currency in integer copper).
-   - Read-only `Monster.alive` (`hp > 0`), `is_player_ally` friendly-fire & tomb room-clear exclusions, and equipped items remaining inside `inv.active_bag.slots` (`item.equipped = True`).
-   - Zero Z-fighting (`>= 0.006u` face separation on 3D boxes; `_ui_layer(ent, order)` fixed bins on `camera.ui`), static `.combine(auto_destroy=True)` batching, dirty-checked `Text.text` / `.enabled` assignments, and headless `_ShimEntity` safety in visual constructors.
+3. **Architectural Invariants:** Clearly preserve the boundary between **Pure-Python Engine-Agnostic Logic** (zero `ursina`/`panda3d` imports) and **Ursina 3D Scene & UI Builders**. Field units: `1u ≈ 1m`, degrees with `0° = +Z` North and `+90° = +X` East, `0–255` RGB tuples via `color.rgba32`, currency in integer copper. Code-level invariants (read-only `Monster.alive`, Z-fighting offsets, `_ui_layer` bins) live in `mesa-adventure/AGENTS.md` and the `add-game-content` / `manage-*` skills — document them in chapters but do not restate them here.
 4. **Markdown & Mermaid Hygiene:** Use standard GitHub-Flavored Markdown tables and supported `mermaid` diagrams (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`). Always quote Mermaid node labels containing parentheses or special characters (e.g., `id["Update Loop (60 FPS)"]`).
 
 ### Step 5 — Advance the Sync Baseline
@@ -87,7 +84,7 @@ Update **Section 2 (`Current Handbook Baseline`)** in this `AGENTS.md` file with
 
 ## 4. Commit, PR & Squash-Merge (`prm`)
 
-Follow the workspace `prm` workflow (`.agents/skills/prm/SKILL.md`) for `vhoudoverdov/mesa-adventure-docs`:
+Follow the workspace `prm` workflow (`.agents/skills/prm/SKILL.md`; skills live only in the workspace `.agents/skills/`, not in this repo) for `vhoudoverdov/mesa-adventure-docs`:
 
 1. **Skip Python test suites** if only `mesa-adventure-docs` was modified.
 2. **Branch, commit & push** (never commit directly to `main`):
