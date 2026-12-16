@@ -60,7 +60,7 @@ classDiagram
 | :--- | :--- | :---: |
 | `assets/items/catalog.py` | Historical 1H/2H Swords (Short Sword, Estoc, Falchion, Tulwar, Shamshir, Longsword, Claymore, Zweihander), Tundra Gothic Axe, Twin Daggers, **1H Crossbow + 50-bolt Bolt bundles** (`ExplorerCrossbowItem`, `CrossbowBoltsItem`), Simple Wooden Staff, Cantor's Apprentice Stave, Profession Tools (Pickaxe, Fishing Rod), Consumables (`HealingPotionItem`) | 17 |
 | `assets/items/shield_catalog.py` | 20 medieval shields incl. signature Forestman's Shield (`Item > Armor > Shield`; off-hand armor, not weapons); 5 vendor-stocked by Toren | 20 |
-| `assets/items/mace_catalog.py` | 30 maces (Common/Magic/Renowned) from 17 historical forms; 12 vendor-eligible (Garrick stocks 5 at a time); magic maces roll **beneficial-only** spell charges | 30 |
+| `assets/items/mace_catalog.py` | 30 maces (Common/Magic/Renowned) from 17 historical forms; 12 vendor-eligible (Garrick stocks 5 at a time); magic maces roll **beneficial or holy** (Holy Bolts, Smite) spell charges | 30 |
 | `assets/items/armor_catalog.py` | 80 foundational Common medieval armor pieces across 8 categories (Caster/Leather/Fighter × Head/Chest/Legs) | 80 |
 | `assets/items/trinket_catalog.py` | 10 necklaces + 10 charms inspired by historical amulets | 20 |
 | `assets/items/magic_catalog.py` | Magic & Renowned items with Diablo-style stat/spell roll specs and innate perks: 34 magic staves (incl. **25 wands, distaves, divining rods & blasting rods**), 25 magic armor, 7 magic trinkets, 3 magic swords, plus `fragment_of_a_dead_star` (dropped by The Arch-Tesseract) | 70 |
