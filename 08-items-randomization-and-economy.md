@@ -182,6 +182,19 @@ Everything is in copper. `InventoryItem.value_copper` is an item's **fair apprai
 
 ---
 
+## 5b. Living Market (`core/market.py`)
+A background NPC trade simulation layered over the section-5 value model. Zero GPU/entities: `EmergenceManager.tick_game_hours` feeds `MarketSim.tick_hours`, which runs whole in-game-hour steps (a few dozen float ops; sleeping 8h = 8 steps, capped at 72).
+
+* **Goods:** `ore, herbs, fish` (raw; herbs/fish/meals spoil) -> `steel, tonics, meals` -> `arms, armor, charms`. `good_for_item(item)` maps weapon/ammo -> arms, armor/shield -> armor, trinket -> charms, dish -> meals, other consumables -> tonics, ingredients -> fish/herbs.
+* **Actors (no new entities):** `GATHERERS` (explorer handles gather raw goods virtually), `CRAFTERS` (smiths, Garrick, Toren, Vespera, Mireille, Sable, Bramwell, Tomas, baker_marta convert inputs to outputs). Producers respond to price, the population buys less when goods are dear, so the loop self-corrects.
+* **Purses:** Faire merchants' real `TownsfolkNPC.purse` is bound with `bind_purse` (main.py); everyone else uses `NPCMentalState.purse_copper`. Input costs come out of purses (a broke crafter makes less), revenue goes in, purses mean-revert toward their baseline (a merchant you drained restocks over days) and are capped at 2.5x baseline.
+* **Price index:** per good `0.6x-1.9x`, chasing a scarcity target at 15%/hour. `core.economy.set_price_index_provider(market.price_multiplier_for_item)` (installed in `main.py`) multiplies both `vendor_buy_unit_price` and `vendor_sell_unit_price`, so the spread is preserved. With no provider (tests, tools, wiki export) prices are exactly the fair values.
+* **Shocks:** `EVENT_CATALOG` (rockslide, rich seam, bumper bloom, blight, fish run, squalls, steel caravan, road bandits, garrison muster, escort order, festival, harvest feast, fever scare) run 10-20 in-game hours, max 2 at once. They go to the chronicle only (`category="trade"`): never a toast, never the 25-event rumor ring.
+* **Player participation:** `note_player_trade` (called from `_on_merchant_item_sold/purchased`) adds/removes stock, so dumping loot depresses that good's price.
+* **Dialogue (passing mentions only):** `build_emergence_context` adds `#market_rumor#` templates and per-NPC `remark_for` lines (only while a price is >= 8% off); `MarketSim.npc_aside` lets merchants/innkeeper/librarians mention markups, cheap stock, an empty purse or ledger trends when talked to (`main._npc_talk_line`, 35% of the time). Explorer fishing/mining/herb asides use `MMOSimulator._work_line`.
+* **Persistence:** `emergence.to_dict()["market"]`; merchant purses ride along in `PlayerProfile.npc_purses`.
+* **Tuning:** `GOOD_DEMAND`, `GOOD_TARGET`, `GATHERERS` rates and `CRAFTERS` rates are balanced so each good averages ~1.0 over months; re-run a long `tick_hours` simulation (see `tests/test_market.py`) after changing them.
+
 ## 6. Manual Extension Cookbooks
 
 ### Cookbook A: Adding a New Randomized Magic or Renowned Item

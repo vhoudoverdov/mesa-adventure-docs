@@ -171,3 +171,6 @@ WorldPulseCondition(
 ),
 ```
 Because `"herb_shiny"` is already wired into `_handle_herb_button()` in `main.py` (`em.has_pulse_effect(biome, "herb_shiny")`), it immediately grants live gameplay bonuses and tavern rumors!
+
+### Recipe E: Tuning the Background Market
+The NPC trade loop lives in `core/market.py` (see doc 08, section 5b). To add a tradable craft chain, add a `Crafter(actor, name, inputs, output, rate)` to `CRAFTERS`; to add a shock, append a `MarketEvent` to `EVENT_CATALOG`. Price remarks reach chat automatically through `build_emergence_context` (`#market_rumor#`, `remark_for`) and never toast.
