@@ -126,6 +126,15 @@ Spent stat points (max 98 at level 99) are **not** worth a flat `+1` stat. Each 
 
 Values are for all points in one stat. Locked in by `test_allocated_stat_points_scale_gradually_and_map_to_spec` (`tests/test_items_economy.py`).
 
+### Item Level & Stat Requirements (`core/item_requirements.py`)
+Requirements are **derived** from an `InventoryItem` (never stored → no save migration) by `get_item_requirements(item) -> ItemRequirements(level, strength, dexterity, magic, vitality)`; `EXPLICIT_REQUIREMENTS` pins signature items (Zweihander L5/15 STR, Estoc L3/13 DEX, Tundra Gothic Axe L4/12 STR, Twin Daggers L2/12 DEX, ...).
+- **Level:** rarity floor Common 1–5 / Magic 5+ / Renowned 10+ / Sacred 20+, raised by power (max weapon damage, armor value) and, for staves/maces, the rolled `spell_id` rank (staves +2 per rank above Apprentice, maces +1).
+- **Stats:** required total = `10 + excess`, excess ≈ `0.85×level` (weapons) / `0.8×level` (armor, shields). STR: swords/axes/shields/fighter armor; DEX: daggers, estoc, shamshir, crossbows, leather; MAG: staves/wands, caster cloth. Maces need STR + MAG; Arcane Edge swords STR + MAG; two-handers +1 STR. Trinkets need level only; profession tools, consumables and ammo are trivial.
+- **Check:** `Inventory.unmet_requirements(item, ignoring=...)` compares against `owner_level_and_stats()` = baseline + allocated points + *other* equipped gear (the gear being swapped out is excluded; temporary buffs never count). Already-equipped gear is never force-unequipped.
+- **Display:** `format_item_tooltip_lines(..., owner_inventory=inv)` adds `Requires Level N` / `Requires N Strength` lines (unmet flagged `(!)`); the wiki adds a `Requires` stat row.
+- **Tests:** `test_item_level_and_stat_requirements_gate_equipping` (`tests/test_items_economy.py`), `test_mercenary_leveling_stat_points_and_requirements` (`tests/test_monsters_companions.py`).
+
+
 ---
 
 ## 4. Grand Merchant Faire, Bartering & Tomb Floor Loot

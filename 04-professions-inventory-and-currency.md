@@ -58,6 +58,7 @@ Separate from per-profession `ProfessionProgress.level`, the **character** has i
 - **XP curve:** `XP_TO_NEXT_LEVEL` is built once by `_build_xp_table()`: anchors `500 / 625 / 750 / 875` for levels 1–4, then geometric growth (`1.068×` rising to ~`1.13×` per level) with extra tier jumps every 10 levels (`1.21×` at 10 → `1.45×` at 90), rounded to clean RPG increments and strictly increasing. `xp_needed_for_next_level(level)` is the accessor.
 - **Sources:** monster kills (`MONSTER_LEVEL_XP[species_id] = (level, base_xp)` via `monster_level_and_xp()`, scaled by `scaled_monster_xp()` so low-level foes fade to 0 XP) and quest rewards (`Quest.xp_reward`, via `main._award_experience`). Allies, critters and chests grant nothing.
 - **UI:** the Character window's `stats` tab (`StatsPage`) shows level/XP and the `+` allocation buttons (see chapter 07).
+- **Item requirements:** gear is gated by level and stat totals (see chapter 08 §Item Level & Stat Requirements). `PlayerProfile.bind_requirements()` sets `inventory.requirement_provider = lambda: (level, allocated_stats)`, which makes `Inventory.equip_slot` refuse under-qualified gear with a message naming each shortfall. Bare `Inventory()` objects (tests, stashes) enforce nothing.
 
 ### Quests (`core/quests.py`)
 Engine-agnostic quest layer, persisted as `PlayerProfile.quest_log` → `save.json["quest_log"]`:
