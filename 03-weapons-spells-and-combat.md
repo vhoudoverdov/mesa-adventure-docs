@@ -46,6 +46,9 @@ classDiagram
     Weapon <|-- MeleeWeapon : ShortSword, Trident, Pickaxe, SmallClub, GreatSword, HugeClub, Cutlass
     Weapon <|-- RangedWeapon : (non-spell monster projectiles via try_ranged_attack, e.g. KeepSapper bombs)
     Weapon <|-- MagicWeapon : Magic Staves (Simple Wooden Staff, Cantor's Apprentice Stave, Magic/Renowned staves)
+    MeleeWeapon <|-- InventoryMaceWeapon : 30 catalog maces (smite swing; beneficial charged spells via right-click tap)
+    MagicWeapon <|-- InventoryStaffWeapon : staves + 25 wands/distaves/divining rods/blasting rods (per-type melee fallback stats)
+    RangedWeapon <|-- InventoryRangedWeapon : Crossbow + ammo (50-bolt bundles)
 ```
 
 ### 1.2 Weapon Parameters (`assets/weapons/base.py` L23–L104)
@@ -64,9 +67,21 @@ classDiagram
 | `cooldown` | `float` | `0.38` | Minimum seconds between player swings (`CombatController.cooldown_timer`). |
 | `knockback` | `float` | `3.2` | Impulse velocity (`u/s`) applied to struck monsters away from the attacker. |
 
+### 1.2b Maces, Wands & Ranged Weapons (inventory-backed weapons)
+- **Maces (`assets/items/mace_catalog.py`, `InventoryMaceWeapon`):** 30 maces (17 historical forms) across Common/Magic/Renowned. They play a downward priest-**smite** strike with occasional horizontal bludgeon sweeps. A Magic/Renowned mace that rolls spell charges can **only roll beneficial spells** (Heal, Regen, Bless, Haste, Fervor, Elemental Wards); with a charged mace equipped, **left-click is always melee** and a quick **right-click tap** casts the spell (`main._handle_mace_right_click_spell()`).
+- **Wands / Distaves / Divining Rods / Blasting Rods (`magic_catalog.py`):** 25 focus items (18 Magic + 7 Renowned) built through `_focus(base_weapon, ...)`; when charges run out the melee fallback uses per-type stats (`Wand 1-3`, `Divining Rod 3-6`, `Blasting Rod 4-8`, staff default `2-5` Bludgeoning).
+- **Ranged weapons & ammo (`InventoryRangedWeapon`):** `ammo_type` links a weapon to a stackable ammo item (e.g. `CrossbowBoltsItem`, sold in 50-bolt Faire bundles); a `1H` crossbow needs bolts in the pack. Mercenaries read ammo from their own inventory (`has_ammo_for_equipped_weapon()`).
+- **Grips:** `1H`/`2H` and dual-wield (Twin Daggers) are resolved when equipping; a shield forces a one-handed main hand, swapping a 2H weapon in unequips the shield. `/bow` and sheathing hide the drawn weapon/shield and restore them afterwards.
+
 ### 1.3 `Shield` Dataclass (`assets/weapons/base.py` L402–L409)
 - Frozen dataclass `(id="iron_rimmed_shield", name="Iron-Rimmed Shield", block_reduction=1)`.
 - Used by `Badger.take_damage` (`assets/monsters/badger.py` L88–L95): if the attacker is within `±75°` of `self.facing_deg`, incoming damage is reduced by `block_reduction` (minimum `1` damage) and knockback is multiplied by `0.75`.
+
+### 1.4 Active Shield Blocking (`core/blocking.py`, PR #239/#240)
+Shields are **off-hand armor** (`Item > Armor > Shield`, 20 catalog shields in `assets/items/shield_catalog.py` + the signature Forestman's Shield; 5 are vendor-stocked by Toren). A shield mitigates damage **only while raised**:
+- **Player:** hold **right mouse** with a shield equipped; the left arm blends to `SHIELD_RAISED_ARM_POSE` over `SHIELD_RAISE_TIME = 0.20s`.
+- **Mercenaries & shield-bearing enemies** (Forestman, Crownwatch Escort): re-roll a raise decision every `SHIELD_DECISION_INTERVAL = (1.5, 3.0)s`, raising `SHIELD_RAISE_CHANCE = 75%` of the time.
+- **Block roll:** a raised shield intercepts blows inside `BLOCK_ARC_DEG = 75°` of facing with `block_chance(dex) = 0.25 + 0.03·(DEX − 10)`, clamped `0.10–0.85`; a successful block applies the shield's block reduction. Dexterity therefore scales defense (see chapter 08).
 
 ---
 
@@ -129,15 +144,25 @@ classDiagram
 ```
 
 **Two Dictionaries in `assets/magic/spells.py`:**
-- **`SPELL_CATALOG` (26 canonical spells):** Ranked spells exported to the Explorer's Guide **Spells** tab across `Apprentice`, `Adept`, and `Archmage` tiers:
+- **`SPELL_CATALOG` (37 canonical spells):** Ranked spells exported to the Explorer's Guide **Spells** tab across `Apprentice`, `Adept`, `Archmage` and `Wizard` tiers:
   - **Damage / Projectiles / Beams / Hazards**: `apprentice_magic_bolt`, `apprentice_tidal_bolt` (`Seaweed` / `SeaHag`), `adept_magic_bolt`, `adept_bolt` (`Seer` sky-strike), `adept_void` (`InkBlot` pulsing shadow ground hazard), `archmage_nova` (`ChapelGuardian` / `Tesseract` AoE ring), `archmage_chain_lightning` (`Overseer` channeled beam with LOS pillar break), and `archmage_entropic_decay` (`DreadSkull` slow 20s homing shadow orb dealing 50% of current HP on contact and dissipating on obstacle hit or expiry).
   - **Buffs / Debuffs / Restoratives**: `apprentice_heal`, `apprentice_bless`, `apprentice_regen`, `apprentice_haste`, `adept_enrage`, `adept_fervor`, `adept_slow` (`Ozone`), `archmage_enrage` & `archmage_haste` (`BannerShaman` multi-target buffs).
+  - **Time Magic**: `archmage_stop` (freezes a target for **5s**; the player sees *STOPPED* and cannot act — it is also half of the default locked-chest trap) and `wizard_unwind` (rewinds the party to the previous dungeon chamber and resets the unwound room; fast-travel unwinds likewise).
+  - **Summons (7, `SummonSpell`)**: `apprentice_summon_skeleton`, `apprentice_summon_zombie`, `adept_summon_werebear`, `adept_summon_gargoyle`, `archmage_summon_fiend` (`hostile_chance > 0`, rare `alt_summon_species` such as the **Cobalt Demon**, so the fiend may turn on you), `archmage_summon_stone_golem` and `wizard_summon_undead_cleric`. A summon is a player-allied instance of an existing `MONSTER_TYPES` species (`is_summoned`, `summon_duration_s` ~90–120s, materialize/dissipate shrink FX); spawn via `SummonSpell.spawn_summon(x, z, y)` → `(monster, is_hostile)`.
+  - **Lock Utility (`LockSpell`)**: `adept_fiddle` (10% chance to open a locked chest/door) and `wizard_disengage` (100%). They only target locked chests/doors, and every attempt springs a chest's trap.
+  - **Adept's Slow** (`adept_slow`) now applies a real timed `Monster.apply_slow()` (50% speed, 5s) from player staffs, allies and monster casters alike (never on the caster).
   - **Elemental Wards (9 spells)**: `apprentice_`, `adept_`, and `archmage_` variants of `ward_fire`, `ward_water`, and `ward_shadow`.
 - **`MAGIC_CATALOG`:** Superset containing generic `magic_bolt`, creature-specific `spore_bolt`, plus `**SPELL_CATALOG`.
+
+### 2.2a Beneficial Spell Targeting (`core/spell_targeting.py`)
+Beneficial spells whose `target_type` is `self_or_allies`, `allies` or `any` (Bless, Heal, Regen, Haste, Enrage, Fervor, Wards) can be aimed at companions. Right-clicking a charged item (Inventory/Equipment) or tapping RMB with a charged mace builds a `PendingSpellTarget(source_kind="inventory_slot" | "equipped_mace", ...)` and enters target-selection mode (target-reticle cursor from `ui/game_cursor.py`; **Left-Click** a target, **Right-Click/Esc** cancels, `cast_range = 16u`). `spell_requires_target_selection(spell)` decides whether to enter that mode; candidate picking is screen-space and effect application to `Monster`/companions is pure and headless-testable.
 
 ### 2.2b Combat Safeguards, Staff Charges & 4-Stat Scaling
 - **Room-Entry Grace Period (`0.95s`)**: Entering any dungeon room grants `room_entry_grace_timer = 0.95` so monsters never land unfair frame-1 hits on room transitions.
 - **Right-Click Spell Charges & Staff Melee Fallback**: Equipped Magic Staves and charged Trinkets cast their bound spell on right-click (`use_charge`), scaling damage & charge refresh with the player's **Magic** stat (`core/stats.py`, see [Chapter 08](08-items-randomization-and-economy.md)). At `0` charges, a Magic Staff swings as a physical melee weapon until recharged.
+- **Experience on Kill:** each `CombatEvent` carries `monster_xp_reward` (0 for allies, critters and chests). `main._award_monster_kill_xp()` converts it with `core.leveling.scaled_monster_xp(base_xp, monster_level, player_level)`: full XP until the player is `8–12` levels above the monster, then a linear 10-level fade to 0. See chapter 04 for the level curve.
+- **Reflected Magic:** `CombatController._try_reflect_magic()` bounces non-physical damage onto the caster when the victim has `reflects_magic` (Cobalt Demon).
+- **Currency drops** from one kill are unified into a single coin-drop unit and reported in a readable combat log line.
 - **Campfire Regen**: Standing near any lit overworld campfire gently restores player HP over time.
 
 ### 2.3 Atomic `MagicAttack` Parameters (`spells.py` L66–L255)

@@ -71,7 +71,14 @@ All four share the exact same UX pattern via `PadlockToggleButton`:
     "inn_stash": { "active_bag_idx": 0, "bags": [ ... ] },
     "no_vacancy_hours_remaining": 0.0,
     "hud_positions": {},
-    "emergence": { ... }
+    "emergence": { ... },
+    "quest_log": { ... },
+    "npc_purses": { "merchant_vane": 12000 },
+    "mercenary_data": { "species_id": "merc_rogue", "...": "..." },
+    "level": 12,
+    "xp": 340,
+    "unspent_stat_points": 2,
+    "allocated_stats": { "strength": 3, "dexterity": 2, "magic": 0, "vitality": 4 }
   }
   ```
 - **What is Session-Only (Not Yet Persisted by Design):** `time_of_day`, `WorldCalendar` (`Year`/`Day`), `WorldHistory` Chronicle entries, active `TombDungeon` layouts, monster HP/positions, and active spell buffs (`PlayerEffectManager`). *(See Section 5 below if you decide to persist Calendar + Chronicle later.)*
@@ -196,12 +203,22 @@ Don't forget to add `or self.compass_pane.is_pointer_over()` to the left-click a
 
 `mesa-adventure` maintains **two complementary test suites**:
 
-1. **Headless Unit Tests (`tests/test_mesa.py` — 83 tests, ~4–5s)**:
-   - Zero window/GPU initialization; exercises pure-Python world math, biomes, dungeon generation, all 62 monster species, 26 spells, 156 items & Diablo-style roll/pricing math, 4-stat character calculations, professions, economy, interactions, and atomic `save.json` round-trips.
+1. **Headless Unit Tests (`tests/test_mesa.py` — 116 tests across 7 per-subsystem modules, ~4–5s)**:
+   - `test_mesa.py` is only an aggregator; during iteration run a single module with `python -m unittest -q -f -b tests/test_<subsystem>.py` (`test_world_biomes`, `test_dungeons_interiors`, `test_monsters_companions`, `test_combat_spells`, `test_items_economy`, `test_professions`, `test_living_world_tooling`). Shared fixtures live in `tests/_mesa_base.py`.
+   - Zero window/GPU initialization; exercises pure-Python world math, biomes, dungeon generation, all 67 monster species, 37 spells, 237 items & Diablo-style roll/pricing math, 4-stat character calculations, professions, economy, interactions, and atomic `save.json` round-trips.
 2. **Offscreen Ursina Startup & Gameplay Smoke Test (`tests/test_smoke.py` — 1 comprehensive E2E test, ~35–50s)**:
    - Boots the real `MesaUrsinaApp` inside a Panda3D `offscreen` window (no visible desktop window), verifies every 3D scene builds & batches without shader/attribute errors, opens `MerchantShopUI` (including **Ctrl-to-Compare** tooltips), equips 3D weapons/staves, enters `sun_tomb`, `smugglers_grotto`, `shattered_keep`, `the_ossuary`, and `forsaken_chapel` (including Waxen Monolith & Sanctum combat ticks), rides the 20-second Sunken Bell-Shrine shaft elevator into Sunken Undercroft → `desecrated_fane` (verifying underground fast-travel block and Upper Belfry fast-travel unwind), and verifies the **Escape Exit Confirmation modal** (`EXIT GAME?`).
 
 ### Recent UI & Wiki Highlights
+- **Inventory Interaction Layer** (`ui/inventory_ui.py`, `ui/split_stack_modal.py`, `ui/merchant_shop_ui.py`, `ui/mercenary_ui.py`): inventory, mercenary inventory, chat and minimap windows all carry close buttons; stacks split through a modal and drop onto hidden-gear grid cells or other inventories; dragging a pack item onto the mercenary window transfers it; vendors buy whole stacks and trade notices go to chat (speech bubbles for them were removed). Drag ghosts, item tooltips and the split dialog render above every window via `MODAL_LAYER_DELTA` / `raise_ui_layers()`.
+- **Item Icon Variants** (`core/icon_variants.py`, `ui/item_icon_variants.py`, `ui/ingredient_icons.py`): armor class/slot, staves, necklaces and charms each have `ICON_VARIANT_COUNT = 20` 2D variants encoded as `<base>@<n>` (stable hash of the item id; `0` = legacy art), drawn inside a safe box so full-length staves and shorter wands fit; fish/herb ingredients get per-species icons; the Character tab and the *Shadow Stealth* buff have bespoke icons.
+- **World-Space Nameplates** (`ui/world_plate.py`): monster/NPC nameplates and speech bubbles are depth-tested, constant-screen-size plates that hide behind buildings and tents (replacing the old `camera.ui` nameplate root).
+- **Game Cursors** (`ui/game_cursor.py`): generated 32×32 `.cur` OS hardware cursors (steel gauntlet; spell-target reticle during beneficial-spell targeting) cost zero draw calls and restore automatically when the pointer leaves the window.
+- **Chat:** tabs (`All`/`Dialogue`/`Combat`) no longer bleed stale lines after switching tabs or layouts; mercenary lines are orange; catches and trade notices are logged to chat; profession gather banners are hidden.
+- **Buff Bar & Tooltips:** summoned companions' buff/debuff icons have hover tooltips, and the player buff tooltip stays on-screen when the HUD strip sits at the top.
+- **Cooking Window** (`ui/cooking_ui.py`): five-slot campfire UI registered with `ModalManager` (`close_on_zone_change=True`); see chapter 04 §2.4.
+- **Wiki Additions** (`wiki/export.py`, `wiki/app.js`): the Explorer's Guide now exports mercenaries, Cooking dishes (normal + Masterwork), the Cobalt Demon / Machine Elf, progressive Items-tab filters (after choosing a core category, secondary facet pills — rarity plus each item's exported `filters` dict — appear; shields are filed under `Armor`), trimmed spell stat cards, a locked-chest model for lock spells, and node instancing through the shim's `NodePath`.
+- **Character Window Tabs** (`ui/inventory_ui.py`, `ui/character_screens.py`, `core/quests.py`): `InventoryUI` is now a multi-page character window. A vertical strip of cartoony buttons (`CharacterTabStrip`) sits left of the panel and switches between `inventory`, `equipment` (`EquipmentPage`: tiled paper-doll for head/chest/legs/main/off-hand/neck/charm; a two-handed or dual-wield weapon shows a dimmed icon + `2H` on the off-hand tile; double-click unequips), `stats` (`StatsPage`: character level/XP bar, unspent stat points with `+` allocation buttons that call `PlayerProfile.spend_stat_point()`, STR/DEX/MAG/VIT with base/gear/effect breakdown, derived combat numbers, and hoverable buff/debuff icons read from `inventory_ui.player_effects`) and `quests` (`QuestLogPage`, reading `inventory_ui.quest_log`, a `core.quests.QuestLog` — now fed by Notice Board quests, scrollable, and persisted in `save.json["quest_log"]`). API: `set_tab(name)`, `current_tab`, `set_tabs_locked(True)` (hides the strip and forces Inventory while shop/mercenary side-by-side trading is open). Panel-local coordinates; pages are `Entity` children of `InventoryUI.root` toggled per tab.
 - **Ctrl-to-Compare Tooltips** (`ui/inventory_ui.py`, `ui/merchant_shop_ui.py`): Holding `Ctrl` while hovering over any unequipped gear item pops a side-by-side `CURRENTLY EQUIPPED` comparison panel for that slot.
 - **Escape Exit Confirmation Modal** (`main.py`): Pressing `Escape` with no open modal intercepts immediate quit and prompts `EXIT GAME?` (`Y`/Enter confirms, `N`/Escape cancels).
 - **Wiki 3D Spell Target Showcase** (`wiki/export.py`): Spells that target another monster (e.g. `Archmage's Enrage`, `Archmage's Haste`) automatically render a default humanoid target (`Crownwatch Escort`, with Enrage's red tint effect), while caster-only spells render the caster.

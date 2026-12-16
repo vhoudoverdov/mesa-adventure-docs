@@ -10,7 +10,7 @@ Beyond combat and gathering, `mesa-adventure` runs a zero-GPU-overhead living-wo
 flowchart TD
     NPC["Friendly Non-Player Characters"] --> EXP["1. Roaming Explorers (assets/npcs/mmo_sim.py)\nWandererProfile + SimulatedPlayer\n24 personas roaming 13 biomes, fishing, gathering, visiting the Inn"]
     NPC --> TAV["2. Tavern Patrons & Staff (world/tavern_data.py)\nTavernNPC\nBramwell (Innkeeper), Doran, Lyra, Maren, Sable, Tomas, upstairs guests"]
-    NPC --> TWN["3. Stationary Civic Townsfolk (assets/npcs/townsfolk.py)\nTownsfolkNPC\n4 Crownwatch Librarians + Brother Aldric (Town Cleric)"]
+    NPC --> TWN["3. Stationary Civic Townsfolk (assets/npcs/townsfolk.py)\nTownsfolkNPC\n4 Crownwatch Librarians + Brother Aldric (Town Cleric) + Faire merchants + Captain Vane (Mercenary Recruiter)"]
 ```
 
 ### 1.1 `WandererProfile` Schema (`assets/npcs/mmo_sim.py` L115–L135)
@@ -42,6 +42,12 @@ Used for stationary indoor civic/service NPCs:
 - **Visual Appearance (`assets/npcs/townsfolk_visual.py`):** `robe_primary_rgb`, `robe_accent_rgb`, `hair_rgb`, `hair_style` (`"parted"` \| `"bun"` \| `"shoulder"` \| `"braid"`), `skin_rgb`, `held_item` (`"book"` \| `"scepter"` \| `"staff"` \| `"none"`), `book_rgb`.
 - **Interaction:** `dialogue_lines: tuple[str, ...]` (cycled round-robin via `npc.next_dialogue_line()`), `can_cast_restorative: bool` (`True` on Brother Aldric).
 
+### 1.3 Mercenary Recruitment & Companion Followers
+`Captain Vane` (`npc_id="merchant_vane"`, title *Mercenary Recruiter*, Grand Merchant Faire) opens the hire UI (`ui/mercenary_ui.py`) with one card per `MERCENARY_CATALOG` entry — **Torvald the Barbarian**, **Vex the Shadow-Rogue** and **Fennick the Prodigy** (see chapter 02 §2.5). Hired mercenaries speak situational dialogue (`Mercenary.maybe_speak`, ~24 persona lines each across zones and behaviors, rendered in orange in chat), may lay low in towns (Vex), and keep emergent follower spacing with other companions and summons.
+
+### 1.4 Explorer Greeting Pacing
+Simulated explorers no longer mob the player on arrival: a newly in-range explorer gets a staggered grace, then only greets after the player *lingers* (`SimulatedPlayer.greet_delay` counts down a randomized pre-greeting pause, `greet_cooldown` rate-limits repeats), with a random greet chance. The stagger also applies after any zone-in (fast travel or walking). Cross-zone weather and a larger rumor pool feed their chatter.
+
 ---
 
 ## 2. The Emergence Engine (`core/emergence.py`)
@@ -57,7 +63,7 @@ Used for stationary indoor civic/service NPCs:
 | **`NPCRelationship` & `pair_tuples`** (`L225`, `L25`) | Pairwise social ties (`friend` / `rival` / `partner`) and 4-element relational tuples `(actor_a, actor_b, verb_phrase, biome_name)` generated dynamically when two explorers cross paths! |
 | **`NPCMiniArc`** (`L248`) | 3-stage personal projects (`Lyra`'s Shattered Keep ballad, `Doran`'s brass storm lantern, etc.) that advance over game hours and log completion into `world_events`. |
 | **`WorldPulseCondition`** (`L337`) | Active regional modifiers (`active_pulses`) granting real gameplay buffs in their `biome_id`:<br>• `"fish_fast"`: faster fishing bites<br>• `"herb_shiny"`: boosted Shiny herb chance<br>• `"bonus_copper"`: extra monster copper drops<br>• `"mine_fast"`: faster ore vein chipping |
-| **`TavernNotice`** (`L394`) | 3 organic bounties/requests on the Inn Notice Board (`kind` in `"hunt"`, `"fish"`, `"herb"`, `"mine"`, target quantities `1–10`) with NPC courier messages, progressed automatically by player actions and redeemed with `[1]`/`[2]`/`[3]` for copper! |
+| **`TavernNotice` → `Quest`** (`core/emergence.py`, `core/quests.py`) | `TavernNotice` is now a backwards-compatible alias of `core.quests.Quest`: the Pinecrest Notice Board posts organic `available` quests (`hunt`, `fish`, `herb`, `mine`, `message` kinds mapped through `LEGACY_NOTICE_KIND_MAP` to categories `hunting`/`gathering`/`delivery`, quantities `1–10`, NPC courier messages). The player **accepts** a posting into `profile.quest_log`, live objective progress is recorded by gameplay (`record_gather`, `record_monster_defeat`, `record_delivery`), and the quest is **turned in** back at the board for XP/copper/item rewards (`EmergenceManager.last_claimed_xp` feeds `main._award_experience`). `EmergenceManager.ensure_notices(quest_log)` keeps the board stocked and `sample_notice_rumor()` lets passing explorers gossip about open postings. See chapter 04 for the `Quest`/`QuestLog` schema. |
 | **`MonsterReactionRule`** | General relational emergence tuple schema (`trigger`, `subject_species`, `reactor_species`, `reaction` in `"aggro"` / `"flee"`, `radius`, `biome_id`) driving cross-species dynamics (e.g. Mushrooms defending Will-o'-Wisps in Mushroom Hollow, and 4 Forestman / Crownwatch Escort / Dark Forest rules alongside dusk/night **Toll of the Greenwood** & signal lanterns). |
 | **`tick_local_ecosystem`** (`L980+`) | Runs at `2 Hz` within `35u` of the player in the overworld: frogs dart away from Red Salamanders, nocturnal Fireflies/Glow Moths pulse faster at night, Brown Horses graze near each other, etc. |
 

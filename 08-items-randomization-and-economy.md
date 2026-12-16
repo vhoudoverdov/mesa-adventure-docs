@@ -4,7 +4,7 @@ This chapter documents the RPG item taxonomy (`assets/items/`), Diablo II-inspir
 
 ---
 
-## 1. Item Taxonomy & 156-Item Catalog
+## 1. Item Taxonomy & 237-Item Catalog
 
 All items inherit from `Item` (`assets/items/base.py`) and are aggregated into `ITEM_CATALOG` (`assets/items/catalog.py`):
 
@@ -55,13 +55,19 @@ classDiagram
     Item <|-- ProfessionToolItem
 ```
 
-### Live Catalog Breakdown (`156` items total)
+### Live Catalog Breakdown (`237` items total)
 | Module | Contents | Count |
 | :--- | :--- | :---: |
-| `assets/items/catalog.py` | Historical 1H/2H Swords, Shields (`Item > Armor > Shield`; off-hand armor, not weapons), Magic Staves (`Item > Weapon > Staff`), Profession Tools, Consumables (`HealingPotionItem`) | 23 |
-| `assets/items/armor_catalog.py` | 80+ foundational Common medieval armor pieces across 8 categories (Cloth/Leather/Chain/Plate × Head/Chest/Legs) | 105 |
-| `assets/items/trinket_catalog.py` | Necklaces, rings, medallions, amulets, and unique relics (e.g. `fragment_of_a_dead_star` dropped by The Arch-Tesseract) | 28 |
-| `assets/items/magic_catalog.py` | 42+ Magic & Renowned weapons, staves, armor, and trinkets with Diablo-style stat/spell roll specs and innate perks | *(merged into above)* |
+| `assets/items/catalog.py` | Historical 1H/2H Swords (Short Sword, Estoc, Falchion, Tulwar, Shamshir, Longsword, Claymore, Zweihander), Tundra Gothic Axe, Twin Daggers, **1H Crossbow + 50-bolt Bolt bundles** (`ExplorerCrossbowItem`, `CrossbowBoltsItem`), Simple Wooden Staff, Cantor's Apprentice Stave, Profession Tools (Pickaxe, Fishing Rod), Consumables (`HealingPotionItem`) | 17 |
+| `assets/items/shield_catalog.py` | 20 medieval shields incl. signature Forestman's Shield (`Item > Armor > Shield`; off-hand armor, not weapons); 5 vendor-stocked by Toren | 20 |
+| `assets/items/mace_catalog.py` | 30 maces (Common/Magic/Renowned) from 17 historical forms; 12 vendor-eligible (Garrick stocks 5 at a time); magic maces roll **beneficial-only** spell charges | 30 |
+| `assets/items/armor_catalog.py` | 80 foundational Common medieval armor pieces across 8 categories (Caster/Leather/Fighter × Head/Chest/Legs) | 80 |
+| `assets/items/trinket_catalog.py` | 10 necklaces + 10 charms inspired by historical amulets | 20 |
+| `assets/items/magic_catalog.py` | Magic & Renowned items with Diablo-style stat/spell roll specs and innate perks: 34 magic staves (incl. **25 wands, distaves, divining rods & blasting rods**), 25 magic armor, 7 magic trinkets, 3 magic swords, plus `fragment_of_a_dead_star` (dropped by The Arch-Tesseract) | 70 |
+| `assets/items/cooking_items.py` | 150 ingredient/dish items (`COOKING_ITEM_CATALOG`) resolved lazily by `get_item()`; deliberately **excluded** from `ITEM_CATALOG` so vendor/loot pools and pinned counts are unaffected | *(not counted)* |
+| **`ITEM_CATALOG` total** | | **237** |
+
+> **Icon variants:** armor class/slot, staves, necklaces and charms each pick one of 20 2D icon variants from a stable hash of the item id (`core/icon_variants.py`).
 
 ### `ItemRarity` Tiers
 | Tier | Enum | Color RGB | Roll Behavior |
@@ -95,12 +101,12 @@ When `make_inventory_item(item_id, rng=...)` creates an `InventoryItem` instance
 
 ## 3. 4-Stat Character System (`core/stats.py`)
 
-`mesa-adventure` uses a **level-less, gear-and-buff-driven 4-stat system** (`CharacterStats`). All four core stats start at `BASE_STAT_VALUE = 10` (`BASE_MAX_HP = 20`) and are recomputed dynamically from equipped gear (including innate signature perks parsed by `_apply_innate_item_stats()`) plus active `PlayerEffectManager` buffs/debuffs:
+`mesa-adventure` uses a **gear-, buff- and level-driven 4-stat system** (`CharacterStats`). Character level (1–99, chapter 04) grants one **unspent stat point** per level, spent permanently on any stat in the Character window (`PlayerProfile.allocated_stats`, folded in by `compute_character_stats(..., allocated_stats)`). All four core stats start at `BASE_STAT_VALUE = 10` (`BASE_MAX_HP = 20`) and are recomputed dynamically from equipped gear (including innate signature perks parsed by `_apply_innate_item_stats()`) plus active `PlayerEffectManager` buffs/debuffs:
 
 | Stat | Short | Gameplay Effects |
 | :--- | :---: | :--- |
 | **Strength** | `STR` | `+1` melee damage per `+3` above 10 (`-1` per `-4` below); knockback multiplier `1.0 + delta * 0.03` (`[0.75, 1.45]`). |
-| **Dexterity** | `DEX` | Move speed `1.0 + delta * 0.015` (`[0.75, 1.50]`); attack cooldown `1.0 - delta * 0.015` (`[0.65, 1.25]`); glancing dodge chance `delta * 1.2%` (up to `25%`). |
+| **Dexterity** | `DEX` | **Shield block chance** `0.25 + 0.03·delta` (`[0.10, 0.85]`, `core/blocking.block_chance`); move speed `1.0 + delta * 0.015` (`[0.75, 1.50]`); attack cooldown `1.0 - delta * 0.015` (`[0.65, 1.25]`); glancing dodge chance `delta * 1.2%` (up to `25%`). |
 | **Magic** | `MAG` | `+1` staff spell damage per `+3` above 10 (+ innate Spell Focus); passive charge refresh `1.0 + delta * 0.03` (`[0.70, 2.20]`); flat magic resist `delta // 6` (+ flat ward perks). |
 | **Vitality** | `VIT` | `Max HP = max(10, 20 + (VIT - 10) + bonus_max_hp)`; regen speed multiplier `1.0 + delta * 0.025` (`[0.75, 2.00]`). |
 
@@ -109,15 +115,16 @@ When `make_inventory_item(item_id, rng=...)` creates an `InventoryItem` instance
 ## 4. Grand Merchant Faire, Bartering & Tomb Floor Loot
 
 ### Grand Merchant Faire (`FAIRE_CENTER = (62.0, 195.0)`)
-Located on the trade road between Crownwatch Village and Dark Forest, the Faire houses **6 specialized vendors**:
-- **Master Garrick** — Weapons Pavilion (1H/2H swords, shields; 2H swords enforce mutual exclusion with shields).
-- **Toren** — Armor Marquee (Cloth, Leather, Chain, Plate across head/chest/legs).
+Located on the trade road between Crownwatch Village and Dark Forest, the Faire houses **6 specialized vendors** (plus **Captain Vane**, the Mercenary Recruiter, chapter 06):
+- **Master Garrick** — Weapons Pavilion (1H/2H swords, 1H crossbow & bolt bundles, 5 rotating maces; 2H weapons enforce mutual exclusion with shields).
+- **Toren** — Armor Marquee (Caster, Leather, Fighter across head/chest/legs) and a fixed 5-shield stock (`VENDOR_SHIELD_IDS`).
 - **Vespera** — Trinket Pavilion (Necklaces, rings, amulets, charms).
 - **Mireille** — Apothecary & Curio Pavilion (Healing Potions & stoppered vessels).
-- **Cantor Orin** — Magic Weapons Pavilion (Magic Staves + **Staff Recharge** service).
+- **Cantor Orin** — Magic Weapons Pavilion (Magic Staves, wands & rods + **Staff Recharge** service).
 - **Madame Sybil** — Conical Fortune Teller Tent (animated spherical crystal ball & fortunes).
 
 ### Side-by-Side Bartering & Ctrl-to-Compare (`ui/merchant_shop_ui.py`, `ui/inventory_ui.py`)
+- **Selling:** vendors buy **whole stacks** in one transaction (split stacks first to sell part), and trade notices land in chat.
 - Opening any merchant opens `MerchantShopUI` side-by-side with the player's inventory; each merchant carries a tracked **NPC purse** and rotates randomized stock.
 - **Ctrl-to-Compare**: While hovering over any unequipped gear item in either `InventoryUI` or `MerchantShopUI`, holding **`Ctrl`** pops a side-by-side **`CURRENTLY EQUIPPED`** comparison tooltip for that exact equipment slot (`Inventory.get_equipped_for_item()`).
 

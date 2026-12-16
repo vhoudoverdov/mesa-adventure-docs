@@ -16,24 +16,28 @@ mesa-adventure/
 │
 ├── assets/                          # Modular game content (Logic + 3D Visuals)
 │   ├── colors.py                    # PaintColor enum (miniature-paint names + RGB perceptual matcher)
-│   ├── items/                       # Full RPG item hierarchy, randomization & 156-item catalog
+│   ├── items/                       # Full RPG item hierarchy, randomization & 237-item catalog
 │   │   ├── base.py                  # Item ABC, ItemRarity (Common/Magic/Renowned/Sacred), Armor/Trinket/Consumable bases
 │   │   ├── rolls.py                 # StatRollSpec, SpellPoolEntry, doubly-random affixes & dynamic pricing
 │   │   ├── catalog.py               # ITEM_CATALOG aggregator, Swords, Staves, Shields, Consumables, make_inventory_item()
-│   │   ├── armor_catalog.py         # 105 medieval armor items across 8 categories (head/chest/legs)
-│   │   ├── trinket_catalog.py       # 28 necklaces, rings, amulets & relics (e.g. Fragment of a Dead Star)
-│   │   └── magic_catalog.py         # 42+ Magic & Renowned items with Diablo-style rolled affixes & perks
+│   │   ├── armor_catalog.py         # 80 Common medieval armor items across 8 categories (head/chest/legs)
+│   │   ├── shield_catalog.py        # 20 medieval shields (Common/Magic/Renowned) + Forestman's Shield, 5 vendor-stocked
+│   │   ├── mace_catalog.py          # 30 maces (Common/Magic/Renowned); magic maces roll BENEFICIAL spell charges only
+│   │   ├── trinket_catalog.py       # 20 Common necklaces & charms (10 + 10) inspired by historical amulets
+│   │   ├── magic_catalog.py         # Magic & Renowned staves, wands/distaves/rods (25), armor, trinkets & swords with rolled affixes
+│   │   └── cooking_items.py         # IngredientItem + dish items (COOKING_ITEM_CATALOG, looked up lazily — NOT in ITEM_CATALOG)
 │   ├── weapons/
 │   │   ├── base.py                  # Weapon ABC -> MeleeWeapon / RangedWeapon / MagicWeapon + Shield + WEAPON_CATALOG
 │   │   └── __init__.py
 │   ├── magic/
-│   │   ├── spells.py                # SpellRank, MagicProjectile, GroundHazard, ChanneledBeam, 26 spells, SpellSlot
+│   │   ├── spells.py                # SpellRank (Apprentice→Wizard), MagicProjectile, GroundHazard, ChanneledBeam, Summon/Lock spells, 37 spells, SpellSlot
 │   │   └── __init__.py
 │   ├── monsters/
 │   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Fiend / Ooze / Aquatic / Critter
-│   │   ├── __init__.py              # MONSTER_TYPES registry (62 species) & spawn_monster() factory
+│   │   ├── __init__.py              # MONSTER_TYPES registry (67 species) & spawn_monster() factory
 │   │   ├── <species>.py             # Pure-Python monster/fiend/ooze/critter/chest subclasses
-│   │   └── visuals.py               # Articulated 3D Ursina rigs & MONSTER_VISUAL_TYPES registry
+│   │   ├── mercenary.py             # Hireable Mercenary base + Torvald (Barbarian), Vex (Rogue), Fennick (Hedge-Mage)
+│   │   └── visuals/                 # Articulated 3D Ursina rigs split by family (+ mercenaries.py) & MONSTER_VISUAL_TYPES registry
 │   ├── combat/
 │   │   ├── controller.py            # CombatController, CombatEvent, projectile/hazard/beam/loot-drop physics
 │   │   └── visuals.py               # CombatVisualManager (equipped 3D weapons/staves, slash arc, ground drops, tethered stat panes)
@@ -44,7 +48,9 @@ mesa-adventure/
 │   │   ├── mining.py                # DepositTypeInfo, MineralSpec, MINERAL_CATALOG (24), OreDeposit, MiningSession
 │   │   ├── mining_visuals.py        # create_mineral_entity() + OreDepositNodeVisual + MiningVisuals
 │   │   ├── herbalism.py             # HerbSpec, HERB_CATALOG (24), HerbNode, gather_herb_node()
-│   │   └── herbalism_visuals.py     # create_herb_entity() + HerbNodeVisual
+│   │   ├── herbalism_visuals.py     # create_herb_entity() + HerbNodeVisual
+│   │   ├── cooking.py               # 4th (secondary) profession: DishSpec, DISH_CATALOG (50), match_recipe(), cook()
+│   │   └── cooking_visuals.py       # 3D dish/steam visuals (wispy steam, per-dish Masterwork palettes)
 │   ├── npcs/
 │   │   ├── mmo_sim.py               # WandererProfile (24), SimulatedPlayer, MMOSimulator, ChatMessage
 │   │   ├── mmo_visuals.py           # 3D explorer rigs, overhead speech bubbles, scrollable draggable Chat panel
@@ -54,8 +60,14 @@ mesa-adventure/
 │   └── tavern_darts.py              # Pure-Python 301/high-score Darts physics & scoring
 │
 ├── core/                            # Engine-agnostic player/world state & persistence
-│   ├── player.py                    # ExplorerController (physics + 3D equipped-armor rig) & CameraRig (3P / 1P / Iso)
-│   ├── stats.py                     # 4-stat CharacterStats (Strength, Dexterity, Magic, Vitality) & innate perk resolver
+│   ├── player.py                    # ExplorerController (physics + 3D equipped-armor rig) & CameraRig (isometric-only, indoor room framing)
+│   ├── stats.py                     # 4-stat CharacterStats (Strength, Dexterity, Magic, Vitality), allocated points & innate perk resolver
+│   ├── leveling.py                  # Levels 1-99 XP curve, MONSTER_LEVEL_XP table & scaled_monster_xp() fade-out
+│   ├── quests.py                    # Quest, QuestObjective & QuestLog (accept → progress → turn in; persisted)
+│   ├── blocking.py                  # Active shield blocking: raise timing, 75° arc & Dexterity-scaled block_chance()
+│   ├── spell_targeting.py           # PendingSpellTarget & beneficial-spell ally target selection (right-click casting)
+│   ├── chat_commands.py             # Slash emote registry (/sit, /bow, /wave) parsed from the chat input
+│   ├── icon_variants.py             # 20 stable per-item 2D icon variants (`<base>@<n>` keys)
 │   ├── player_effects.py            # ActiveSpellEffect & PlayerEffectManager (player buffs/wards/debuffs/regen)
 │   ├── inventory.py                 # InventoryItem (rolled affixes, charges), InventoryBag (25 slots), Inventory & equip slots
 │   ├── currency.py                  # Currency (100:1 copper->silver->gold->platinum), CoinDrop
@@ -74,6 +86,11 @@ mesa-adventure/
 │   ├── tomb_dungeon.py              # 25-room Roguelike graph generator, 8 dungeon themes, TombRoomWorldData
 │   ├── tomb_scene.py                # Batched 3D tomb room builder, doors, braziers, return portal, theme details
 │   ├── tomb_exteriors.py            # Shared 3D dungeon portal exterior emitters (overworld + wiki)
+│   ├── mesh_utils.py                # Packed vertex buffers, release_static_mesh_buffers() & destroy_scene_light() memory helpers
+│   ├── terrain_shader.py            # Soft-tonal procedural ground shader + animated water shader (replaces checkerboards)
+│   ├── painted_art.py               # Oil-painting & Roman-mosaic renderers for the cross-stitch subject grids
+│   ├── door_props.py / elevator.py  # Shared door builders & shaft-elevator state machine
+│   ├── castle_data.py / _scene.py   # Crownwatch Castle spired exterior (overworld) + oversized placeholder stone-hall interior
 │   ├── fog_gate.py                  # Procedural domain-warped swirling fog gate & glyph monolith textures
 │   ├── candle_props.py              # Reusable melted votive candle clusters (5 variants) & The Waxen Monolith
 │   ├── bottle_props.py              # Reusable 10-style stoppered glass bottle, potion vial & decanter library
@@ -93,6 +110,13 @@ mesa-adventure/
 │   ├── merchant_shop_ui.py          # Side-by-side Merchant bartering UI, NPC purse, staff recharge & Ctrl-to-Compare
 │   ├── fortress_ui.py               # Hollow Tree Fortress explorer-note & chest inspection UI
 │   ├── buff_bar_ui.py               # PlayerHealthBarUI (draggable), ActiveBuffBarUI, PlayerSpellAuraVisual, ClericDialogUI
+│   ├── character_screens.py         # CharacterTabStrip + Equipment / Stats (point allocation) / Quest Log pages
+│   ├── mercenary_ui.py              # Hire cards (3 mercenaries), draggable merc HP bar & merc inventory window
+│   ├── cooking_ui.py                # Campfire Cooking window (5 slots fed from the pack)
+│   ├── split_stack_modal.py         # Stack-splitting modal & cross-inventory placement
+│   ├── game_cursor.py               # Zero-cost OS hardware cursors (steel gauntlet / spell-target reticle)
+│   ├── ingredient_icons.py / item_icon_variants.py  # Per-species fish/herb icons & 20-variant armor/staff/necklace/charm icons
+│   ├── world_plate.py               # Depth-tested world-space nameplates (hidden behind buildings/tents)
 │   ├── spell_fx_shapes.py          # SINGLE SOURCE OF TRUTH for spell FX geometry/animation shared by player auras & monster auras (fervor cross, arrows, rising rings, orbit motes, frozen clock)
 │   ├── map_ui.py                    # FullMapOverlay, OverworldMiniMap (draggable), TombBlockMiniMap (draggable)
 │   ├── inventory_ui.py              # InventoryUI (draggable 5x5 grid, equip slots, rarity borders, Ctrl-to-Compare)
@@ -106,7 +130,8 @@ mesa-adventure/
 │   ├── data.json                    # Serialized 3D primitive trees, palettes, stats for all content
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
-    ├── test_mesa.py                 # 83 headless unit tests covering every pure-Python subsystem
+    ├── test_mesa.py                 # Aggregates 7 per-subsystem suites (test_world_biomes, _dungeons_interiors, _monsters_companions,
+    │                                #   _combat_spells, _items_economy, _professions, _living_world_tooling) — 116 headless unit tests
     └── test_smoke.py                # Offscreen Panda3D/Ursina startup, batching, combat & UI smoke test
 ```
 
@@ -141,7 +166,7 @@ Understanding Ursina/Panda3D's coordinate space avoids 90% of spatial bugs when 
 
 ## 3. Zone State Machine & World Duck-Typing
 
-`MesaUrsinaApp.current_zone` is one of **seven** registered zone IDs managed by `ZoneRegistry` (`core/zone_manager.py`):
+`MesaUrsinaApp.current_zone` is one of **eight** registered zone IDs (`overworld`, `tomb`, `tavern`, `library`, `temple`, `fortress`, `bell_shrine`, `castle`) managed by `ZoneRegistry` (`core/zone_manager.py`):
 
 ```mermaid
 stateDiagram-v2
@@ -160,6 +185,8 @@ stateDiagram-v2
     bell_shrine --> overworld : "[F] at Upper Belfry exit"
     bell_shrine --> tomb : "[F] in Sunken Undercroft\nenter_tomb(theme='desecrated_fane')"
     tomb --> bell_shrine : "[F] at Desecrated Fane Room 0 exit\nreturns to Sunken Undercroft"
+    overworld --> castle : "[F] at Crownwatch Castle gate\nenter_interior('castle')"
+    castle --> overworld : "[F] at castle exit\n(camera re-faces the player's front)"
 ```
 
 ### Fast-Travel Unwind & Deep-Underground Restriction
@@ -233,7 +260,11 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `C` | Anywhere | `toggle_catch_book()` — toggles 3D `CatchBookUI` (`1`/`2`/`3` switch Fish/Mine/Herb tabs). |
 | `G` / `K` | Anywhere | `mmo_vis.cycle_chat_mode()` (`Compact` → `Expanded` → `Off`) / `mmo_vis.cycle_chat_tab()` (`All` → `Dialogue` → `Combat`). |
 | `Y` | Anywhere | Waves to nearby simulated explorers or tavern patrons (triggers reactive wave + speech bubble). |
-| `V` | Gameplay | `cam_rig.cycle_mode()` — cycles `3rd-Person` → `1st-Person` → `Isometric`. |
+| `V` | Gameplay | `cam_rig.reframe(player)` — smooth re-frame of the isometric camera. The camera is **isometric-only** (`CameraRig.MODES = ("isometric",)`); indoors it uses raised ceilings and `indoor_isometric_pose()` room-entry framing. |
+| `O` | Anywhere | `toggle_mercenary_inventory()` — opens the hired mercenary's equipment/inventory window (drag items between pack and merc). |
+| `Right-Click` (hold) | Gameplay | With a shield equipped, raises it (`core/blocking.py`; Dexterity-scaled block chance). A quick **tap** (`<0.35s`, `<0.018` cursor drift) instead casts an equipped charged mace's beneficial spell (`_handle_mace_right_click_spell()`) and may enter target-selection mode. |
+| `Right-Click` (UI) | Inventory / Equipment | On a charged non-weapon item or beneficial-spell staff, invokes 1 spell charge; on a campfire cooking slot returns 1 ingredient. |
+| Chat `/sit` `/bow` `/wave` | Chat input | Parsed by `core/chat_commands.py` into emote submissions (`/bow` sheathes the drawn weapon/shield, bows, then restores). |
 | `N` / `T` | Gameplay | Jumps `time_of_day` to next preset (`Dawn`/`Noon`/`Sunset`/`Night`) / cycles clock speed (`Normal`, `Fast`, `Paused`). |
 | `X` | Anywhere | Toggles `profile.show_enemy_health_bars` (persisted in `save.json`). |
 | `H` / `?` / `/` | Anywhere | Toggles Controls Help modal (`self.help_root`). |
@@ -245,7 +276,7 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 
 ## 6. Performance Rules (Why the Game Runs at 60 FPS)
 
-Panda3D/Python's main bottleneck is **CPU per-Entity draw-call submission and Python scene-graph state changes**, NOT triangle count. Keep these five rules in mind whenever adding content:
+Panda3D/Python's main bottleneck is **CPU per-Entity draw-call submission and Python scene-graph state changes**, NOT triangle count. Keep these six rules in mind whenever adding content:
 
 1. **Batch Static Props (`combine(auto_destroy=True)`):**
    - Never leave hundreds of static cubes (trees, flowers, bricks, pews) as separate `Entity` instances.
@@ -261,6 +292,12 @@ Panda3D/Python's main bottleneck is **CPU per-Entity draw-call submission and Py
    - Monster AI skips unengaged off-screen movement beyond **`68u`** (`CombatController.update` L242).
    - Monster 3D rigs hide beyond **`56u`**, and overhead monster UI hides beyond **`22u–30u`**.
    - Overworld prop chunks cull beyond **`58u`** (`CHUNK_VIEW_RADIUS`), terrain chunks beyond **`96u`**.
+
+6. **Keep Memory Flat: Lazy Interiors, Shared Meshes & Throttled Culling (PR #260/#261/#275):**
+   - Interior and dungeon scenes are **not** built at startup. `ZoneSpec` carries `scene_factory`, `unload_on_exit` and `on_unload`; `ZoneRegistry.get_scene()` lazily builds a scene on first entry, `set_only_active_scene()` deactivates/unloads the others, and `unload_scene()` frees it (tavern/library/temple/fortress/bell-shrine/castle/tomb scenes all `unload_on_exit=True`). Each of the 8 `TombDungeon` themes is likewise built on demand through `_get_dungeon(theme)`.
+   - `world/mesh_utils.py` provides packed vertex buffers (`pack_vertex_arrays`, `make_packed_geom_node`), `release_static_mesh_buffers(mesh)` (drops CPU-side copies after a mesh is combined) and `destroy_scene_light()` so unloaded scenes don't leak lights.
+   - Herb nodes and ore deposits build **one unit-scale combined mesh per species / deposit type** and every world node attaches it with `instanceTo` (`deposit.scale` becomes an entity scale). The headless Wiki shim therefore exposes `NodePath`.
+   - Ore/herb distance culling and the snow-biome check run at **10 Hz**, not every frame. Monster visuals are evicted via `_evict_monster_visual(mid)` once their monster is gone.
 
 ---
 

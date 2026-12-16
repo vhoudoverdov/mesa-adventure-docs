@@ -22,7 +22,7 @@ The overworld spans `[-230, +230] × [-230, +230]` (`+X` East, `+Z` North). Unli
 | `"hollow"` | Mushroom Hollow | `(122.0, -104.0)` | `-0.58` | **Astral Realm** (`theme="astral_realm"`, floating glyph monoliths) |
 | `"caldera"` | Obsidian Caldera | `(-164.0, -158.0)` | `-1.25` | **Shattered Keep** (`theme="shattered_keep"`, open-sky volcanic siege camp) |
 | `"dark_forest"` | Dark Forest | `(-64.0, 194.0)` | `-0.34` | **Hollow Tree Fortress** (`current_zone="fortress"`) & **Forsaken Chapel** (`theme="forsaken_chapel"`) |
-| `"crownwatch"` | Crownwatch Village | `(128.0, 194.0)` | `-0.65` | **Crownwatch Library**, **Crownwatch Temple**, & **Grand Merchant Faire** (`(62, 195)`) |
+| `"crownwatch"` | Crownwatch Village | `(128.0, 194.0)` | `-0.65` | **Crownwatch Library**, **Crownwatch Temple**, **Crownwatch Castle** (`current_zone="castle"`, spired exterior + placeholder stone-hall interior) & **Grand Merchant Faire** (`(62, 195)`) |
 
 ### Core Terrain & Collision Functions (`overworld_data.py`)
 - **`biome_weight_map(x, z) -> dict[str, float]`**: Computes normalized `[0..1]` weights summing to `1.0` for all 13 biomes at `(x, z)`.
@@ -37,6 +37,11 @@ The overworld spans `[-230, +230] × [-230, +230]` (`+X` East, `+Z` North). Unli
 ### Spatial Chunk Streaming (`world/overworld_scene.py`)
 - **Terrain & Water:** Divided into a `6×6` grid (`36` chunks across `[-234, +234]²`), vertex-colored by biome blend weights, and distance-culled at `TERRAIN_VIEW_RADIUS = 96.0u`.
 - **Static Props (`_static_parent(x, z, emissive=False)`):** Any cube/cone/ellipsoid tree, cactus, flower, cabin, castle spire, or townhouse spawned during `_populate_props()` is parented into a `34×34` chunk (`CHUNK_SIZE = 34.0`) and merged via `_bake_static_chunks()` into a single GPU mesh per chunk, culled at `CHUNK_VIEW_RADIUS = 58.0u`.
+
+- **Soft-Tonal Ground & Water Shaders (`world/terrain_shader.py`):** the old checkerboard terrain/water is replaced by a hue-aware world-space value-noise shader (broad soft patches + fine distance-fading grain; per-entity `detail_strength` via `set_shader_input`) for terrain, roads and dungeon floors, plus an animated soft-tonal water shader. No textures/UVs are required.
+- **Lazy Memory Management (PR #260/#261/#275):** the overworld scene keeps terrain/prop chunks streamed and frees packed vertex buffers after baking (`world/mesh_utils.release_static_mesh_buffers`); monster visuals are evicted when their monster is removed (`_evict_monster_visual`); ore/herb culling and the snow-biome check are throttled to 10 Hz; herb and ore nodes share **one mesh per species/deposit type** attached with `instanceTo`. Interiors/dungeons are built on entry and unloaded on exit (chapter 01 §6).
+- **Removed Primitive Dressing:** early primitive plant props (shrubs, cactus variants, agave, ferns, tufts, bushes), Lantern Fen mist sheets and Petrified Badlands amber resin pillars were deleted from the overworld; gatherable herbs and the shared-mesh nodes now carry the plant life.
+- **Locked Test Chest & Sandstone Arch:** a guaranteed locked trapped `LootChest` sits near the Petrified Badlands spawn for lockpicking tests, and the Mesa sandstone arch was relocated so both piers stand on river banks.
 
 ### Atmosphere & Lighting (`world/atmosphere.py`)
 - `_SKY_KEYS` (`L32`) defines 9 keyframed hours across `0.0..24.0` for zenith, mid-sky, horizon, sun RGB, ambient RGB, fog RGB, star alpha, and night amount.
@@ -59,6 +64,8 @@ All **eight** dungeons share **one** procedural generator (`TombDungeon.generate
 | `"forsaken_chapel"` | Forsaken Chapel | Dark Forest | Cracked stained glass, polychrome **Orthodox Sanctuary Statues** (`statue_props.py`), **The Waxen Monolith** (`candle_props.py`), flickering votive stands; `Acolyte`, `Hierophant` (kneels for mercy), `CenserBearer`, `CandelabraWraith`, `SconceCrawler`, `ChapelGuardian`, `BrimstoneImp`, `SootImp`, `Seer`, `ChurchMouse`. |
 | `"desecrated_fane"` | Desecrated Fane | Beneath Sunken Undercroft (`bell_shrine`) | Flooded stone belfry monument (no stained glass), blind iron-grated arches, dangling chains, floating inverted bronze bells, obsidian Astral shards, **Sanctum of the Drowned Star**. Exits back into `bell_shrine` (`level="lower"`); fast travel blocked while inside. |
 
+- **Locked & Trapped Chests:** dungeon `LootChest`s may spawn `is_locked=True`; they cannot be broken and carry a `ChestTrap` (default Chrono-Nova: `archmage_stop` then `archmage_nova`). Open them with a mercenary rogue/hedge-mage, `Adept's Fiddle` (10%) or `Wizard's Disengage` (100%) — see chapters 02 and 03.
+- **Mesh Hygiene in Dungeons:** `TombScene` and every interior scene release their static buffers and destroy their lights on unload.
 - **Persistent Tomb Compass & Floor Loot:** The tomb minimap tracks visited rooms and shows the persistent compass; breaking `LootChest` spawns 3D ground item drops with rarity-colored tethered stat callouts.
 
 ---
@@ -72,6 +79,10 @@ All **eight** dungeons share **one** procedural generator (`TombDungeon.generate
 | **Crownwatch Temple** | `world/temple_data.py` | `world/temple_scene.py` | Stained-glass sanctuary, golden votive altar candle clusters, oak pews, Brother Aldric (`ClericDialogUI`). |
 | **Hollow Tree Fortress** | `world/fortress_data.py` | `world/fortress_scene.py` | Dark Forest hollow-bark hideout, treasure chest, explorer notes (`ui/fortress_ui.py`), planning-table votive candles. |
 | **Sunken Bell-Shrine** | `world/bell_shrine_data.py` | `world/bell_shrine_scene.py` | Half-submerged tilted Romanesque tower in murky Lantern Fen swamp water. Features an eerie 28-candle melted votive altar in the Upper Belfry and a **20-second bare granite shaft elevator** (scrolling 12-ring shaft sleeve + streaking mist motes conveying immense subterranean depth without deep-world geometry) descending to the root-choked **Sunken Undercroft** and the **Desecrated Fane** portal. |
+| **Crownwatch Castle** | `world/castle_data.py` | `world/castle_scene.py` | Spired overworld exterior (staggered ashlar masonry, quoins, slate roofs, stepped chimney bases) and an intentionally oversized, currently blank stone-hall interior placeholder (same trick as the Bell-Shrine and Fortress). Entered via `enter_interior('castle')`; `world_data.castle_exit_pos` returns the player outside with the camera re-facing their front. |
+
+### 3D Surface Relief (`texture-surfaces` conventions)
+Flat walls, roofs and floors across Crownwatch houses, walkways, Castle, Temple, Pinecrest Inn, Forsaken Chapel, Lantern Fen, doors, tombs and fish are built from **staggered running-bond tiles** (ashlar masonry, brick, shingle/slate, flagstone, planking) with recessed shadow/mortar cores and interlocking quoins/trim, still obeying `>= 0.006u` face separation and merged into the chunk/bucket batches so relief costs zero extra draw calls. `world/door_props.emit_planked_door()` is the shared door builder; Pinecrest Inn samplers are now impasto oil paintings and Roman mosaics (`world/painted_art.py`, re-rendering the `cross_stitch_art` subject grids onto cached Panda3D textures with matching Z-fighting-free frames).
 
 ### Modular Procedural Prop & Texture Libraries (`world/`)
 To avoid one-off blocky geometry and keep draw calls batched at zero runtime cost, reusable 3D art lives in dedicated modules:

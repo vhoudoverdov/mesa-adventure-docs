@@ -62,20 +62,23 @@ classDiagram
     Monster <|-- Undead : Skeleton, Zombie, Mummy, Ghost, Mage, UndeadCleric, Acolyte, Hierophant, CenserBearer, DreadSkull, CandelabraWraith, DrownedDeckhand
     Monster <|-- Beast : Badger, Bear, BrownBear, Yeti, SnowWolf, BrownHorse, Mushroom, RedSalamander, Goblin, KeepSapper, Orc, BannerShaman
     Monster <|-- Humanoid : DwarvenMiner, ZombieDwarf, Ogre, OgreMage, Pirate, BarnacledHulk, SeaHag, PetrifiedGolem, ChapelGuardian, Forestman, CrownwatchGuard
-    Monster <|-- Fiend : BrimstoneImp, SootImp, Seer, Overseer, Tesseract, ArchTesseract, EchoShade, SconceCrawler
+    Monster <|-- Fiend : BrimstoneImp, SootImp, Seer, Overseer, Tesseract, ArchTesseract, EchoShade, SconceCrawler, MachineElf, CobaltDemon
     Monster <|-- Ooze : Ozone, InkBlot, Quicksilver, CosmicTear, Seaweed
     Monster <|-- Aquatic : (future water monsters)
+    Humanoid <|-- Mercenary : Torvald (merc_barbarian), Vex (merc_rogue), Fennick (merc_hedge_mage) — hireable player allies
     Monster <|-- Critter : Penguin, Butterfly, Squirrel, Stoat, Frog, LanternTurtle, Lizard, Crab, GlowMoth, Firefly, Snake, Sara, ChurchMouse
     Monster <|-- LootChest : Metal Loot Chest (drops 3D floor items & coins)
 ```
 
-> **Design Note (62 Registered Species):** `MONSTER_TYPES` (`assets/monsters/__init__.py`) now registers **62 species** across 8 families (`Undead`, `Beast`, `Humanoid`, `Fiend`, `Ooze`, `Aquatic`, `Critter`, `LootChest`). Notable recent AI & visual mechanics:
+> **Design Note (67 Registered Species):** `MONSTER_TYPES` (`assets/monsters/__init__.py`) now registers **67 species** (including the three hireable `merc_*` mercenaries, `machine_elf` and `cobalt_demon`) across 8 families (`Undead`, `Beast`, `Humanoid`, `Fiend`, `Ooze`, `Aquatic`, `Critter`, `LootChest`). Notable recent AI & visual mechanics:
 > - **Depleted-Magic Staff Melee Fallback**: Staff-wielding casters (`SeaHag`, `DreadSkull`, `CandelabraWraith`) automatically transition to melee combat via `is_magic_exhausted()` once all spell slots are spent rather than standing idle.
 > - **Corner-Pin Flee Stutter Guard**: `Monster.step_flee_with_corner_guard()` detects when a fleeing/kiting enemy (`KeepSapper`, `DreadSkull`, `CandelabraWraith`) is backed against a wall or corner and cleanly commits to either halting or picking a lateral escape tangent instead of rapidly oscillating left/right.
 > - **Ranged Non-Spell Physical Attacks**: `try_ranged_attack()` supports physical projectiles separate from spells — used by `KeepSapper` (flickering-fuse bombs with throw → run → throw hit-and-run cycle and impact burst).
 > - **Hierophant Kneeling-for-Mercy**: `Hierophant` sets `kneels_for_mercy = True`; instead of running away when alone, it halts, faces the player, drops to both knees (`kneel_progress: 0 -> 1`) with outstretched trembling hands, and logs `"Hierophant kneels and begs for mercy."`.
 > - **Candle-Themed Chapel Enemies**: `CandelabraWraith` hovers with 5 spectral tapers whose flames visibly snuff out one by one (`lit_candle_count: 5 -> 0`) as it casts `AdeptMagicBolt`; `SconceCrawler` sits flush on flagstones `disguised = True` as an ordinary 3-candle votive dish (hiding its HP bar/nameplate) until approached within `6.2u` or struck, then unfolds 6 blackened-iron spider legs (`unfold_progress: 0 -> 1`) and scuttles into melee.
 > - **Incorporeal Phase Evasion**: `Ghost` and `EchoShade` (`70%` physical phase) evade physical strikes with spectral phase feedback while remaining vulnerable to magic.
+> - **Cobalt Demon (magic reflection)**: `CobaltDemon` (`Fiend`, Desecrated Fane; also the `Summon Fiend` summon) sets `reflects_magic = True`. `CombatController._try_reflect_magic()` bounces any non-physical damage (bolts, novas, hazards, mace spells) back onto its caster; physical damage is never reflected, and a caster who is gone/dead absorbs nothing. Hostile demons reflect onto the player/allies; player-allied demons reflect onto enemies. `MachineElf` carries the same flag (`False`) as an opt-in hook.
+> - **Machine Elf**: diminutive spinning-polyhedra `Fiend` (`hollow`/`fen` biomes) that floats, hangs back from melee and casts `Archmage's Stop` up to 5 times.
 > - **Scaled Ogres**: `Ogre` and `OgreMage` visuals are scaled to `0.55` (~`2.2u` tall) so they tower menacingly over the player without feeling giant-sized.
 
 ---
@@ -122,6 +125,16 @@ Every monster registered in `MONSTER_TYPES` **must** accept these standard keywo
 | `attack_cooldown` | `float` | `1.35` | Seconds between consecutive melee attacks. |
 | `collision_radius` | `float` | `0.42` | Horizontal radius (`u`) used both for world wall/prop collision AND for widening the player's weapon hit check (`dist <= weapon.reach + m.collision_radius`). Make larger for big monsters (e.g. `Ogre` uses `0.85`). |
 
+### 2.3b Level, XP, Slow, Shield & Ally Hooks (added since the original handbook)
+
+| Member | Where | What It Does |
+| :--- | :--- | :--- |
+| `level` / `xp_reward` *(properties)* | `base.py` → `core/leveling.monster_level_and_xp()` | Looked up in the authoritative `MONSTER_LEVEL_XP` table (`species_id → (level, base_xp)`; e.g. Skeleton L2/10 XP, Ogre L10/20 XP). Unknown/custom species fall back to an HP/damage estimate; critters, loot chests and mercenaries grant **0 XP**. `CombatEvent.monster_xp_reward` carries it (forced to `0` for `is_player_ally`) and `main._award_monster_kill_xp()` applies `scaled_monster_xp()`. |
+| `slow_timer`, `slow_speed_multiplier`, `is_slowed`, `slow_factor`, `apply_slow(duration=5.0, speed_multiplier=0.5)` | `base.py` | Timed **Adept's Slow**: halves ground speed for 5s, folded into the shared ground-speed factor (a stronger slow wins, duration refreshes — never stacks). Works from player staffs, allies and monster casters on anyone but the caster. |
+| `shield_raise` (0..1), `guard_wants_up`, `tick_shield_guard()` | `base.py` + `core/blocking.py` | Shield-bearers (Forestman, Crownwatch Escort, mercenaries) raise their shield ~`75%` of the time, re-rolling every `1.5–3.0s`. A raised shield blocks frontal blows within `BLOCK_ARC_DEG = 75°` with `block_chance(dex) = 0.25 + 0.03 × (DEX − 10)` clamped to `0.10–0.85`. |
+| `reflects_magic` | `base.py` / `cobalt_demon.py` | See Cobalt Demon above. |
+| `is_player_ally`, `is_summoned`, `summoner_id`, `summon_lifetime`, `summon_materialize_timer`, `summon_dissipate_timer` | `base.py` | Summon/mercenary faction state. Allies are excluded from player damage, tomb room-clear counts and XP; summons materialize (reverse-Tesseract `0.05 → 1.0` scale) and dissipate when `summon_lifetime` ages out. |
+
 ### 2.4 Runtime State & AI Hooks
 
 - **Timers & Flags on every `Monster`:**
@@ -139,9 +152,27 @@ Every monster registered in `MONSTER_TYPES` **must** accept these standard keywo
 
 ---
 
-## 3. How 3D Monster Visuals Work (`assets/monsters/visuals.py`)
+### 2.5 Hireable Mercenaries (`assets/monsters/mercenary.py`, `ui/mercenary_ui.py`)
 
-Every species in `MONSTER_TYPES` maps to a visual class in `MONSTER_VISUAL_BUILDERS` at the bottom of `assets/monsters/visuals.py` (L4768).
+`Mercenary(Humanoid, ABC)` is the permanent hired-companion base: it owns a personal `Inventory` (equipment drives `damage`, `defense`, `max_hp` via `sync_gear_stats()`), `temperament="passive"` until combat, `maybe_speak()` situational dialogue (distinct orange in chat, zone/biome/tomb pools via `merc_dialogue_key_for_*`), and `to_save_dict()` / `from_save_dict()` persistence (`PlayerProfile.mercenary_data`). Roster is `MERCENARY_CATALOG`; each entry carries `cost_copper`, `class_label`, a `summary` and a tuple of `MercenaryCharacteristic(id, name, description, value)` from `MERCENARY_CHARACTERISTICS`. Only one is hired at a time (the hire option is hidden for the current hire).
+
+| Mercenary | `species_id` | Cost | Innate Characteristics |
+| :--- | :--- | :--- | :--- |
+| **Torvald the Barbarian** | `merc_barbarian` | 250 cp | `whirlwind_cleave` (`try_whirlwind()`: periodic 360° axe spin hitting all nearby foes), `northern_brawn` (28 base HP, 2H mastery) and the **Scrounge** passive (`roll_scrounge_trigger()`: after combat ends 5% to rummage a fallen foe, 10% to find loot/potion; driven by `CombatController._update_torvald_scrounge`). Dual-wields Twin Daggers or 2H Gothic Axe with dynamic 3D gear. |
+| **Vex the Shadow-Rogue** | `merc_rogue` | 250 cp | `shadow_phase` (25% of incoming hits phased through while in shadow-stealth), `lockpicking` (75% to open locked chests out of combat — failure springs the trap) and town "lay-low" stealth (`trigger_town_phase`, `tick_stealth`). |
+| **Fennick the Prodigy** | `merc_hedge_mage` | 300 cp | `self_taught_grimoire` (knows every Apprentice/Adept/Archmage spell, never Wizard-rank, each with its own slowly refilling charge pool), `streak_of_brilliance` (every 4th cast or when the party is in trouble lands a clean Adept/Archmage spell), `scatterbrained` (~31% of casts miscast: fizzle, forgotten incantation, wrong-rank spell or extra charge burn — planned as an `ArcaneCastPlan` via `hedge_mage_spell_kind()`), and Adept's Fiddle chest-opening (55%). |
+
+- **Ranged Standoff & Weapon Swapping:** ranged-weapon / charged-staff mercenaries hold `ranged_standoff_range()`; out of ammo or charges they `swap_to_melee_weapon()` and later `try_resume_ranged_weapon()` (logic in `CombatController._update_player_ally`).
+- **Shield blocking:** `has_shield_equipped()` / `block_dexterity()` feed `core/blocking.py`; mercenaries raise shields like shield-bearing enemies.
+- **Faction rules:** `is_player_ally = True` excludes mercenaries from player damage, room-clear counts and XP (their `MONSTER_LEVEL_XP` entries grant 0).
+- **UI:** `[O]` opens the merc inventory; items can be dragged from the pack onto the window; the HP bar is draggable and orange. Hire cards render one per catalog entry (three now).
+- **Locked & trapped chests:** `LootChest(is_locked=True)` cannot be broken; it carries a `ChestTrap` (default `chrono_nova_trap`: `archmage_stop` then `archmage_nova` after `0.65s`). Vex (75%) and Fennick (55%) pick locks automatically out of combat; the player uses `Adept's Fiddle` / `Wizard's Disengage` (see chapter 03).
+
+---
+
+## 3. How 3D Monster Visuals Work (`assets/monsters/visuals/<family>.py`)
+
+Every species in `MONSTER_TYPES` maps to a visual class in `MONSTER_VISUAL_BUILDERS` in `assets/monsters/visuals/__init__.py` (`MONSTER_VISUAL_BUILDERS`). Rigs themselves live in per-family modules: `undead.py`, `beasts.py`, `humanoids.py`, `fiends.py`, `oozes.py`, `aquatic.py`, `critters.py`, `mercenaries.py`, plus shared `_common.py`, `equipment.py` and `props.py`.
 
 ### Required Visual Class Interface
 ```python
@@ -239,7 +270,7 @@ class SandWolf(Beast):
 2. Add `"sand_wolf": SandWolf` to `MONSTER_TYPES` (`assets/monsters/__init__.py` L40–L69).
 3. Add `"SandWolf"` to `__all__`.
 
-### Step 3 — Build the 3D Rig in `assets/monsters/visuals.py`
+### Step 3 — Build the 3D Rig in `assets/monsters/visuals/<family>.py` (e.g. `beasts.py`)
 Add `SandWolfVisual` above `MONSTER_VISUAL_BUILDERS` and register `"sand_wolf": SandWolfVisual`:
 
 ```python
@@ -386,7 +417,7 @@ class SandWolfVisual:
                 _set_enabled(e, False)
 ```
 
-Then add `"sand_wolf": SandWolfVisual,` to `MONSTER_VISUAL_BUILDERS` (`assets/monsters/visuals.py` L4768).
+Then add `"sand_wolf": SandWolfVisual,` to `MONSTER_VISUAL_BUILDERS` (`assets/monsters/visuals/__init__.py`, import your class from its family module).
 
 ### Step 4A — Spawn in the Overworld (`world/overworld_data.py`)
 Open `world/overworld_data.py` around L952 (`overworld_monsters = [...]`) and append tuple entries `(species_id, monster_id, x, z, temperament, facing_deg, seed)`:
