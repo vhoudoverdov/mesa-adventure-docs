@@ -25,7 +25,8 @@ mesa-adventure/
 │   │   ├── mace_catalog.py          # 30 maces (Common/Magic/Renowned); magic maces roll BENEFICIAL spell charges only
 │   │   ├── trinket_catalog.py       # 20 Common necklaces & charms (10 + 10) inspired by historical amulets
 │   │   ├── magic_catalog.py         # Magic & Renowned staves, wands/distaves/rods (25), armor, trinkets & swords with rolled affixes
-│   │   └── cooking_items.py         # IngredientItem + dish items (COOKING_ITEM_CATALOG, looked up lazily — NOT in ITEM_CATALOG)
+│   │   ├── cooking_items.py         # IngredientItem + dish items (COOKING_ITEM_CATALOG, looked up lazily — NOT in ITEM_CATALOG)
+│   │   └── alchemy_items.py         # ReagentItem + PotionBrewItem (pot_*/rg_* ids, lazy like cooking items; vendor reagents added to the apothecary stock)
 │   ├── weapons/
 │   │   ├── base.py                  # Weapon ABC -> MeleeWeapon / RangedWeapon / MagicWeapon + Shield + WEAPON_CATALOG
 │   │   └── __init__.py
@@ -50,7 +51,9 @@ mesa-adventure/
 │   │   ├── herbalism.py             # HerbSpec, HERB_CATALOG (24), HerbNode, gather_herb_node()
 │   │   ├── herbalism_visuals.py     # create_herb_entity() + HerbNodeVisual
 │   │   ├── cooking.py               # 4th (secondary) profession: DishSpec, DISH_CATALOG (50), match_recipe(), cook()
-│   │   └── cooking_visuals.py       # 3D dish/steam visuals (wispy steam, per-dish Masterwork palettes)
+│   │   ├── cooking_visuals.py       # 3D dish/steam visuals (wispy steam, per-dish Masterwork palettes)
+│   │   ├── alchemy.py               # 5th (secondary) profession: aspects, 43 PotionSpecs, match_potion(), brew(), make_effect()
+│   │   └── alchemy_visuals.py       # 3D potion flasks for the Catch Book/Wiki (Quintessence glow + motes)
 │   ├── npcs/
 │   │   ├── mmo_sim.py               # WandererProfile (24), SimulatedPlayer, MMOSimulator, ChatMessage
 │   │   ├── mmo_visuals.py           # 3D explorer rigs, overhead speech bubbles, scrollable draggable Chat panel
@@ -115,7 +118,8 @@ mesa-adventure/
 │   ├── buff_bar_ui.py               # PlayerHealthBarUI (draggable), ActiveBuffBarUI, PlayerSpellAuraVisual, ClericDialogUI
 │   ├── character_screens.py         # CharacterTabStrip + Equipment / Stats (point allocation) / Quest Log pages
 │   ├── mercenary_ui.py              # Hire cards (3 mercenaries), draggable merc HP bar & merc inventory window
-│   ├── cooking_ui.py                # Campfire Cooking window (5 slots fed from the pack)
+│   ├── cooking_ui.py                # Campfire Cooking + Alchemy window (5 slots; Tab switches mode)
+│   ├── alchemy_icons.py             # 2D icons for potions/reagents (alch_potion:/alch_reagent: keys)
 │   ├── split_stack_modal.py         # Stack-splitting modal & cross-inventory placement
 │   ├── game_cursor.py               # Zero-cost OS hardware cursors (steel gauntlet / spell-target reticle)
 │   ├── ingredient_icons.py / item_icon_variants.py  # Per-species fish/herb icons & 20-variant armor/staff/necklace/charm icons

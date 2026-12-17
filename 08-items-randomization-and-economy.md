@@ -66,6 +66,7 @@ classDiagram
 | `assets/items/trinket_catalog.py` | 10 necklaces + 10 charms inspired by historical amulets | 20 |
 | `assets/items/magic_catalog.py` | Magic & Renowned items with Diablo-style stat/spell roll specs and innate perks: 34 magic staves (incl. **25 wands, distaves, divining rods & blasting rods**), 25 magic armor, 7 magic trinkets, 3 magic swords, plus `fragment_of_a_dead_star` (dropped by The Arch-Tesseract) | 70 |
 | `assets/items/cooking_items.py` | 150 ingredient/dish items (`COOKING_ITEM_CATALOG`) resolved lazily by `get_item()`; deliberately **excluded** from `ITEM_CATALOG` so vendor/loot pools and pinned counts are unaffected | *(not counted)* |
+| `assets/items/alchemy_items.py` | 273 reagent/potion items (`alchemy_item_catalog()`; `pot_*`, `rg_*`) resolved lazily by `get_item()`; also excluded from `ITEM_CATALOG`. Vendor reagents (`VENDOR_REAGENT_IDS`) are appended to the apothecary stock by `get_apothecary_merchant_stock` | *(not counted)* |
 | **`ITEM_CATALOG` total** | | **237** |
 
 > **Icon variants:** armor class/slot, staves, necklaces and charms each pick one of 20 2D icon variants from a stable hash of the item id (`core/icon_variants.py`).
@@ -185,7 +186,7 @@ Everything is in copper. `InventoryItem.value_copper` is an item's **fair apprai
 ## 5b. Living Market (`core/market.py`)
 A background NPC trade simulation layered over the section-5 value model. Zero GPU/entities: `EmergenceManager.tick_game_hours` feeds `MarketSim.tick_hours`, which runs whole in-game-hour steps (a few dozen float ops; sleeping 8h = 8 steps, capped at 72).
 
-* **Goods:** `ore, herbs, fish` (raw; herbs/fish/meals spoil) -> `steel, tonics, meals` -> `arms, armor, charms`. `good_for_item(item)` maps weapon/ammo -> arms, armor/shield -> armor, trinket -> charms, dish -> meals, other consumables -> tonics, ingredients -> fish/herbs.
+* **Goods:** `ore, herbs, fish` (raw; herbs/fish/meals spoil) -> `steel, tonics, elixirs, meals` -> `arms, armor, charms`. `good_for_item(item)` maps weapon/ammo -> arms, armor/shield -> armor, trinket -> charms, dish -> meals, alchemy potions and reagents -> elixirs, other consumables -> tonics, ingredients -> fish/herbs.
 * **Actors (no new entities):** `GATHERERS` (explorer handles gather raw goods virtually), `CRAFTERS` (smiths, Garrick, Toren, Vespera, Mireille, Sable, Bramwell, Tomas, baker_marta convert inputs to outputs). Producers respond to price, the population buys less when goods are dear, so the loop self-corrects.
 * **Purses:** Faire merchants' real `TownsfolkNPC.purse` is bound with `bind_purse` (main.py); everyone else uses `NPCMentalState.purse_copper`. Input costs come out of purses (a broke crafter makes less), revenue goes in, purses mean-revert toward their baseline (a merchant you drained restocks over days) and are capped at 2.5x baseline.
 * **Price index:** per good `0.6x-1.9x`, chasing a scarcity target at 15%/hour. `core.economy.set_price_index_provider(market.price_multiplier_for_item)` (installed in `main.py`) multiplies both `vendor_buy_unit_price` and `vendor_sell_unit_price`, so the spread is preserved. With no provider (tests, tools, wiki export) prices are exactly the fair values.
