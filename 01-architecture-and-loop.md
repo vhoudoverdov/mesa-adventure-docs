@@ -93,7 +93,7 @@ mesa-adventure/
 │   ├── terrain_shader.py            # Soft-tonal procedural ground shader + animated water shader (replaces checkerboards)
 │   ├── painted_art.py               # Oil-painting & Roman-mosaic renderers for the cross-stitch subject grids
 │   ├── door_props.py / elevator.py  # Shared door builders & shaft-elevator state machine
-│   ├── castle_data.py / _scene.py   # Crownwatch Castle spired exterior (overworld) + oversized placeholder stone-hall interior
+│   ├── castle_data.py / _scene.py / _royals.py   # Crownwatch Castle exterior + split-level interior; _royals = King, Queen, guards, dais, braziers
 │   ├── fog_gate.py                  # Procedural domain-warped swirling fog gate & glyph monolith textures
 │   ├── candle_props.py              # Reusable melted votive candle clusters (5 variants) & The Waxen Monolith
 │   ├── bottle_props.py              # Reusable 10-style stoppered glass bottle, potion vial & decanter library
