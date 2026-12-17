@@ -239,6 +239,18 @@ Beneficial spells whose `target_type` is `self_or_allies`, `allies` or `any` (Bl
 
 ---
 
+### 3.1 Threat / Aggro Targeting (`core/threat.py`)
+
+Hostile monsters and party allies (mercs, companions, summons) pick targets by **threat**, not pure proximity. The module is pure and duck-typed; all state lives in lazy attributes on the entity (`_threat` dict, `_tid` target id, `_tt` eval timer, `_tl` switch lock) - nothing per frame, nothing persisted.
+
+- **Tables:** `m._threat: dict[id -> float]`, ~1-6 entries (cap `MAX_ENTRIES`=12, lowest evicted). The player is the sentinel id `"player"`. Decay is `0.88/s` (~0.94 per 0.5 s) applied at evaluation time; entries under `MIN_THREAT` are pruned.
+- **Sources (`note_*`):** `note_damage(victim, src_id, dmg, src)` scales by role (`ROLE_THREAT_MULT`: tank 1.5, melee 1.0, ranged 0.9, caster 0.8, support 0.5) and shares 50% with a summon's owner (`summoner_id`); `note_heal` adds 0.5x the heal to the healer on every hostile that already has the healed entity in its table; `note_cc` (flat 30) for Stop effects; `taunt`/`CombatController.apply_taunt` (flat 400 + forced re-eval + breaks the lock); `note_hit_on(attacker, victim_id)` is a small stickiness bonus for a monster that just hit that ally.
+- **Roles:** `entity.threat_role` or inferred in `role_of` (`heal_spell`/`try_cast_restorative` -> support, `tick_arcane`/`try_cast_spell` -> caster, equipped ranged weapon -> ranged, else melee).
+- **Selection (`choose_party_target`, monsters; `choose_enemy`, allies):** re-evaluated every 0.75-1.5 s (jittered, so evaluations stagger across frames); between evaluations the cached id is resolved with a tiny scan. Score = `(threat + proximity seed) * range_factor * role_bias * (1 +/- 15% noise)`; with an empty table the seed makes the pick the nearest party member (the pre-threat behaviour). A challenger must beat the current target by 10% (melee reach) / 30% (ranged) to steal it; `threat_stubbornness` (default 0.12) skips a switch, `threat_fickleness` (0.10) picks a random runner-up, and a real switch locks the choice 1.5-3 s. Monsters may set `threat_bias` (role -> attractiveness), e.g. `Gravestepper` hunts support/casters, `Ectoplasm` is stubborn. Ally picks score `monster_danger` (level, damage, priority for healers/casters/channelers, x1.25 if it is attacking us) over distance.
+- **Edge cases:** a dead/invalid/stealthed target forces an immediate re-pick; stealthed allies are untargetable and purged (`forget`); a fleeing monster `clear()`s its table; `CombatController.respawn` forgets the player on every monster; a monster with an active beam (`m._channeling`) will not swap targets mid-channel.
+- **Hooks in `assets/combat/controller.py`:** player melee/spell/projectile damage, ally melee/whirlwind/projectile, Stop effects, heals on the player, and monster hits on allies. `_damage_party_ally(..., src=<monster or owner_id>, hostiles=<list>)` resolves the attacker (nova passes the monster, bolts/hazards pass `owner_id` plus `hostile_monsters`, chain-lightning passes the owner) and calls `note_hit_on` so a monster blasting an ally via nova/splash/hazard/beam stays attached to it. Chest-trap novas deliberately add no threat (no party/monster source).
+- **Cost:** O(1) per damage event, ~20-40 small evaluations/s with 30 engaged monsters, no allocations per frame. Tests: `tests/test_threat.py`.
+
 ## 4. Recipes
 
 ### Recipe A: Adding a New Melee Weapon (`Warhammer`)
