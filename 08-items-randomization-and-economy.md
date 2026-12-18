@@ -111,9 +111,9 @@ When `make_inventory_item(item_id, rng=...)` creates an `InventoryItem` instance
 | Stat | Short | Gameplay Effects |
 | :--- | :---: | :--- |
 | **Strength** | `STR` | Gear/buff STR: `+1` melee damage per `+3` above 10 (`-1` per `-4` below); spent points add `ALLOC_DAMAGE` melee damage (3.1); knockback multiplier `1.0 + delta * 0.03` (`[0.75, 1.45]`). |
-| **Dexterity** | `DEX` | **Shield block chance** `0.25 + 0.03·delta` (`[0.10, 0.85]`, `core/blocking.block_chance`); gear/buff move speed `1.0 + delta * 0.015` (`[0.75, 1.50]`, haste etc.); attack cooldown `1.0 - delta * 0.015` (`[0.65, 1.25]`); spent points add `ALLOC_DAMAGE` ranged damage and `ALLOC_ATTACK_SPEED` cooldown reduction; glancing dodge chance `delta * 1.2%` (up to `25%`). |
+| **Dexterity** | `DEX` | **Shield block chance** `0.25 + 0.03·delta` (`[0.10, 0.85]`, `core/blocking.block_chance`); gear/buff move speed `1.0 + delta * 0.004` (`DEX_MOVE_SPEED_PER_POINT`; `[0.75, 1.50]`; +50% is an end-game ceiling, mounts planned); attack cooldown `1.0 - delta * 0.015` (`[0.65, 1.25]`); spent points add `ALLOC_DAMAGE` ranged damage and `ALLOC_ATTACK_SPEED` cooldown reduction; glancing dodge chance `delta * 1.2%` (up to `25%`). |
 | **Magic** | `MAG` | Gear/buff MAG: `+1` staff spell damage per `+3` above 10 (+ innate Spell Focus), spent points add `ALLOC_DAMAGE` spell damage and `ALLOC_CHARGE_REFRESH` recharge speed; passive charge refresh `1.0 + delta * 0.03` (`[0.70, 2.20]`); flat magic resist `delta // 6` (+ flat ward perks). |
-| **Vitality** | `VIT` | `Max HP = max(10, 20 + gear/buff VIT delta + ALLOC_MAX_HP(spent) + bonus_max_hp)`; spent points also add `ALLOC_MOVE_SPEED`; regen speed multiplier `1.0 + delta * 0.025` (`[0.75, 2.00]`). |
+| **Vitality** | `VIT` | `Max HP = max(10, 20 + gear/buff VIT delta + ALLOC_MAX_HP(spent) + bonus_max_hp)`; spent points add move speed only past `MOVE_SPEED_VIT_THRESHOLD` (40) via `ALLOC_MOVE_SPEED`; regen speed multiplier `1.0 + delta * 0.025` (`[0.75, 2.00]`). |
 
 ### 3.1 Level-Up Point Scaling (`alloc_curve`)
 
@@ -125,7 +125,7 @@ Spent stat points (max 98 at level 99) are **not** worth a flat `+1` stat. Each 
 | **DEX** | ranged damage (`ALLOC_DAMAGE`) | +2 | +5 | +10 |
 | **DEX** | attack cooldown (`ALLOC_ATTACK_SPEED` `(0.12, 55)`) | -2% | -5% | -10% |
 | **VIT** | max HP (`ALLOC_MAX_HP` `(120, 100)`) | +11 | +31 | +75 |
-| **VIT** | move speed (`ALLOC_MOVE_SPEED` `(0.08, 55)`) | +1.3% | +3.5% | +6.7% |
+| **VIT** | move speed (`ALLOC_MOVE_SPEED` `(0.06, 60)`, only points above 40) | 0% | 0% | +3.7% |
 | **MAG** | spell damage (`ALLOC_DAMAGE`) | +2 | +5 | +10 |
 | **MAG** | staff charge refresh (`ALLOC_CHARGE_REFRESH` `(0.20, 55)`) | +3% | +9% | +17% |
 
