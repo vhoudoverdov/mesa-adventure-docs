@@ -64,6 +64,7 @@ Separate from per-profession `ProfessionProgress.level`, the **character** has i
 Engine-agnostic quest layer, persisted as `PlayerProfile.quest_log` → `save.json["quest_log"]`:
 - `QuestObjective` (`kind`, target, `progress`, `goal`, `advance()`, `matches()`), `Quest` (`category` ∈ `gathering | hunting | delivery | dungeon | exploration | crafting | misc`, `term` `short|long`, `source_type` `notice_board|npc|world`, `status` `available → active → turned_in`, `xp_reward`, `reward_copper`, `reward_items`, `repeatable`, optional `condition` callback) and `QuestLog`.
 - **Flow:** the Pinecrest Notice Board offers `available` quests; `QuestLog.accept()` moves one to `active`; gameplay hooks call `record_gather()`, `record_monster_defeat()`, `record_delivery()`, `record_dungeon_complete()`; `ready_to_turn_in(source_id)` / `turn_in()` pay out at the source. Legacy `TavernNotice` dicts upgrade through `Quest.from_legacy_notice_dict()` (`LEGACY_NOTICE_KIND_MAP`) and `EmergenceManager.ensure_notices(quest_log)` keeps the board stocked.
+- **Mercenary turn-in errand:** with a hired mercenary and the player outdoors, the Quest Log page's bottom button pays the merc a fee to turn in every ready quest and go away for a while; see docs ch. 02 §2.5 and `core/merc_errand.py`.
 
 ---
 
