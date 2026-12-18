@@ -4,7 +4,7 @@ This chapter documents the RPG item taxonomy (`assets/items/`), Diablo II-inspir
 
 ---
 
-## 1. Item Taxonomy & 237-Item Catalog
+## 1. Item Taxonomy & 319-Item Catalog
 
 All items inherit from `Item` (`assets/items/base.py`) and are aggregated into `ITEM_CATALOG` (`assets/items/catalog.py`):
 
@@ -29,7 +29,7 @@ classDiagram
         +max_charges: int
     }
     class ArmorItem {
-        +equip_slot: str  %% head | chest | legs
+        +equip_slot: str  %% head | chest | legs | hands | feet
         +armor_class: str %% cloth | leather | chain | plate
         +armor_rating: int
     }
@@ -55,7 +55,7 @@ classDiagram
     Item <|-- ProfessionToolItem
 ```
 
-### Live Catalog Breakdown (`237` items total)
+### Live Catalog Breakdown (`319` items total)
 | Module | Contents | Count |
 | :--- | :--- | :---: |
 | `assets/items/catalog.py` | Historical 1H/2H Swords (Short Sword, Estoc, Falchion, Tulwar, Shamshir, Longsword, Claymore, Zweihander), Tundra Gothic Axe, Twin Daggers, **1H Crossbow + 50-bolt Bolt bundles** (`ExplorerCrossbowItem`, `CrossbowBoltsItem`), Simple Wooden Staff, Cantor's Apprentice Stave, Profession Tools (Pickaxe, Fishing Rod), Consumables (`HealingPotionItem`) | 17 |
@@ -67,9 +67,12 @@ classDiagram
 | `assets/items/magic_catalog.py` | Magic & Renowned items with Diablo-style stat/spell roll specs and innate perks: 34 magic staves (incl. **25 wands, distaves, divining rods & blasting rods**), 25 magic armor, 7 magic trinkets, 3 magic swords, plus `fragment_of_a_dead_star` (dropped by The Arch-Tesseract) | 70 |
 | `assets/items/cooking_items.py` | 150 ingredient/dish items (`COOKING_ITEM_CATALOG`) resolved lazily by `get_item()`; deliberately **excluded** from `ITEM_CATALOG` so vendor/loot pools and pinned counts are unaffected | *(not counted)* |
 | `assets/items/alchemy_items.py` | 273 reagent/potion items (`alchemy_item_catalog()`; `pot_*`, `rg_*`) resolved lazily by `get_item()`; also excluded from `ITEM_CATALOG`. Vendor reagents (`VENDOR_REAGENT_IDS`) are appended to the apothecary stock by `get_apothecary_merchant_stock` | *(not counted)* |
-| **`ITEM_CATALOG` total** | | **237** |
+| `assets/items/handfoot_catalog.py` | 50 hands/feet armor pieces (25 gloves + 25 boots; per slot 16 Common, 6 Magic, 3 Renowned; Caster 8 / Leather 9 / Fighter 8) as plain `ArmorSpec`/`MagicArmorSpec` data (`HandArmorItem`/`FootArmorItem`, slot `hands`/`feet`) | 50 |
+| **`ITEM_CATALOG` total** | | **319** |
 
-> **Icon variants:** armor class/slot, staves, necklaces and charms each pick one of 20 2D icon variants from a stable hash of the item id (`core/icon_variants.py`).
+> **Icon variants:** armor class/slot, staves, necklaces and charms each pick one of 20 2D icon variants from a stable hash of the item id (`core/icon_variants.py`). Items may instead **pin** a variant and carry an RGB tint: `with_icon_pinned_variant(icon_key, variant, tint)` emits `<base>@<n>!<rrggbb><rrggbb>` (primary + accent, 12 hex digits; `split_icon_tint()` / `split_icon_variant()` parse it). The hands/feet catalog uses this (`icon_variant = 1 + (idx*7+2) % 19`, `icon_tint = (primary_rgb, accent_rgb)`) so 50 items get distinct 2D art from the 20 `armor_<class>_<hands|feet>` silhouettes.
+
+> **Hands / Feet armor:** `armor:hands` and `armor:feet` join head/chest/legs as paper-doll slots (`core/inventory.py` `ARMOR_SLOT_NAMES`; `equip_slot_key` accepts Slot stat `hands`/`feet` or subtype keywords glove/gauntlet/mitt and boot/sabaton/shoe/sandal/slipper). Subtypes are `caster_gloves|caster_boots|leather_gloves|leather_boots|fighter_gauntlets|fighter_sabatons`; requirements derive from the class keyword (magic/dexterity/strength). They are `category == "armor"` entries in `ITEM_CATALOG`, so loot, vendors, `core/market.py`, `core/item_market.py`, stat/affix rolls and tattooed affixes need no extra wiring. Balance numbers (armor, price, stat ranges) are first-pass values scaled from leg armor.
 
 ### `ItemRarity` Tiers
 | Tier | Enum | Color RGB | Roll Behavior |

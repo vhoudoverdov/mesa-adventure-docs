@@ -181,6 +181,8 @@ Every monster registered in `MONSTER_TYPES` **must** accept these standard keywo
 
 Every species in `MONSTER_TYPES` maps to a visual class in `MONSTER_VISUAL_BUILDERS` in `assets/monsters/visuals/__init__.py` (`MONSTER_VISUAL_BUILDERS`). Rigs themselves live in per-family modules: `undead.py`, `beasts.py`, `humanoids.py`, `fiends.py`, `oozes.py`, `aquatic.py`, `critters.py`, `mercenaries.py`, plus shared `_common.py`, `equipment.py` and `props.py`.
 
+- **Hands / feet equipment overlays:** `build_hand_foot_overlays(overlay, eq_hands, eq_feet, arm_pivots, leg_pivots, rig)` in `assets/monsters/visuals/equipment.py` parents mitten/boot cubes to the arm and leg pivots of the three mercenary rigs (barbarian/rogue/mage) and the player's explorer rig (`core/player.py` `set_equipped_armor(..., hands_item, feet_item)`, fed by `main._sync_equipped_gear`). `HAND_FOOT_BOXES` holds per-rig sizes, each >= 0.02 proud of the baked default hands/boots to stay clear of the 0.006 Z-fight audit. Style follows the armor class (robe = cuff band, plate = knuckle/toe plate, leather = strap/cuff; boots get an accent sole). `_merc_equip_snapshot` is a 7-tuple (adds hands, feet) so rigs rebuild when either changes; the player's sitting-pose boots are tracked in `_sit_boot_parts` and recolored.
+
 ### Required Visual Class Interface
 ```python
 class MyMonsterVisual:
