@@ -35,7 +35,7 @@ def _ui_layer(ent: Entity, order: int) -> Entity:
 ### 1.3 Draggable Modular Panes & `PadlockToggleButton` (`ui/padlock_widget.py`)
 Four HUD panes are user-draggable across the full viewport (`[-0.5 * aspect_ratio, +0.5 * aspect_ratio] × [-0.5, +0.5]`):
 1. **Player Health Bar** (`PlayerHealthBarUI` in `ui/buff_bar_ui.py` — `ActiveBuffBarUI` dynamically anchors right above `health_bar_ui.buff_anchor`!)
-2. **Overworld Minimap & Tomb Minimap** (`ui/map_ui.py`)
+2. **Overworld Minimap & Tomb Minimap** (`ui/map_ui.py` — `TombBlockMiniMap` renders corner landmark pips via `tomb_room_landmark_tags(rm)`: gold TR = return portal, amber TL = unopened chest, cyan BR = unactivated `[F]` room interactive)
 3. **Chat Box** (`MMOVisuals` in `assets/npcs/mmo_visuals.py`)
 4. **5×5 Inventory** (`InventoryUI` in `ui/inventory_ui.py`)
 

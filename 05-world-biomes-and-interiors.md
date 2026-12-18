@@ -1,6 +1,6 @@
 # 05 — World, Biomes, Roguelike Dungeons & Interiors
 
-This chapter explains how the continuous 13-biome overworld is calculated and batched, how sky/fog lighting blends across borders, how the **eight** 25-room roguelike dungeons generate, how **five** peaceful interiors (`The Pinecrest Inn`, `Crownwatch Library`, `Crownwatch Temple`, `Hollow Tree Fortress`, `Sunken Bell-Shrine`) and tavern minigames work, and how the **6 modular procedural prop & texture libraries** are structured.
+This chapter explains how the continuous 13-biome overworld is calculated and batched, how sky/fog lighting blends across borders, how the **nine** 25-room roguelike dungeons generate (including the extensible procedural room-layout system), how **five** peaceful interiors (`The Pinecrest Inn`, `Crownwatch Library`, `Crownwatch Temple`, `Hollow Tree Fortress`, `Sunken Bell-Shrine`) and tavern minigames work, and how the **6 modular procedural prop & texture libraries** are structured.
 
 ---
 
@@ -51,7 +51,7 @@ The overworld spans `[-230, +230] × [-230, +230]` (`+X` East, `+Z` North). Unli
 
 ## 3. 25-Room Roguelike Dungeons (`world/tomb_dungeon.py`, `tomb_scene.py`)
 
-All **eight** dungeons share **one** procedural generator (`TombDungeon.generate(num_rooms=25, seed=..., theme=...)`) and **one** 3D room renderer (`TombScene`):
+All **nine** dungeons share **one** procedural generator (`TombDungeon.generate(num_rooms=25, seed=..., theme=...)`), **one** pure-Python room-layout library (`world/tomb_layouts.py`), and **one** 3D room renderer (`TombScene`):
 
 | Theme ID | Display Name | Location | Signature Visuals & Roster |
 | :--- | :--- | :--- | :--- |
@@ -67,7 +67,30 @@ All **eight** dungeons share **one** procedural generator (`TombDungeon.generate
 
 - **Locked & Trapped Chests:** dungeon `LootChest`s may spawn `is_locked=True`; they cannot be broken and carry a `ChestTrap` (default Chrono-Nova: `archmage_stop` then `archmage_nova`). Open them with a mercenary rogue/hedge-mage, `Adept's Fiddle` (10%) or `Wizard's Disengage` (100%) — see chapters 02 and 03.
 - **Mesh Hygiene in Dungeons:** `TombScene` and every interior scene release their static buffers and destroy their lights on unload.
-- **Persistent Tomb Compass & Floor Loot:** The tomb minimap tracks visited rooms and shows the persistent compass; breaking `LootChest` spawns 3D ground item drops with rarity-colored tethered stat callouts.
+- **Persistent Tomb Compass, Landmark Pips & Floor Loot:** The tomb minimap tracks visited rooms, displays the persistent compass, and renders corner landmark pips via `tomb_room_landmark_tags(rm)` in `ui/map_ui.py` (gold TR = return portal, amber TL = unopened chest, cyan BR = unactivated `[F]` room interactive). Breaking `LootChest` spawns 3D ground item drops with rarity-colored tethered stat callouts.
+
+### 3.1 Extensible Procedural Room-Layout System (`world/tomb_layouts.py`, `tomb_dungeon.py`, `tomb_scene.py`)
+To eliminate the repetitive "4 symmetric pillars + 2 diagonal braziers + dead-center centerpiece" room silhouette across all 9 tomb themes without adding any per-frame GPU/CPU overhead, every room's interior architecture is generated once in pure Python (`world/tomb_layouts.py`) and batched into `TombScene`'s existing static meshes (`lit_b`, `unlit_b`, `_ground_b`):
+
+- **Zero-Runtime-Cost & Seed-Isolation Guarantees:**
+  - `TombDungeon.generate()` uses a dedicated layout RNG (seeded from `(seed, room_id, theme)`) so room shapes and layouts never perturb existing seeded monster, chest, or graph rolls.
+  - All structural geometry, ruin dressing, floor zones, wall niches, vignettes, boss doorway framing, and floor runners bake into the existing static buckets (zero extra GPU draw calls).
+  - Live flame emitters are capped at `<= 6` per room (`0` in `astral_realm`). Wall-sconce flames are tracked in `TombScene._wall_sconce_flames[wall_dir]` and hidden/shown alongside `walls_down` inside `update_cutaway()`.
+- **Room Shapes & Depth Pacing (`choose_room_shape()`, `SHAPE_PROFILES`):**
+  - Non-entry, non-sanctum rooms (outside `smugglers_grotto`'s corridor cadence) roll one of 4 proportion profiles: `square`, `wide_hall`, `long_corridor` (aligned to primary doors), or `cramped_crypt`.
+  - Room shape and layout weights shift with graph depth (`depth / max_depth` across the 25 rooms): shallow rooms stay approachable, mid-depth rooms emphasize tactical ruins/pits/crypts, and deep pre-sanctum rooms favor grand ceremonial halls.
+- **10 Weighted Layout Templates (`LAYOUT_IDS`, `THEME_LAYOUT_WEIGHTS`):**
+  - Every theme can roll all 10 templates with per-theme weights: `classic_vault`, `split_lane_ruin`, `shattered_stumps`, `colonnade_nave`, `rotunda_ring`, `twin_flanks`, `open_arena`, `canal_bridge`, `sunken_arena`, and `split_terrace`.
+- **Structural Primitives Stored on `TombRoomSpec`:**
+  - `pillars: tuple[PillarSpec, ...]` — `PillarSpec(x, z, state="intact"|"stump"|"toppled", fall_deg, fall_len, has_torch)` with `fallen_segments()`. Only `"intact"` pillars are exported to `pillar_coords` so `world/indoor_cutaway.py` hides standing columns normally while stumps and toppled shafts stay permanently visible with theme-specific ruin dressing.
+  - `focal_features: tuple[FocalFeatureSpec, ...]` — `FocalFeatureSpec(kind, x, z, rot_deg, scale)` supporting `0`, `1` centered, `1` off-center/wall-hugging, or `2` twin flanking features, plus 4 static-batched vignettes (`fallen_statue`, `explorer_camp`, `ritual_sigil`, `floor_grate`).
+  - `wall_sconces: tuple[WallSconceSpec, ...]` & `lighting_style` / `light_mult` — 5 `LIGHTING_STYLES` (`standard`, `wall_sconces`, `single_hearth`, `ruined_dim`, `oculus_shaft`) scaled by `LIGHTING_INTENSITY`.
+  - `floor_zones: tuple[FloorZoneSpec, ...]` & `sample_floor_zones(x, z, zones)` — sunken canals + plank/stone bridges (`canal_bridge`), recessed central pit at `y = -0.42` with outer walkway rim flush at `y = 0.0` doorways (`sunken_arena`), and elevated `y = +0.48` terraces on doorless sides with 4-step stairs (`split_terrace`). `TombRoomWorldData.sample_ground()` and room prop/monster placement query `sample_floor_zones` so entities stand flush on stepped geometry.
+  - `wall_features: tuple[WallFeatureSpec, ...]` — architectural reliefs (`burial_niches`, `wall_breach`, `crypt_grate`, `blind_arcade`) placed on doorless perimeter walls within `indoor_cutaway.WALL_BAND` so they automatically batch into `"N"/"S"/"E"/"W"` cutaway wall meshes. `wall_breach` also emits damp/moss floor bleed patches into `_ground_b`.
+  - `interactives: list[RoomInteractiveSpec]` — lightweight, event-driven `[F]` props (`camp_journal`, `cold_shrine`, `alcove_lever`) with zero per-frame polling. Resolved via `TombRoomWorldData.find_nearby_interactive()` → `core/interactions.py` (`kind="tomb_interactive"`) → `TombDungeon.activate_room_interactive()` (e.g. `camp_journal` calls `sanctum_direction_hint(room_id)` to give a compass bearing toward the sanctum; `cold_shrine` restores health/buffs; `alcove_lever` opens/triggers room rewards).
+- **Door-Connectivity Guarantee & Architectural Framing:**
+  - `collect_layout_colliders()` + coarse-grid BFS `verify_doors_connected()` validate every generated room so fallen pillar shafts or off-center focal pieces can never soft-lock traversal between doors.
+  - `TombScene._build_room_geometry()` frames doorways leading into `sun_sanctum` with ornate stepped boss-threshold arches, adds iron portcullis teeth / cracked keystones in ruined rooms, and lays processional floor runners in `colonnade_nave` and `split_terrace` rooms.
 
 ---
 
