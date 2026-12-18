@@ -21,6 +21,7 @@ mesa-adventure/
 │   │   ├── rolls.py                 # StatRollSpec, SpellPoolEntry, doubly-random affixes & dynamic pricing
 │   │   ├── catalog.py               # ITEM_CATALOG aggregator, Swords, Staves, Shields, Consumables, make_inventory_item()
 │   │   ├── armor_catalog.py         # 80 Common medieval armor items across 8 categories (head/chest/legs)
+│   │   ├── handfoot_catalog.py      # 50 gloves/boots (Caster/Leather/Fighter; Common+Magic+Renowned) as ArmorSpec/MagicArmorSpec data with pinned icon variant + RGB tint
 │   │   ├── shield_catalog.py        # 20 medieval shields (Common/Magic/Renowned) + Forestman's Shield, 5 vendor-stocked
 │   │   ├── mace_catalog.py          # 30 maces (Common/Magic/Renowned); magic maces roll BENEFICIAL spell charges only
 │   │   ├── trinket_catalog.py       # 20 Common necklaces & charms (10 + 10) inspired by historical amulets
@@ -112,7 +113,7 @@ mesa-adventure/
 │   └── bell_shrine_data.py / _scene.py # Half-submerged Sunken Bell-Shrine, 20s granite shaft elevator & Sunken Undercroft
 │
 ├── ui/                              # Native Ursina camera.ui overlays
-│   ├── padlock_widget.py            # PadlockToggleButton (locked/unlocked shackle icon for draggable panes)
+│   ├── padlock_widget.py            # PadlockToggleButton + CloseToggleButton (locked/unlocked shackle icon for draggable panes)
 │   ├── modal_manager.py             # ModalManager (exclusive modal stacking & Escape/backdrop routing)
 │   ├── merchant_shop_ui.py          # Side-by-side Merchant bartering UI, NPC purse, staff recharge & Ctrl-to-Compare
 │   ├── fortress_ui.py               # Hollow Tree Fortress explorer-note & chest inspection UI
@@ -130,7 +131,7 @@ mesa-adventure/
 │   ├── inventory_ui.py              # InventoryUI (draggable 5x5 grid, equip slots, rarity borders, Ctrl-to-Compare)
 │   ├── catch_book.py                # CatchBookUI (underground studio stage at Y=-240 + Fish/Mine/Herb tabs)
 │   ├── tavern_lodging_ui.py         # InnLodgingUI, PersonalStashUI, TavernNoticeBoardUI
-│   ├── history_book_ui.py           # HistoryBookUI (scrollable parchment Chronicle with draggable scrollbar)
+│   ├── history_book_ui.py           # HistoryBookUI (scrollable parchment Chronicle: shared `CloseToggleButton` + `PadlockToggleButton` on the top-right edge, unlock to drag the book; quest-log-style scrollbar with arrows and draggable thumb, driven from `tick`)
 │   └── thought_bubble.py            # ProfessionThoughtBubble (floating rod/pickaxe/leaf icon over player)
 │
 ├── wiki/                            # Auto-generated GitHub Pages 3D Explorer's Guide
