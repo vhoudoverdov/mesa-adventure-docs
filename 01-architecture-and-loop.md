@@ -89,8 +89,9 @@ mesa-adventure/
 │   ├── overworld_data.py            # 13 biomes, heightfields, bridges, colliders, landmarks, ore/herb/monster spawns
 │   ├── overworld_scene.py           # 6x6 terrain chunks, 34u prop batching, distance culling, Faire, camps, clouds
 │   ├── atmosphere.py                # SkyState keyframe & biome-weighted sky/fog/sun/campfire light controller
-│   ├── tomb_dungeon.py              # 25-room Roguelike graph generator, 8 dungeon themes, TombRoomWorldData
-│   ├── tomb_scene.py                # Batched 3D tomb room builder, doors, braziers, return portal, theme details
+│   ├── tomb_dungeon.py              # 25-room Roguelike graph generator, 9 dungeon themes, TombRoomWorldData & interactives
+│   ├── tomb_layouts.py              # Pure-Python procedural room-layout generator (10 templates, 4 shapes, floor zones, wall features, interactives, BFS connectivity)
+│   ├── tomb_scene.py                # Batched 3D tomb room builder, doors/boss arches, braziers/sconces, ruin dressing, floor zones, return portal
 │   ├── tomb_exteriors.py            # Shared 3D dungeon portal exterior emitters (overworld + wiki)
 │   ├── mesh_utils.py                # Packed vertex buffers, release_static_mesh_buffers() & destroy_scene_light() memory helpers
 │   ├── terrain_shader.py            # Soft-tonal procedural ground shader + animated water shader (replaces checkerboards)
