@@ -10,7 +10,7 @@ Beyond combat and gathering, `mesa-adventure` runs a zero-GPU-overhead living-wo
 flowchart TD
     NPC["Friendly Non-Player Characters"] --> EXP["1. Roaming Explorers (assets/npcs/mmo_sim.py)\nWandererProfile + SimulatedPlayer\n24 personas roaming 13 biomes, fishing, gathering, visiting the Inn"]
     NPC --> TAV["2. Tavern Patrons & Staff (world/tavern_data.py)\nTavernNPC\nBramwell (Innkeeper), Doran, Lyra, Maren, Sable, Tomas, upstairs guests"]
-    NPC --> TWN["3. Stationary Civic Townsfolk (assets/npcs/townsfolk.py)\nTownsfolkNPC\n4 Crownwatch Librarians + Brother Aldric (Town Cleric) + Faire merchants + Captain Vane (Mercenary Recruiter)"]
+    NPC --> TWN["3. Stationary Civic Townsfolk (assets/npcs/townsfolk.py)\nTownsfolkNPC\n4 Librarians + Brother Aldric + Faire & Specialty Shop Vendors + Auctioneer Perrin Vale + Captain Vane"]
 ```
 
 ### 1.1 `WandererProfile` Schema (`assets/npcs/mmo_sim.py` L115–L135)
@@ -38,9 +38,10 @@ Defines each of the 24 simulated "other players" in `_RAW_WANDERER_ROSTER`:
 
 ### 1.2 `TownsfolkNPC` Schema (`assets/npcs/townsfolk.py` L17–L59)
 Used for stationary indoor civic/service NPCs:
-- **Identity & Placement:** `npc_id`, `name`, `title`, `role` (`"librarian"` \| `"cleric"` \| `"merchant"` \| `"artisan"` \| `"guard"`), `zone` (`"library"`, `"temple"`), `x`, `y`, `z`, `facing_deg`.
-- **Visual Appearance (`assets/npcs/townsfolk_visual.py`):** `robe_primary_rgb`, `robe_accent_rgb`, `hair_rgb`, `hair_style` (`"parted"` \| `"bun"` \| `"shoulder"` \| `"braid"`), `skin_rgb`, `held_item` (`"book"` \| `"scepter"` \| `"staff"` \| `"none"`), `book_rgb`.
+- **Identity & Placement:** `npc_id`, `name`, `title`, `role` (`"librarian"` \| `"cleric"` \| `"merchant"` \| `"artisan"` \| `"guard"` \| `"auctioneer"` \| `"bidder"` \| `"jester"`), `zone` (`"library"`, `"temple"`, `"auction_hall"`, `"shop_<key>"`, `"overworld"`), `x`, `y`, `z`, `facing_deg`.
+- **Visual Appearance (`assets/npcs/townsfolk_visual.py`):** `robe_primary_rgb`, `robe_accent_rgb`, `hair_rgb`, `hair_style` (`"parted"` \| `"bun"` \| `"shoulder"` \| `"braid"`), `skin_rgb`, `held_item` (`"book"` \| `"scepter"` \| `"staff"` \| `"none"`), `book_rgb`. The travelling jester uses a dedicated `_build_jester` rig.
 - **Interaction:** `dialogue_lines: tuple[str, ...]` (cycled round-robin via `npc.next_dialogue_line()`), `can_cast_restorative: bool` (`True` on Brother Aldric).
+- **Auction House & Specialty Shop Cast (PR #383, #384):** Inside `auction_hall`, **Auctioneer Perrin Vale** (`AUCTIONEER_ID = "auctioneer_perrin"`, `make_hall_auctioneer`) runs the block behind the rostrum while three gallery bidders (`make_hall_regulars`: `hall_garrick`, `hall_vespera`, `hall_toren`) watch the floor. Five new vendors join the Faire merchants: **Odalys** (Crownwatch tailor), **Hobb** (Crownwatch tanner), **Ysolde Kask** (Boreal Taiga trapper's lodge), **Brokk Ironvein** (Dwarven Mountains Deepforge), and **Quill Marrowmere** (weekly-roaming outdoor `jester`, relocated by `WorldData.set_jester_week` across `shop_sites.JESTER_STOPS`). See chapter 08 for their `VendorProfile` shelves, Auction House estates, and pricing hooks.
 
 ### 1.3 Mercenary Recruitment & Companion Followers
 `Captain Vane` (`npc_id="merchant_vane"`, title *Mercenary Recruiter*, Grand Merchant Faire) opens the hire UI (`ui/mercenary_ui.py`) with one card per `MERCENARY_CATALOG` entry — **Torvald the Barbarian**, **Vex the Shadow-Rogue** and **Fennick the Prodigy** (see chapter 02 §2.5). Hired mercenaries speak situational dialogue (`Mercenary.maybe_speak`, ~24 persona lines each across zones and behaviors, rendered in orange in chat), may lay low in towns (Vex), and keep emergent follower spacing with other companions and summons.
@@ -209,3 +210,11 @@ Three zero-GPU hourly simulations owned by `EmergenceManager` (and persisted in 
 - **Bucketed Catalog Gear (`assets/npcs/explorer_gear.py`):** all 24 `WANDERER_ROSTER` explorers wear real `ITEM_CATALOG` items (`EXPLORER_LOADOUTS`: 8 caster / 8 leather / 8 fighter; buckets are organizational only). `build_explorer_gear` allocates the lowest character level whose auto-spent stat points satisfy every item's requirements (`CharacterProgression` + `Inventory`); `WandererVisual._refresh_gear` repaints when `gear.revision` increments.
 - **Obstacle-Aware Steering & Roaming (`assets/npcs/mmo_sim.py`):** outdoor explorers use obstacle-aware steering and varied Emerald Valley roaming (PR #356, #375).
 - **Peer-to-Peer Trading (`core/explorer_trade.py`, `ui/explorer_menu_ui.py`):** pressing `[F]` within `EXPLORER_INTERACT_RADIUS = 4.2` opens the unified compact `NpcContextMenuUI` (`ui/npc_context_menu_ui.py`) to talk or trade. Explorers have seeded `coin_purse` and `resources`, accept trade offers at `TRADE_INIT_ACCEPT_CHANCE = 0.72` (refusals impose a 600–900 s cooldown, extended by pestering up to 1200 s), rarely offer equipped gear (`EQUIPPED_GEAR_OFFER_CHANCE = 0.08`, requiring a comparable replacement whose requirements they meet), and hide exact trade value in favor of full hover item tooltips (PR #371, #374).
+
+### Recipe J: Auction House & Vendor Hooks in Emergence (PR #383, #384)
+- **Live Bidder Pool:** `EmergenceManager` wires `self.item_market.auction.explorer_source = lambda: self.virtual_explorers` so active virtual explorers bid on listings alongside named `PATRONS` (using `purse_copper * EXPLORER_ESTATE_MULT * skill`).
+- **Chronicle Feed:** `EmergenceManager.tick_game_hours` drains `self.item_market.auction.pop_chronicle()` into `WorldHistory` under `category="economy"` for Renowned+ sales and new House records.
+- **Public Collector Trades:** ~65% (`AUCTION_LIST_SHARE = 0.65`) of `ItemMarket._trade` calls list a collector `Lot` publicly at the Crownwatch Auction House instead of settling privately; when the listing closes, `ItemMarket.record_sale` drifts the lot's value, tastes, and buzz as before.
+- **Specialty Vendors as Market Actors:** Vendors defined in `assets/npcs/vendors.py` with `craft_rate > 0` auto-join `core.market.CRAFTERS`, and vendors with `estate > 0` auto-join `core.item_market.PATRONS` (so they bid at the Auction House and consign won pieces to their shelves via `AuctionHouse.vendor_finds`).
+- **Guild Moot Pricing:** A vendor's `guild` loyalty nudges their prices by `-2%` when that guild leads the current Moot and `+2%` when in last place.
+- **Ambient Remarks:** Auctioneer Perrin's `remark` mentions the dearest lot, last sale, and House record; `vendor_remark` feeds `_npc_talk_line`.

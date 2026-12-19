@@ -175,7 +175,7 @@ Understanding Ursina/Panda3D's coordinate space avoids 90% of spatial bugs when 
 
 ## 3. Zone State Machine & World Duck-Typing
 
-`MesaUrsinaApp.current_zone` is one of **eight** registered zone IDs (`overworld`, `tomb`, `tavern`, `library`, `temple`, `fortress`, `bell_shrine`, `castle`) managed by `ZoneRegistry` (`core/zone_manager.py`):
+`MesaUrsinaApp.current_zone` is one of **thirteen** registered zone IDs (`overworld`, `tomb`, `tavern`, `library`, `temple`, `fortress`, `bell_shrine`, `castle`, `auction_hall`, `shop_tailor`, `shop_tanner`, `shop_lodge`, `shop_forge`) managed by `ZoneRegistry` (`core/zone_manager.py`):
 
 ```mermaid
 stateDiagram-v2
@@ -196,6 +196,10 @@ stateDiagram-v2
     tomb --> bell_shrine : "[F] at Desecrated Fane Room 0 exit\nreturns to Sunken Undercroft"
     overworld --> castle : "[F] at Crownwatch Castle gate\nenter_interior('castle')"
     castle --> overworld : "[F] at castle exit\n(camera re-faces the player's front)"
+    overworld --> auction_hall : "[F] at Crownwatch Auction House\nenter_interior('auction_hall')"
+    auction_hall --> overworld : "[F] at hall south door"
+    overworld --> shop_zone : "[F] at tailor/tanner/lodge/forge\nenter_interior('shop_<key>')"
+    shop_zone --> overworld : "[F] at shop south door"
 ```
 
 ### Fast-Travel Unwind & Deep-Underground Restriction
@@ -254,7 +258,7 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | :--- | :--- | :--- |
 | `F8` | Anywhere (top priority) | `trigger_quick_restart()` — saves profile and spawns a fresh Python process after `0.12s`. |
 | `Esc` | Layered priority | Closes active minigame (`Darts`/`Dice`) → `HistoryBookUI` → `ClericDialogUI` → `InnLodgingUI` → `PersonalStashUI` → `NoticeBoardUI` → `FastTravel` → `CatchBook` → `FullMap` → `Inventory` → `Help` → shrinks `Expanded` Chat to `Compact` → saves & quits game. |
-| `W` / `A` / `S` / `D` | Gameplay (`held_keys`) | Camera-relative movement in `update()` (`Shift` = sprint `7.2 u/s` vs walk `4.5 u/s`). Moving cancels active Fishing/Mining. |
+| `W` / `A` / `S` / `D` | Gameplay (`held_keys`) | Camera-relative movement in `update()` (`Shift` = sprint `7.2 u/s` vs walk `4.5 u/s`). Moving cancels active Fishing/Mining. Held keys are automatically zeroed while the game window loses foreground focus (PR #381) so Alt-Tab never leaves movement stuck. |
 | `Arrow Keys` / `Right-Drag` | Gameplay | Rotates `CameraRig` yaw and pitch (clamped so view never inverts). |
 | `+` / `-` / `Mouse Wheel` | Gameplay (or Scrollable UI) | Adjusts `CameraRig` zoom (`1.12x` steps) or scrolls `CatchBookUI` / `HistoryBookUI`. |
 | `Space` | Gameplay / Professions | Reels fish during `BITE`, strikes vein during `STRIKE`, or jumps (`vy = 6.9`) when grounded. |
@@ -306,7 +310,7 @@ Panda3D/Python's main bottleneck is **CPU per-Entity draw-call submission and Py
    - Interior and dungeon scenes are **not** built at startup. `ZoneSpec` carries `scene_factory`, `unload_on_exit` and `on_unload`; `ZoneRegistry.get_scene()` lazily builds a scene on first entry, `set_only_active_scene()` deactivates/unloads the others, and `unload_scene()` frees it (tavern/library/temple/fortress/bell-shrine/castle/tomb scenes all `unload_on_exit=True`). Each of the 8 `TombDungeon` themes is likewise built on demand through `_get_dungeon(theme)`.
    - `world/mesh_utils.py` provides packed vertex buffers (`pack_vertex_arrays`, `make_packed_geom_node`), `release_static_mesh_buffers(mesh)` (drops CPU-side copies after a mesh is combined) and `destroy_scene_light()` so unloaded scenes don't leak lights.
    - Herb nodes and ore deposits build **one unit-scale combined mesh per species / deposit type** and every world node attaches it with `instanceTo` (`deposit.scale` becomes an entity scale). The headless Wiki shim therefore exposes `NodePath`.
-   - Ore/herb distance culling and the snow-biome check run at **10 Hz**, not every frame. Monster visuals are evicted via `_evict_monster_visual(mid)` once their monster is gone.
+   - Ore/herb distance culling and the snow-biome check run at **10 Hz**, not every frame. Monster visuals are evicted via `_evict_monster_visual(mid)` once their monster is gone. Overworld NPC rigs stream by proximity (`overworld_scene._update_overworld_npc_visuals`, spawn `64u` / despawn `90u`).
 
 ---
 
