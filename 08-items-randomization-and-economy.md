@@ -153,6 +153,27 @@ Located on the trade road between Crownwatch Village and Dark Forest, the Faire 
 - **Cantor Orin** — Magic Weapons Pavilion (Magic Staves, wands & rods + **Staff Recharge** service).
 - **Madame Sybil** — Conical Fortune Teller Tent (animated spherical crystal ball & fortunes).
 
+### Vendor Profiles & Specialty Shops (`assets/npcs/vendors.py`)
+`VendorProfile` (`VENDOR_PROFILES`, `PROFILE_BY_SHOP`) replaces "a shop sells its whole category" with curated, **weekly rotating** shelves using zero saved state:
+- Each vendor declares `categories`, `armor_classes`, `slots`, `subtypes`, `stock_size`, `rotating`, optional `always` IDs, `reagents`, and `taste` selection weights.
+- `ui/merchant_shop_ui.get_merchant_stock` derives the shelf via a group-stratified exponential race seeded with `crc32(vendor|item|epoch)` (never `hash()`): core stock stays fixed (`epoch 0`) while `rotating` slots turn over each realm week (`WEEK_DAYS = 7`, `stock_epoch` installed in `main.py` from the calendar). `get_merchant_pool` keeps the legacy full-category list for the wiki and tests.
+- **Per-vendor pricing (`core/economy.py`):** `set_active_vendor(vendor_id)` and `set_vendor_factor_provider(provider)` apply each vendor's `markup` and `buy_bias` while their shop window is open. A flip guard clamps `vendor_sell_unit_price` strictly below `vendor_buy_unit_price`.
+- **Emergence integration:** Vendors with `craft_rate > 0` auto-join `core.market.CRAFTERS`; vendors with `estate > 0` auto-join `core.item_market.PATRONS` (so they bid at the Auction House and consign won pieces to their shelves via `AuctionHouse.vendor_finds`, max 3 one-off items per vendor, persisted). A vendor's `guild` loyalty eases prices by `-2%` when their guild leads the current Moot (`+2%` in last place). `vendor_remark` feeds `_npc_talk_line`.
+
+| Vendor (`npc_id`) | Location / Zone | Stock / Rotating | Specialty & Role |
+| :--- | :--- | :--- | :--- |
+| **Garrick** (`merchant_garrick`) | Grand Merchant Faire | 22 / 6 | Weapons & ammo (swords, bows, crossbows, daggers, axes, maces; `bolts`/`pellets` always stocked) |
+| **Toren** (`merchant_toren`) | Grand Merchant Faire | 40 / 8 | Mixed plate, hide, cloth armor & shields |
+| **Vespera** (`merchant_vespera`) | Grand Merchant Faire | 16 / 5 | Trinkets (amulets & pocket charms; `markup=1.04`, `buy_bias=1.06`) |
+| **Cantor Orin** (`merchant_orin`) | Grand Merchant Faire | 16 / 5 | Staves & focuses + **Staff Recharge** |
+| **Mireille** (`merchant_mireille`) | Grand Merchant Faire | All / 0 | Consumables & alchemy reagents |
+| **Old Halvar** (`hermit_halvar`) | Alpine Peaks | 8 / 3 | Hardy mountain supplies & reagents (`markup=1.10`) |
+| **Odalys** (`crown_tailor_odalys`) | Crownwatch (`shop_tailor`) | 26 / 6 | Caster armor (robes, cowls, mitts, slippers; `estate=210k`, crafts `armor` from herbs) |
+| **Hobb** (`crown_tanner_hobb`) | Crownwatch (`shop_tanner`) | 26 / 6 | Leather armor & ranged kit (`estate=190k`, crafts `armor` from herbs+ore) |
+| **Ysolde Kask** (`taiga_trapper_ysolde`) | Boreal Taiga (`shop_lodge`) | 18 / 5 | Trapper furs (hands/feet/legs), daggers, rods, pickaxes, balms (`estate=150k`, `markup=0.97`) |
+| **Brokk Ironvein** (`dwarven_forgemaster_brokk`) | Dwarven Mountains (`shop_forge`) | 28 / 6 | Fighter plate, shields & maces (`estate=270k`, `markup=1.05`, `buy_bias=1.10`) |
+| **Quill Marrowmere** (`wandering_jester_quill`) | Overworld (`JESTER_STOPS`) | 12 / 12 | Weekly-roaming jester selling curios, staves, charms & reagents (`markup=1.18`, `buy_bias=1.12`, `estate=180k`) |
+
 ### Side-by-Side Bartering & Ctrl-to-Compare (`ui/merchant_shop_ui.py`, `ui/inventory_ui.py`)
 - **Selling:** vendors buy **whole stacks** in one transaction (split stacks first to sell part), at the vendor sell ratio (§5), and trade notices land in chat. Shop tooltips show the vendor buy price; inventory tooltips show fair value.
 - Opening any merchant opens `MerchantShopUI` side-by-side with the player's inventory; each merchant carries a tracked **NPC purse** and rotates randomized stock.
@@ -200,6 +221,19 @@ A background NPC trade simulation layered over the section-5 value model. Zero G
 * **Item-level Treasure Ledger (`core/item_market.py`):** `EmergenceManager.item_market` layers *item-level* collector tastes on top of the per-good index (`item_factor` = `kind_heat[item_id]` × `family_heat[subtype]` × (1 + mod/roll/affix appetites), clamped 0.55–2.6). `main.py` installs `item_market.price_multiplier_for_item` as the `core.economy` provider. ~1 virtual collector trade/hour across ~60 virtual *lots* (`PATRONS`) drifts lot values (0.55–4× fair); fads/seasons move tastes; renowned+ pieces sold by the player are adopted as lots; wiped off-screen dungeon delves (`core/living_dungeons.py`) can mark a lot `lost_in = dungeon_id` for recovery from deep chests. Top 20 appear in the Chronicle's **Treasures** tab.
 * **Tuning & Simulation:** `GOOD_DEMAND`, `GOOD_TARGET`, `GATHERERS` rates and `CRAFTERS` rates are balanced so each good averages ~1.0 over months; run `.\.venv\Scripts\python.exe tools\sim_economy.py --runs 20 --days 100` (see ch. 07) or `tests/test_market.py` / `tests/test_item_market.py` after changing them.
 
+## 5c. Crownwatch Auction House (`core/auction_house.py`)
+Owned by `ItemMarket` (`item_market.auction`), zero-GPU and hourly, turning the Treasure Ledger's collector trades public inside Crownwatch townhouse 0 (`world/auction_hall_data.py`, `world/auction_hall_scene.py`, zone `auction_hall`).
+
+* **Two listing sources on one board:**
+  * **Collector Lots:** ~65% (`AUCTION_LIST_SHARE = 0.65`) of `ItemMarket._trade` calls list a ledger `Lot` (re-appraised from a fresh seeded roll so the shown item is the exact piece won). When the auction closes, `ItemMarket.record_sale` drifts the lot's value, tastes, and buzz.
+  * **Player Listings:** players list unequipped, non-stackable single gear pieces (`is_listable`) for `12`, `24`, or `48` in-game hours (`DURATIONS`). Up to `MAX_NPC_LISTINGS = 10` and `MAX_PLAYER_LISTINGS = 8`.
+* **Bidders & seeding:** named `PATRONS` (estate-capped, now including specialty vendors with `estate > 0`) and virtual explorers (estate = `purse_copper * EXPLORER_ESTATE_MULT (30.0) * skill`, committing up to `EXPLORER_PURSE_SHARE = 0.9`). Every roll is seeded per listing+hour with `crc32` so save reloads cannot re-roll outcomes. Late "snipers" arrive in the last `SNIPE_HOURS = 2` hours (`SNIPE_CHANCE = 0.60` vs normal `BID_CHANCE = 0.35`).
+* **Fees & anti-flip balance guards:** `INCREMENT = 0.05` (min 1c), `DEPOSIT_RATE = 0.04` (non-refundable, min `DEPOSIT_MIN = 5`), `SALE_CUT = 0.08`. NPC listings open at >= `NPC_START_FLOOR_FAIR = 0.6` of fair value and bidder noise is capped at `BIDDER_CEILING_CAP = 1.15`, so a vendor purchase (125% of value) can never be flipped for profit.
+* **Pure API & claims:** `list_item`, `place_bid`, `buyout`, and `cancel` return the copper to charge; the caller owns currency and inventory. Won items, sale proceeds, refunds, and unsold pieces wait in `claims` until collected at Auctioneer Perrin Vale (`collect`).
+* **Events, Chronicle & persistence:** `main._update_auction_events` drains `pop_events()`: `won`, `lost`, and `sold` **toast** (the one exception to "never toast" in the item economy); `outbid` and `expired` stay quiet. Renowned+ sales (`CHRONICLE_MIN_RANK = 2`) and new House records go to `pop_chronicle()` (`category="economy"`). Saved inside the `item_market` block under `"auction"` (including `watched` IDs and `vendor_finds`).
+* **Vendor consignments:** when a specialty vendor wins a lot outside their regular shelf, `AuctionHouse._vendor_consign` places it in `vendor_finds[vendor_id]` (max 3 one-off items) until the player buys it (`vendor_sold`).
+* **Tests:** `tests/test_auction_house.py`, `tests/test_auction_house_smoke.py`.
+
 ## 6. Manual Extension Cookbooks
 
 ### Cookbook A: Adding a New Randomized Magic or Renowned Item
@@ -208,10 +242,11 @@ A background NPC trade simulation layered over the section-5 value model. Zero G
 3. Register the instance in `ITEM_CATALOG` (`assets/items/catalog.py`).
 4. Run `python -m unittest tests/test_mesa.py` — the catalog integrity & connectivity tests automatically verify roll ranges, pricing, and 3D equip/icon coverage.
 
-### Cookbook B: Adding a New Faire Vendor
-1. Define the `TownsfolkNPC` with `shop_id="<id>"` in `make_faire_merchants()` (`assets/npcs/townsfolk.py`).
-2. Add the vendor's stock generator in `ui/merchant_shop_ui.py` (filtering `ITEM_CATALOG` by category/subtype).
-3. Build the vendor's pavilion props in `_build_medieval_faire()` (`world/overworld_scene.py`), using `world/bottle_props.py` or `world/candle_props.py` as appropriate.
+### Cookbook B: Adding a New Vendor / Specialty Shop
+1. Define the `VendorProfile` in `assets/npcs/vendors.py` (`_PROFILES`), specifying `categories`, filters (`armor_classes`, `slots`, `subtypes`), `stock_size`, `rotating`, `taste`, `markup`/`buy_bias`, `guild`, and optional `estate`/`craft_inputs`/`craft_rate`.
+2. Define the `TownsfolkNPC` with matching `npc_id` and `shop_id` in `assets/npcs/townsfolk.py`.
+3. For an enterable shop, add a `ShopSite` entry to `SHOP_SITES` (`world/shop_sites.py`) — it reuses the generic `world/shop_hall_data.py` / `shop_hall_scene.py` interior. For a Faire stall, add pavilion props in `_build_medieval_faire()` (`world/overworld_scene.py`).
+4. Run `tests/test_vendors.py` and `tests/test_vendors_smoke.py` to verify shelf determinism, pricing flip guard, and interior nameplate cleanup.
 
 
 ## Catalog Swords & Elemental Edges (`assets/items/sword_catalog.py`)
