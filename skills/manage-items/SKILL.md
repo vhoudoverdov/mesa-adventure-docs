@@ -16,8 +16,8 @@ Use this skill whenever adding or modifying weapons (swords, daggers, axes, stav
 
 ## Creating or Modifying an Item
 1. **Catalog & Roll Definition (`assets/items/`):**
-   - **Common Weapons / Tools / Consumables:** Subclass `SwordItem`, `DaggerItem`, `AxeItem`, `StaffItem`, `PotionItem`, or `ProfessionItem` in `assets/items/catalog.py`.
-   - **Common Armor (`head` | `chest` | `legs` × `cloth` | `leather` | `chain` | `plate`):** Update `ARMOR_SPECS` / `ARMOR_CATALOG` in `assets/items/armor_catalog.py`.
+   - **Common Weapons / Tools / Consumables:** Subclass `SwordItem`, `DaggerItem`, `AxeItem`, `StaffItem`, `PotionItem`, or `ProfessionItem` in `assets/items/catalog.py`. Spec-driven swords, maces, and shields live in `sword_catalog.py`, `mace_catalog.py`, and `shield_catalog.py`.
+   - **Common Armor (`head` | `chest` | `legs` | `hands` | `feet` × `cloth` | `leather` | `chain` | `plate`):** Update `ARMOR_SPECS` / `ARMOR_CATALOG` in `assets/items/armor_catalog.py` (or `handfoot_catalog.py` for hands/feet).
    - **Common Trinkets (`neck` | `ring` | `charm`):** Update `TRINKET_SPECS` / `TRINKET_CATALOG` in `assets/items/trinket_catalog.py`.
    - **Magic / Renowned / Sacred Gear:** Define in `assets/items/magic_catalog.py` (`MAGIC_ARMOR_CATALOG`, `MAGIC_STAFF_CATALOG`, `MAGIC_TRINKET_CATALOG`, `MAGIC_SWORD_CATALOG`, `MAGIC_ITEM_CATALOG`) using `StatRollSpec` and `SpellPoolEntry` (`assets/items/rolls.py`).
    - Register in `ITEM_CATALOG` (`assets/items/catalog.py`), ensure `make_inventory_item(item_id, rng=...)` constructs it cleanly, and export public classes/catalogs in `assets/items/__init__.py`.
@@ -28,7 +28,7 @@ Use this skill whenever adding or modifying weapons (swords, daggers, axes, stav
    - **2D Inventory Icon:** Add/check `icon_key` in `_build_item_icon` (`ui/inventory_ui.py`).
    - **3D Held Mesh (Weapons/Staves/Shields):** Add `elif weapon_id == "<id>":` in `assets/combat/visuals.py` (player viewmodel) and `assets/monsters/visuals/equipment.py` (`build_held_weapon_parts` / `is_staff_weapon_id` / `is_dual_wield_weapon_id` for mercenary/NPC held meshes).
    - **3D Wiki Model (Mandatory):** Verify `_build_item_3d_model` in `wiki/export.py` (around L1784) builds a **single connected** 3D mesh for the item (`test_all_item_3d_models_are_connected` fails on floating/disconnected parts!).
-   - **Vendor Stock (Optional):** Wire into `get_merchant_stock(shop_id)` in `ui/merchant_shop_ui.py` (`faire_weapons`, armor, trinkets, apothecary, or Cantor Orin's magic staves).
+   - **Vendor Stock (Optional):** Vendor shelves are profile-driven via `VendorProfile` / `VENDOR_PROFILES` in `assets/npcs/vendors.py` (resolved by `get_merchant_stock(shop_id)` in `ui/merchant_shop_ui.py`; `get_merchant_pool` is the full-category list for wiki/tests).
    - **Pricing:** set only the RAW `value_copper` / `base_copper` (Common gear sketches ~10-255). `core/economy.py` scales it (x6 gear, x2.5 stackables, then rarity premium for Magic+) and vendors apply buy markup / sell ratio; never hand-multiply prices, never call `item.value_copper` for a shop price (use `vendor_buy_unit_price` / `vendor_sell_unit_price`). Historic items with weak stats just get a high raw base. Keep the rarity ladder ordering (`test_economy_value_ladder_vendor_spread_and_services`).
 4. **Update Pinned Catalog & Stock Count Assertions (`tests/test_items_economy.py` & `tests/test_combat_spells.py`):**
    Locate all affected pinned count assertions with:
