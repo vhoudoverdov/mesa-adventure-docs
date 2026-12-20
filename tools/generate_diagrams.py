@@ -268,7 +268,7 @@ def emit_layer_dependency_graph(
     svg = SvgCanvas(
         1220,
         790,
-        title="Mesa Adventure — Package Dependency & Layer-Boundary UML",
+        title="mesa-adventure — Package Dependency & Layer-Boundary UML",
         subtitle=(
             f"AST-extracted from mesa-adventure@{git_info['sha']} ({git_info['date']})  |  "
             f"Golden Rule violations in pure-Python layer: {len(violations)}"

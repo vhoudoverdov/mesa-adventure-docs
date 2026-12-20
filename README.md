@@ -1,4 +1,4 @@
-# Mesa Adventure — Developer Handbook & Manual Extension Guide
+# mesa-adventure — Developer Handbook & Manual Extension Guide
 
 Welcome to the living architectural handbook for **`mesa-adventure`** (Ursina Engine / Panda3D).
 
