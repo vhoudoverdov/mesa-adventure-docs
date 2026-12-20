@@ -24,8 +24,8 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `0277d6c` (`PR #417` — *feat(dwarven-tomb): overhaul Echoing Caverns into Runeforge Hold with Runeforge Sentinel*, 2026-12-20). Syncs PRs `#412`–`#417`: Moot activity weight rebalance (`#412`), MIT license & streamlined `AGENTS.md` (`#413`–`#415`), 5 diagnostic simulators (`sim_combat`, `sim_loot_crafting`, `sim_emergence_10yr`, `fuzz_state_persistence`, `profile_3d_scenes`) + 10 persistence/save-bloat/Panda3D-light-leak fixes + endgame combat/Alchemy/Tier V–VIII `L32–L80` Sacred & Renowned itemization balance tuning (`#416`), and the Dwarven Mountains tomb overhaul into *The Sunken Runeforge Hold of Ironpeak* with elite construct `RuneforgeSentinel` (`#417`) — **494 unit tests, 74 monsters, 48 spells, 355 catalog / 896 all items**.
-- **Corresponding `mesa-adventure-docs` Commit:** the squash-merge of this sync PR (previous baseline: `89b1588` / PR #411).
+- **Last Synced `mesa-adventure` Commit:** `0fec424` (`PR #422` — *feat: add Yeti Patriarch Alpine world boss and multi-boss event rotation*, 2026-12-20). Adds the Level 38 Alpine Snow Peaks **Yeti Patriarch** world boss (`yeti_patriarch`, `YetiPatriarchVisual`, `YETI_PATRIARCH_SPEC`), automatic multi-boss rotation & `PlayerClaim.spec_id` in `core/world_events.py`, and `/worldevent list` / `/worldevent spawn [event_id]` — **509 unit tests, 75 monsters, 48 spells, 355 catalog / 896 all items**.
+- **Corresponding `mesa-adventure-docs` Commit:** the squash-merge of this sync PR (previous baseline: `0277d6c` / PR #417).
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR.
 
