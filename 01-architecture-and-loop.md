@@ -81,7 +81,7 @@ mesa-adventure/
 │   ├── currency.py                  # Currency (100:1 copper->silver->gold->platinum), CoinDrop
 │   ├── economy.py                   # Central value model: item appraisal, vendor buy/sell spread, income & service prices
 │   ├── emergence.py                 # EmergenceManager (moods, pantry, records, arcs, pulses, notices, ecosystem, world events)
-│   ├── world_events.py              # Reusable hourly WorldEventSim & WorldEventSpec registry (weekly Ogre Warlord world boss)
+│   ├── world_events.py              # Reusable hourly WorldEventSim & WorldEventSpec registry (rotating weekly world bosses: Ogre Warlord, Yeti Patriarch)
 │   ├── dialogue_grammar.py          # Recursive #slot# context-free grammar dialogue generator
 │   ├── history.py                   # WorldCalendar (100d/yr, 24h/d) & WorldHistory Chronicle
 │   ├── save_data.py                 # Atomic JSON load_profile() / save_profile() (~/.mesa-adventure/save.json)
