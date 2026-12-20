@@ -36,7 +36,15 @@ To ensure incremental updates capture **every** architectural and content change
 Follow these steps in order whenever asked to update `mesa-adventure-docs`:
 
 ### Step 1 — Compute the Git Delta in `../mesa-adventure`
-Inspect all commits and modified files between the baseline SHA above and `../mesa-adventure`'s current `HEAD`:
+Run the zero-maintenance drift auditor to compute commits since the baseline SHA above, auto-map changed files to chapters from the table below, diff live catalog/test counts, and check skills mirror parity (strictly read-only on `../mesa-adventure`):
+
+```powershell
+..\mesa-adventure\.venv\Scripts\python.exe tools\check_drift.py
+```
+
+*(Flags: `--json`, `--no-live-counts`, `--sync-skills`, `--fail-on-drift`.)*
+
+Or inspect the raw git delta manually:
 
 ```powershell
 $base = "<sha>"   # Replace with the current Last Synced SHA above
@@ -56,7 +64,7 @@ Use the `diff --stat` output and the matrix below to identify every chapter affe
 | *Cross-cutting counts, new zones, new CLI flags* | `README.md` | Quick Navigation table summaries, live catalog/test counts, CLI cheat sheet, Golden Architectural Rule |
 | `main.py`, `core/player.py`, `core/chat_commands.py`, `core/zone_manager.py`, `core/ursina_headless_shim.py`, `world/mesh_utils.py` | `01-architecture-and-loop.md` | Directory map, lazy zone build/unload & memory rules, coordinate rules, `MesaUrsinaApp` 60 FPS `update()` flow, zone state machine & transitions, hotkey/slash-command tables, CLI flags, Z-fighting & GPU batching invariants |
 | `assets/monsters/*.py` (incl. `mercenary.py`, `visuals/`), `assets/colors.py`, `core/merc_roster.py` | `02-monsters-and-critters.md` | `Monster` ABC parameters/properties (`alive`, `is_player_ally`, `level`/`xp_reward`, slow, shield, `reflects_magic`, `status_slots`), mercenary roster/revive & characteristics, locked chests, 1-level taxonomy (`Undead`, `Beast`, `Humanoid`, `Fiend`, `Ooze`, `Aquatic`, `Critter`, `LootChest`), mercenaries/summons, novel AI hooks, `MONSTER_VISUAL_BUILDERS` 3D rigs, `PaintColor` swatches, manual creation recipes |
-| `assets/weapons/*.py`, `assets/magic/*.py`, `assets/combat/*.py`, `core/blocking.py`, `core/spell_targeting.py`, `core/status_effects.py` | `03-weapons-spells-and-combat.md` | `Weapon` hierarchy, grips & dual-wielding, `Shield` block math, `MagicAttack` & `SpellRank` (`Apprentice` → `Wizard`), affliction/summoning/time/ward/restorative spells, `SpellSlot` charges, ranged physical attacks, `PlayerEffectManager`, ally friendly-fire exclusions, regen/grace rules, `CombatController` pipeline |
+| `assets/weapons/*.py`, `assets/magic/*.py`, `assets/combat/*.py`, `core/blocking.py`, `core/elements.py`, `core/spell_targeting.py`, `core/status_effects.py` | `03-weapons-spells-and-combat.md` | `Weapon` hierarchy, grips & dual-wielding, `Shield` block math, `MagicAttack` & `SpellRank` (`Apprentice` → `Wizard`), affliction/summoning/time/ward/restorative spells, `SpellSlot` charges, ranged physical attacks, `PlayerEffectManager`, ally friendly-fire exclusions, regen/grace rules, `CombatController` pipeline |
 | `assets/professions/*.py` (incl. `cooking.py`, `alchemy.py`, `forgecraft.py`), `core/inventory.py`, `core/currency.py`, `core/leveling.py`, `core/quests.py` | `04-professions-inventory-and-currency.md` | Character level/XP/stat points, `QuestLog`, Cooking, Alchemy, Forgecraft & Salvage, `ProfessionProgress`, Fishing/Mining/Herbalism specs & sessions, 3D specimen builders, `5×5` bag `Inventory` (`active_bag.slots`, `equipped` flag), `100:1` `Currency`, `ProfessionThoughtBubble`, 4th-profession recipe |
 | `world/*.py` (`*_data.py`, `*_scene.py`, `tomb_dungeon.py`, `atmosphere.py`, `*_props.py`, `window_props.py`, `cross_stitch_art.py`, `painted_art.py`, `fog_gate.py`, `tomb_exteriors.py`, `tavern_bar_visuals.py`, `auction_hall_*.py`, `shop_sites.py`, `shop_hall_*.py`), `assets/tavern_bar.py` | `05-world-biomes-and-interiors.md` | 13-biome heightfield & Gaussian blending, `34u` chunk batching & disk caches, cross-zone weather/atmosphere, 25-room `TombDungeon` themes & room clear rules, peaceful interiors (incl. Auction House & 4 specialty shops) & multi-stage structures (elevators/undercrofts/bar seating), travelling jester stops, interior nameplate cleanup, modular procedural prop & texture libraries |
 | `assets/npcs/*.py` (incl. Captain Vane recruiter, `explorer_gear.py`), `core/emergence.py` (Notice Board quests), `core/world_events.py`, `core/blood_moon.py`, `core/guilds.py`, `core/living_dungeons.py`, `core/astral.py`, `core/weather_fronts.py`, `core/explorer_trade.py`, `core/work_orders.py`, `core/inn_stations.py`, `core/caravans.py`, `core/dialogue_grammar.py`, `core/history.py` | `06-living-world-and-emergence.md` | `WandererProfile` explorers & catalog gear, peer-to-peer trading, `TownsfolkNPC`s, `EmergenceManager` (mental state, pantry, arcs, world pulse, notices, guilds/Moots, living dungeons, astral tides, weather fronts, ecology, work orders/consignment/inn stations/caravans, reusable world events / world bosses, Blood Moon), recursive `#slot#` CFG dialogue & rumors, `WorldHistory` Chronicle |
