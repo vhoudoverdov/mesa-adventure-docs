@@ -2,9 +2,9 @@
 
 Welcome to the living architectural handbook for **`mesa-adventure`** (Ursina Engine / Panda3D).
 
-This repository (`mesa-adventure-docs`) is designed so you can open `mesa-adventure` in any standard editor (VS Code, Vim, PyCharm) **years from now with zero AI assistance**, immediately understand how every system fits together, know what every parameter and schema field controls, and confidently build new monsters, items, randomized affixes, spells, professions, biomes, dungeons, interiors, procedural props, and emergent NPC behaviors by hand.
+This repository (`mesa-adventure-docs`) is designed to help you immediately understand how every system in mesa-adventure fits together, understand every parameter and schema field control, and confidently build new monsters, items, randomized affixes, spells, professions, biomes, dungeons, interiors, procedural props, and emergent NPC behaviors.
 
-> **Searchable Web Edition:** Published automatically from `main` via MkDocs Material & GitHub Pages at **https://vhoudoverdov.github.io/mesa-adventure-docs/** (configured in `mkdocs.yml` and `.github/workflows/pages.yml`).
+**[Searchable Web Edition](https://vhoudoverdov.github.io/mesa-adventure-docs/)** is automatically updated and synced with every change to this repository.
 
 ---
 
