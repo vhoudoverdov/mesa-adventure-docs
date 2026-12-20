@@ -232,7 +232,13 @@ Owned by `ItemMarket` (`item_market.auction`), zero-GPU and hourly, turning the 
 * **Pure API & claims:** `list_item`, `place_bid`, `buyout`, and `cancel` return the copper to charge; the caller owns currency and inventory. Won items, sale proceeds, refunds, and unsold pieces wait in `claims` until collected at Auctioneer Perrin Vale (`collect`).
 * **Events, Chronicle & persistence:** `main._update_auction_events` drains `pop_events()`: `won`, `lost`, and `sold` **toast** (the one exception to "never toast" in the item economy); `outbid` and `expired` stay quiet. Renowned+ sales (`CHRONICLE_MIN_RANK = 2`) and new House records go to `pop_chronicle()` (`category="economy"`). Saved inside the `item_market` block under `"auction"` (including `watched` IDs and `vendor_finds`).
 * **Vendor consignments:** when a specialty vendor wins a lot outside their regular shelf, `AuctionHouse._vendor_consign` places it in `vendor_finds[vendor_id]` (max 3 one-off items) until the player buys it (`vendor_sold`).
-* **Tests:** `tests/test_auction_house.py`, `tests/test_auction_house_smoke.py`.
+* **Delve Supply Consignment (`SupplyLot`):** stackable consumables, ammo, and materials can be consigned on the **Supplies** tab (`SUPPLY_PRICE_CAP_MULT = 1.05`, `SUPPLY_SALE_CUT = 0.05` — strictly non-flippable vs vendor `1.10x` commodity buy markup) and are purchased automatically by `LivingDungeonsSim` off-screen delve crews (`purchase_delve_supplies`), paying net proceeds into `claims`.
+* **Tests:** `tests/test_auction_house.py`, `tests/test_auction_house_smoke.py`, `tests/test_delve_consignment.py`.
+
+## 5d. Background Player Economy Loops (`core/work_orders.py`, `core/inn_stations.py`, `core/caravans.py`)
+* **Crafter Work Orders & Shortage Bounties (`core/work_orders.py`):** 8 specialty vendors accept raw gathered `ore`/`herbs`/`fish` + copper fee for 8–16h commissions (bespoke Magic/Renowned gear or elixirs) and post live **Shortage Bounties** whenever a raw input hits `index >= 1.18x` in `MarketSim` (`0.85x fair * index` payout + Guild Deeds, 12h cooldown).
+* **Pinecrest Inn Passive Stations (`core/inn_stations.py`):** Permanent room owners can unlock a Herb Drying Rack, Elixir Aging Cask, and Smelting Crucible that passively refine items inside `profile.inn_stash` on the hourly clock.
+* **Mercenary Supply Runs & Trade Caravans (`core/caravans.py`):** Captain Vane dispatches 4h ecology-scaled Supply Runs (180c) and 6h market/raider/weather-scaled Trade Caravans (350c; hired merc halves ambush risk).
 
 ## 6. Manual Extension Cookbooks
 
