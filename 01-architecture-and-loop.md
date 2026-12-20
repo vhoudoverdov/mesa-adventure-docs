@@ -18,27 +18,27 @@ mesa-adventure/
 │
 ├── assets/                          # Modular game content (Logic + 3D Visuals)
 │   ├── colors.py                    # PaintColor enum (miniature-paint names + RGB perceptual matcher)
-│   ├── items/                       # Full RPG item hierarchy, randomization & 237-item catalog
+│   ├── items/                       # Full RPG item hierarchy, randomization & 355-item catalog
 │   │   ├── base.py                  # Item ABC, ItemRarity (Common/Magic/Renowned/Sacred), Armor/Trinket/Consumable bases
 │   │   ├── rolls.py                 # StatRollSpec, SpellPoolEntry, doubly-random affixes & dynamic pricing
-│   │   ├── catalog.py               # ITEM_CATALOG aggregator, Swords, Staves, Shields, Consumables, make_inventory_item()
+│   │   ├── catalog.py               # ITEM_CATALOG aggregator, Swords, Paired Daggers, Crossbows, Staves, Tools, make_inventory_item()
 │   │   ├── armor_catalog.py         # 80 Common medieval armor items across 8 categories (head/chest/legs)
-│   │   ├── handfoot_catalog.py      # 50 gloves/boots (Caster/Leather/Fighter; Common+Magic+Renowned) as ArmorSpec/MagicArmorSpec data with pinned icon variant + RGB tint
-│   │   ├── shield_catalog.py        # 20 medieval shields (Common/Magic/Renowned) + Forestman's Shield, 5 vendor-stocked
-│   │   ├── mace_catalog.py          # 30 maces (Common/Magic/Renowned); magic maces roll BENEFICIAL spell charges only
+│   │   ├── handfoot_catalog.py      # 56 gloves/boots (Caster/Leather/Fighter; Common+Magic+Renowned+Sacred) as ArmorSpec/MagicArmorSpec data with pinned icon variant + RGB tint
+│   │   ├── shield_catalog.py        # 22 medieval shields (Common/Magic/Renowned/Sacred) + Forestman's Shield, 5 vendor-stocked
+│   │   ├── mace_catalog.py          # 32 maces (Common/Magic/Renowned/Sacred); magic+ maces roll beneficial or holy spell charges
 │   │   ├── trinket_catalog.py       # 20 Common necklaces & charms (10 + 10) inspired by historical amulets
-│   │   ├── magic_catalog.py         # Magic & Renowned staves, wands/distaves/rods (25), armor, trinkets & swords with rolled affixes
+│   │   ├── magic_catalog.py         # 92 Magic/Renowned/Sacred staves, wands/distaves/rods, armor, trinkets & swords with rolled affixes
 │   │   ├── cooking_items.py         # IngredientItem + dish items (COOKING_ITEM_CATALOG, looked up lazily — NOT in ITEM_CATALOG)
 │   │   └── alchemy_items.py         # ReagentItem + PotionBrewItem (pot_*/rg_* ids, lazy like cooking items; vendor reagents added to the apothecary stock)
 │   ├── weapons/
 │   │   ├── base.py                  # Weapon ABC -> MeleeWeapon / RangedWeapon / MagicWeapon + Shield + WEAPON_CATALOG
 │   │   └── __init__.py
 │   ├── magic/
-│   │   ├── spells.py                # SpellRank (Apprentice→Wizard), MagicProjectile, GroundHazard, ChanneledBeam, Summon/Lock spells, 37 spells, SpellSlot
+│   │   ├── spells.py                # SpellRank (Apprentice→Wizard), MagicProjectile, GroundHazard, ChanneledBeam, Summon/Lock/Affliction spells, 48 spells, SpellSlot
 │   │   └── __init__.py
 │   ├── monsters/
 │   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Fiend / Ooze / Aquatic / Critter
-│   │   ├── __init__.py              # MONSTER_TYPES registry (73 species) & spawn_monster() factory
+│   │   ├── __init__.py              # MONSTER_TYPES registry (74 species) & spawn_monster() factory
 │   │   ├── <species>.py             # Pure-Python monster/fiend/ooze/critter/chest subclasses
 │   │   ├── mercenary.py             # Hireable Mercenary base + Torvald (Barbarian), Vex (Rogue), Fennick (Hedge-Mage)
 │   │   └── visuals/                 # Articulated 3D Ursina rigs split by family (+ mercenaries.py) & MONSTER_VISUAL_TYPES registry
@@ -140,12 +140,17 @@ mesa-adventure/
 │   ├── history_book_ui.py           # HistoryBookUI (scrollable parchment Chronicle: shared `CloseToggleButton` + `PadlockToggleButton` on the top-right edge, unlock to drag the book; quest-log-style scrollbar with arrows and draggable thumb, driven from `tick`)
 │   └── thought_bubble.py            # ProfessionThoughtBubble (floating rod/pickaxe/leaf icon over player)
 │
+├── tools/                           # Headless diagnostic simulators & stress-test profilers
+│   ├── sim_economy.py / sim_emergent_systems.py  # Multi-run market & full-year living-world emergence simulators
+│   ├── sim_combat.py / sim_loot_crafting.py      # 10,000-fight 20 Hz arena meta simulator & L1-L99 loot/crafting Monte Carlo
+│   ├── sim_emergence_10yr.py / fuzz_state_persistence.py  # 1,000-day adversarial emergence & 50,000-op save/load state fuzzer
+│   └── profile_3d_scenes.py         # Offscreen OpenGL 33-zone GeomNode draw-call & 5-cycle teardown leak profiler
 ├── wiki/                            # Auto-generated GitHub Pages 3D Explorer's Guide
 │   ├── export.py                    # Headless exporter (via core/ursina_headless_shim.py) -> wiki/data.json
 │   ├── data.json                    # Serialized 3D primitive trees, palettes, stats for all content
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
-    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 482 unit tests
+    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 494 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner executing all 4 smoke suites in one shared app instance (~15-23s)
 ```
 
@@ -320,7 +325,7 @@ Panda3D/Python's main bottleneck is **CPU per-Entity draw-call submission and Py
 6. **Keep Memory Flat (~197 MB Post-Boot): Lazy Interiors, Lazy Modal UIs, Shared Meshes & Proximity Streaming (PR #260/#275/#389/#390):**
    - Interior and dungeon scenes are **not** built at startup. `ZoneSpec` (`core/zone_manager.py`) declaratively carries `scene_factory`, `unload_on_exit`, `on_unload`, `loading_label`, `no_map_toast`, `on_enter`, `on_exit`, and static indoor `sun_rgb` / `ambient_rgb`; `ZoneRegistry.get_scene()` lazily builds a scene on first entry, `set_only_active_scene()` deactivates/unloads the others, and `unload_scene()` frees it. All **9** `TombDungeon` themes are likewise built on demand through `_get_dungeon(theme)` with entry/exit metadata (`seed_offset`, `landmark_id`, `return_zone`, `exit_label`, `exit_toast`, `outdoor_sky`) driven from `DUNGEON_SPECS` (`core/living_dungeons.py`), while `INTERIOR_EXIT_KINDS` unifies interior exit dispatch in `main.py`.
    - Heavy modal and companion UI widget trees (`MercenaryInventoryUI`, `AuctionHouseUI`, `ExplorerTradeUI`, `PersonalStashUI`, `OverworldMiniMap`, `ActiveBuffBarUI`, `SummonBuffBarsUI`, `PlayerSpellAuraVisual`) defer construction via `_ensure_built()` until first opened or active, and `CatchBookUI.close_book()` destroys `_specimen_root` on close.
-   - `world/mesh_utils.py` provides packed vertex buffers (`pack_vertex_arrays`, `make_packed_geom_node`), `release_static_mesh_buffers(mesh)` (drops CPU-side copies after a mesh is generated/combined), and `destroy_scene_light()` so unloaded scenes never leak lights.
+   - `world/mesh_utils.py` provides packed vertex buffers (`pack_vertex_arrays`, `make_packed_geom_node`), `release_static_mesh_buffers(mesh)` (drops CPU-side copies after a mesh is generated/combined), and `destroy_scene_light()` (clears Panda3D `LightAttrib` nodes on **both** `ursina.scene` and `builtins.render`, where Ursina's `AmbientLight`/`DirectionalLight` attach, PR #416) so unloaded interiors/castles/shrines never leak C++ lights, alongside `CombatVisualManager.clear_projectiles()` destroying transient `_nova_waves` and `_bolt_flashes` on zone exits.
    - Overworld ` cones` and `ellipsoids` clone shared unit-mesh templates (`_unit_cone_mesh`, `_unit_ellipsoid_mesh`), and herb nodes / ore deposits build **one unit-scale combined mesh per species / deposit type** attached via `instanceTo`.
    - Ore/herb distance culling and snow-biome checks run at **10 Hz**. Monster visuals are evicted via `_evict_monster_visual(mid)` on removal; stationary overworld NPC rigs stream at `64u` / `90u`, and simulated explorer `WandererVisual` rigs stream at `66u` / `92u` (`0.5 s` cadence in `MMOVisuals._sync_streamed_wanderers`) and evict completely when entering interiors or dungeons.
 
