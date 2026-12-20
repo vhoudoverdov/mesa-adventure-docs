@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 790" width="1220" height="790">
+<defs><marker id="arrow-3B5F9E" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.2 5 L 0 8.8 z" fill="#3B5F9E" /></marker><marker id="arrow-733D9E" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.2 5 L 0 8.8 z" fill="#733D9E" /></marker><marker id="arrow-3D7A47" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.2 5 L 0 8.8 z" fill="#3D7A47" /></marker></defs>
+<rect x="0" y="0" width="1220" height="790" fill="#FAF6EE" rx="10" />
+<rect x="1" y="1" width="1218" height="788" fill="none" stroke="#C9B99F" stroke-width="1.5" rx="10" />
+<text x="28.0" y="36.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">Mesa Adventure — Package Dependency &amp; Layer-Boundary UML</text>
+<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">AST-extracted from mesa-adventure@b7af461 (2026-12-19)  |  Golden Rule violations in pure-Python layer: 0</text>
+<rect x="28.0" y="86.0" width="1164.0" height="215.0" fill="#EEF2FA" stroke="#3B5F9E" stroke-width="1.5" rx="10" stroke-dasharray="6,4" />
+<rect x="40.0" y="75.0" width="470.4" height="22.0" fill="#3B5F9E" stroke="none" stroke-width="1.4" rx="11" />
+<text x="52.0" y="90.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="start">Ursina 3D Scene, Visuals &amp; UI Layer (imports Panda3D / Ursina)</text>
+<rect x="28.0" y="342.0" width="1164.0" height="392.0" fill="#EEF6EE" stroke="#3D7A47" stroke-width="1.5" rx="10" stroke-dasharray="6,4" />
+<rect x="40.0" y="331.0" width="650.4" height="22.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="11" />
+<text x="52.0" y="346.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="start">Pure-Python Engine-Agnostic Layer (Zero Ursina/Panda3D — Unit-Testable &amp; Headless Wiki)</text>
+<path d="M 167.5 260.0 Q 176.2 322.5 155.0 382.0" fill="none" stroke="#3B5F9E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-3B5F9E)" />
+<rect x="136.1" y="313.0" width="65.3" height="17.5" fill="#FFFDF8" stroke="#3B5F9E" stroke-width="1.0" rx="8.75" />
+<text x="168.7" y="325.1" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" font-style="normal" fill="#3B5F9E" text-anchor="middle">1 imports</text>
+<path d="M 167.5 260.0 Q 394.9 330.7 627.5 382.0" fill="none" stroke="#3B5F9E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-3B5F9E)" />
+<rect x="363.6" y="317.1" width="65.3" height="17.5" fill="#FFFDF8" stroke="#3B5F9E" stroke-width="1.0" rx="8.75" />
+<text x="396.2" y="329.2" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" font-style="normal" fill="#3B5F9E" text-anchor="middle">2 imports</text>
+<path d="M 452.5 260.0 Q 747.7 435.2 1067.5 560.0" fill="none" stroke="#3B5F9E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-3B5F9E)" />
+<rect x="718.4" y="413.8" width="71.0" height="17.5" fill="#FFFDF8" stroke="#3B5F9E" stroke-width="1.0" rx="8.75" />
+<text x="753.9" y="425.9" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" font-style="normal" fill="#3B5F9E" text-anchor="middle">13 imports</text>
+<path d="M 752.5 260.0 Q 697.0 328.2 627.5 382.0" fill="none" stroke="#3B5F9E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-3B5F9E)" />
+<rect x="658.0" y="315.8" width="71.0" height="17.5" fill="#FFFDF8" stroke="#3B5F9E" stroke-width="1.0" rx="8.75" />
+<text x="693.5" y="327.9" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" font-style="normal" fill="#3B5F9E" text-anchor="middle">13 imports</text>
+<path d="M 1047.5 260.0 Q 590.1 376.8 155.0 560.0" fill="none" stroke="#3B5F9E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-3B5F9E)" />
+<rect x="560.2" y="384.7" width="71.0" height="17.5" fill="#FFFDF8" stroke="#3B5F9E" stroke-width="1.0" rx="8.75" />
+<text x="595.7" y="396.7" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" font-style="normal" fill="#3B5F9E" text-anchor="middle">12 imports</text>
+<path d="M 857.5 382.0 Q 939.0 300.0 1047.5 260.0" fill="none" stroke="#733D9E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4,3" marker-end="url(#arrow-733D9E)" />
+<rect x="898.8" y="301.7" width="93.8" height="17.5" fill="#FFFDF8" stroke="#733D9E" stroke-width="1.0" rx="8.75" />
+<text x="945.7" y="313.8" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" font-style="normal" fill="#733D9E" text-anchor="middle">ShimEntity (1)</text>
+<path d="M 155.0 497.0 Q 155.0 528.5 155.0 560.0" fill="none" stroke="#3D7A47" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-3D7A47)" />
+<rect x="137.0" y="519.8" width="36.0" height="17.5" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.0" rx="8.75" />
+<text x="155.0" y="531.8" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" font-style="normal" fill="#3D7A47" text-anchor="middle">1</text>
+<path d="M 155.0 497.0 Q 269.4 540.1 390.0 560.0" fill="none" stroke="#3D7A47" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-3D7A47)" />
+<rect x="252.9" y="525.5" width="36.0" height="17.5" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.0" rx="8.75" />
+<text x="270.9" y="537.6" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" font-style="normal" fill="#3D7A47" text-anchor="middle">1</text>
+<path d="M 390.0 497.0 Q 612.8 544.3 840.0 560.0" fill="none" stroke="#3D7A47" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-3D7A47)" />
+<rect x="595.9" y="527.7" width="36.0" height="17.5" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.0" rx="8.75" />
+<text x="613.9" y="539.7" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" font-style="normal" fill="#3D7A47" text-anchor="middle">2</text>
+<path d="M 1075.0 497.0 Q 1071.2 528.5 1067.5 560.0" fill="none" stroke="#3D7A47" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-3D7A47)" />
+<rect x="1053.2" y="519.8" width="36.0" height="17.5" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.0" rx="8.75" />
+<text x="1071.2" y="531.8" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" font-style="normal" fill="#3D7A47" text-anchor="middle">5</text>
+<path d="M 940.0 629.0 Q 952.5 629.0 965.0 629.0" fill="none" stroke="#3D7A47" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-3D7A47)" />
+<rect x="934.5" y="620.2" width="36.0" height="17.5" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.0" rx="8.75" />
+<text x="952.5" y="632.3" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" font-style="normal" fill="#3D7A47" text-anchor="middle">6</text>
+<path d="M 260.0 629.0 Q 612.5 653.0 965.0 629.0" fill="none" stroke="#3D7A47" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-3D7A47)" />
+<rect x="594.5" y="632.2" width="36.0" height="17.5" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.0" rx="8.75" />
+<text x="612.5" y="644.3" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" font-style="normal" fill="#3D7A47" text-anchor="middle">2</text>
+<rect x="50.0" y="122.0" width="235.0" height="138.0" fill="#FFFDF8" stroke="#3B5F9E" stroke-width="1.6" rx="8" />
+<text x="62.0" y="143.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">main.py</text>
+<rect x="233.0" y="129.0" width="44.0" height="18.0" fill="#3B5F9E" stroke="none" stroke-width="1.4" rx="9" />
+<text x="255.0" y="141.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">2 py</text>
+<line x1="60.0" y1="151.0" x2="275.0" y2="151.0" stroke="#3B5F9E" stroke-width="0.7" stroke-dasharray="2,2" />
+<text x="62.0" y="166.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">MesaUrsinaApp 60 FPS loop</text>
+<text x="62.0" y="180.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Input routing &amp; hotkeys</text>
+<text x="62.0" y="195.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Zone transitions &amp; toasts</text>
+<text x="62.0" y="209.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Calls EmergenceManager tick</text>
+<rect x="325.0" y="122.0" width="255.0" height="138.0" fill="#FFFDF8" stroke="#3B5F9E" stroke-width="1.6" rx="8" />
+<text x="337.0" y="143.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">ui/</text>
+<rect x="526.0" y="129.0" width="46.0" height="18.0" fill="#3B5F9E" stroke="none" stroke-width="1.4" rx="9" />
+<text x="549.0" y="141.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">28 py</text>
+<line x1="335.0" y1="151.0" x2="570.0" y2="151.0" stroke="#3B5F9E" stroke-width="0.7" stroke-dasharray="2,2" />
+<text x="337.0" y="166.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">camera.ui HUD &amp; modals</text>
+<text x="337.0" y="180.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">ModalManager &amp; ui_layer bins</text>
+<text x="337.0" y="195.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Chronicle, Auction, Shop UI</text>
+<text x="337.0" y="209.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">status_icons &amp; spell_fx_shapes</text>
+<rect x="620.0" y="122.0" width="265.0" height="138.0" fill="#FFFDF8" stroke="#3B5F9E" stroke-width="1.6" rx="8" />
+<text x="632.0" y="143.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">world/*_scene &amp; *_props</text>
+<rect x="831.0" y="129.0" width="46.0" height="18.0" fill="#3B5F9E" stroke="none" stroke-width="1.4" rx="9" />
+<text x="854.0" y="141.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">31 py</text>
+<line x1="630.0" y1="151.0" x2="875.0" y2="151.0" stroke="#3B5F9E" stroke-width="0.7" stroke-dasharray="2,2" />
+<text x="632.0" y="166.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">34u GPU chunk batching</text>
+<text x="632.0" y="180.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Lazy interior &amp; tomb scenes</text>
+<text x="632.0" y="195.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">mesh_utils teardown &amp; instancing</text>
+<text x="632.0" y="209.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">7 procedural prop libraries</text>
+<rect x="925.0" y="122.0" width="245.0" height="138.0" fill="#FFFDF8" stroke="#3B5F9E" stroke-width="1.6" rx="8" />
+<text x="937.0" y="143.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">assets/*/visuals</text>
+<rect x="1116.0" y="129.0" width="46.0" height="18.0" fill="#3B5F9E" stroke="none" stroke-width="1.4" rx="9" />
+<text x="1139.0" y="141.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">21 py</text>
+<line x1="935.0" y1="151.0" x2="1160.0" y2="151.0" stroke="#3B5F9E" stroke-width="0.7" stroke-dasharray="2,2" />
+<text x="937.0" y="166.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">MONSTER_VISUAL_BUILDERS</text>
+<text x="937.0" y="180.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Articulated blocky 3D rigs</text>
+<text x="937.0" y="195.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Specimen &amp; tavern bar visuals</text>
+<text x="937.0" y="209.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Exported via ShimEntity</text>
+<rect x="50.0" y="382.0" width="210.0" height="115.0" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.6" rx="8" />
+<text x="62.0" y="403.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">assets/combat</text>
+<rect x="208.0" y="389.0" width="44.0" height="18.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="9" />
+<text x="230.0" y="401.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">2 py</text>
+<line x1="60.0" y1="411.0" x2="250.0" y2="411.0" stroke="#3D7A47" stroke-width="0.7" stroke-dasharray="2,2" />
+<text x="62.0" y="426.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">CombatController pipeline</text>
+<text x="62.0" y="440.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Damage, loot &amp; party threat</text>
+<text x="62.0" y="455.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Ally friendly-fire guards</text>
+<rect x="285.0" y="382.0" width="210.0" height="115.0" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.6" rx="8" />
+<text x="297.0" y="403.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">assets/npcs</text>
+<rect x="443.0" y="389.0" width="44.0" height="18.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="9" />
+<text x="465.0" y="401.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">5 py</text>
+<line x1="295.0" y1="411.0" x2="485.0" y2="411.0" stroke="#3D7A47" stroke-width="0.7" stroke-dasharray="2,2" />
+<text x="297.0" y="426.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">TownsfolkNPC &amp; vendors</text>
+<text x="297.0" y="440.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">MMOSimulator explorers</text>
+<text x="297.0" y="455.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">5-slot ExplorerGear</text>
+<rect x="520.0" y="382.0" width="215.0" height="115.0" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.6" rx="8" />
+<text x="532.0" y="403.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">world/*_data &amp; tomb</text>
+<rect x="681.0" y="389.0" width="46.0" height="18.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="9" />
+<text x="704.0" y="401.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">13 py</text>
+<line x1="530.0" y1="411.0" x2="725.0" y2="411.0" stroke="#3D7A47" stroke-width="0.7" stroke-dasharray="2,2" />
+<text x="532.0" y="426.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">13-biome heightfield</text>
+<text x="532.0" y="440.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">25-room TombDungeon + layouts</text>
+<text x="532.0" y="455.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">atmosphere &amp; shop_sites</text>
+<rect x="760.0" y="382.0" width="195.0" height="115.0" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.6" rx="8" />
+<text x="772.0" y="403.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">wiki/</text>
+<rect x="903.0" y="389.0" width="44.0" height="18.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="9" />
+<text x="925.0" y="401.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">1 py</text>
+<line x1="770.0" y1="411.0" x2="945.0" y2="411.0" stroke="#3D7A47" stroke-width="0.7" stroke-dasharray="2,2" />
+<text x="772.0" y="426.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Headless export.py</text>
+<text x="772.0" y="440.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Uses ursina_headless_shim</text>
+<text x="772.0" y="455.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Outputs wiki/data.json</text>
+<rect x="980.0" y="382.0" width="190.0" height="115.0" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.6" rx="8" />
+<text x="992.0" y="403.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">assets/professions</text>
+<rect x="1118.0" y="389.0" width="44.0" height="18.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="9" />
+<text x="1140.0" y="401.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">8 py</text>
+<line x1="990.0" y1="411.0" x2="1160.0" y2="411.0" stroke="#3D7A47" stroke-width="0.7" stroke-dasharray="2,2" />
+<text x="992.0" y="426.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Fishing, Mining, Herbalism</text>
+<text x="992.0" y="440.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Cooking, Alchemy, Forgecraft</text>
+<text x="992.0" y="455.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Catch Book specs &amp; sessions</text>
+<rect x="50.0" y="560.0" width="210.0" height="138.0" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.6" rx="8" />
+<text x="62.0" y="581.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">assets/monsters</text>
+<rect x="206.0" y="567.0" width="46.0" height="18.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="9" />
+<text x="229.0" y="579.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">73 py</text>
+<line x1="60.0" y1="589.0" x2="250.0" y2="589.0" stroke="#3D7A47" stroke-width="0.7" stroke-dasharray="2,2" />
+<text x="62.0" y="604.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Monster ABC (73 species)</text>
+<text x="62.0" y="618.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Mercenary &amp; Boss AI hooks</text>
+<text x="62.0" y="633.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">ko_pose &amp; status_slots</text>
+<rect x="285.0" y="560.0" width="210.0" height="138.0" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.6" rx="8" />
+<text x="297.0" y="581.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">assets/magic</text>
+<rect x="443.0" y="567.0" width="44.0" height="18.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="9" />
+<text x="465.0" y="579.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">2 py</text>
+<line x1="295.0" y1="589.0" x2="485.0" y2="589.0" stroke="#3D7A47" stroke-width="0.7" stroke-dasharray="2,2" />
+<text x="297.0" y="604.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">48 MagicAttack spells</text>
+<text x="297.0" y="618.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Projectiles, beams, wards</text>
+<text x="297.0" y="633.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Afflictions, summons, time</text>
+<rect x="520.0" y="560.0" width="195.0" height="138.0" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.6" rx="8" />
+<text x="532.0" y="581.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">assets/weapons</text>
+<rect x="663.0" y="567.0" width="44.0" height="18.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="9" />
+<text x="685.0" y="579.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">2 py</text>
+<line x1="530.0" y1="589.0" x2="705.0" y2="589.0" stroke="#3D7A47" stroke-width="0.7" stroke-dasharray="2,2" />
+<text x="532.0" y="604.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Melee, Ranged, Staff</text>
+<text x="532.0" y="618.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Maces, Wands, Crossbow</text>
+<text x="532.0" y="633.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Grips &amp; dual-wield math</text>
+<rect x="740.0" y="560.0" width="200.0" height="138.0" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.6" rx="8" />
+<text x="752.0" y="581.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">assets/items</text>
+<rect x="886.0" y="567.0" width="46.0" height="18.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="9" />
+<text x="909.0" y="579.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">14 py</text>
+<line x1="750.0" y1="589.0" x2="930.0" y2="589.0" stroke="#3D7A47" stroke-width="0.7" stroke-dasharray="2,2" />
+<text x="752.0" y="604.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">ITEM_CATALOG &amp; lazy items</text>
+<text x="752.0" y="618.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Doubly-random rolls.py</text>
+<text x="752.0" y="633.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">5 armor slots &amp; affixes</text>
+<rect x="965.0" y="560.0" width="205.0" height="138.0" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.6" rx="8" />
+<text x="977.0" y="581.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">core/</text>
+<rect x="1116.0" y="567.0" width="46.0" height="18.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="9" />
+<text x="1139.0" y="579.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">45 py</text>
+<line x1="975.0" y1="589.0" x2="1160.0" y2="589.0" stroke="#3D7A47" stroke-width="0.7" stroke-dasharray="2,2" />
+<text x="977.0" y="604.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Player, Inventory, Currency</text>
+<text x="977.0" y="618.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Emergence, Market, Auction</text>
+<text x="977.0" y="633.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Threat, Blocking, StatusFX</text>
+<text x="977.0" y="647.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">ZoneRegistry &amp; Persistence</text>
+<rect x="379.4" y="311.8" width="461.3" height="18.5" fill="#FFFDF8" stroke="#2E7D32" stroke-width="1.0" rx="9.25" />
+<text x="610.0" y="324.7" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#2E7D32" text-anchor="middle">VERIFIED: 0 unauthorized ursina/panda3d imports in pure-Python packages</text>
+<line x1="24.0" y1="760.0" x2="1196.0" y2="760.0" stroke="#E6DDD0" stroke-width="1.0" />
+<text x="28.0" y="778.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@b7af461 (2026-12-19) | Total scanned modules: 252 | Cross-package edges: 85</text>
+</svg>

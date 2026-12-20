@@ -187,6 +187,8 @@ Located on the trade road between Crownwatch Village and Dark Forest, the Faire 
 
 ## 5. Economy & Value Model (`core/economy.py`)
 
+![Item Appraisal & Dynamic Pricing Dataflow](diagrams/architecture/item-pricing-dataflow.svg)
+
 Everything is in copper. `InventoryItem.value_copper` is an item's **fair appraised value**; vendors never trade at exactly that.
 
 | Concept | Rule |
@@ -209,6 +211,8 @@ Everything is in copper. `InventoryItem.value_copper` is an item's **fair apprai
 
 ## 5b. Living Market (`core/market.py`)
 A background NPC trade simulation layered over the section-5 value model. Zero GPU/entities: `EmergenceManager.tick_game_hours` feeds `MarketSim.tick_hours`, which runs whole in-game-hour steps (a few dozen float ops; sleeping 8h = 8 steps, capped at 72).
+
+![Living Market 100-Day Price Index Baseline](diagrams/emergence/economy-price-index-baseline.svg)
 
 * **Goods:** `ore, herbs, fish` (raw; herbs/fish/meals spoil) -> `steel, tonics, elixirs, meals` -> `arms, armor, charms`. `good_for_item(item)` maps weapon/ammo -> arms, armor/shield -> armor, trinket -> charms, dish -> meals, alchemy potions and reagents -> elixirs, other consumables -> tonics, ingredients -> fish/herbs.
 * **Actors (no new entities):** `GATHERERS` (explorer handles gather raw goods virtually), `CRAFTERS` (smiths, Garrick, Toren, Vespera, Mireille, Sable, Bramwell, Tomas, baker_marta convert inputs to outputs). Producers respond to price, the population buys less when goods are dear, so the loop self-corrects.

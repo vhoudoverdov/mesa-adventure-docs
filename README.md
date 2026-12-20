@@ -21,6 +21,21 @@ This repository (`mesa-adventure-docs`) is designed so you can open `mesa-advent
 
 ---
 
+## Programmatic Diagrams & Baseline Charts (`diagrams/`)
+
+Alongside the Markdown chapters, [`diagrams/`](diagrams/README.md) contains **ad-hoc, programmatically generated** `.svg` + `.mmd` architecture diagrams and living-world balance charts built read-only from `../mesa-adventure` via [`tools/generate_diagrams.py`](tools/generate_diagrams.py):
+
+- **Architecture & UML (`diagrams/architecture/`):** [Package Dependency & Layer-Boundary UML](diagrams/architecture/layer-dependency-graph.svg) (AST-extracted), [60 FPS Frame & Hourly Tick Sequence](diagrams/architecture/frame-and-tick-sequence.svg), [Combat, Threat & Affliction Pipeline](diagrams/architecture/combat-threat-affliction-pipeline.svg), [Zone Lifecycle & Teardown State Machine](diagrams/architecture/zone-lifecycle-state-machine.svg), and [Item Catalogs & Pricing Dataflow](diagrams/architecture/item-pricing-dataflow.svg).
+- **Emergence & Economy Baselines (`diagrams/emergence/`):** [EmergenceManager Causal Loop Map](diagrams/emergence/emergence-causal-loops.svg), [Economy Price-Index Baseline](diagrams/emergence/economy-price-index-baseline.svg), and [Emergent Systems Multi-Run Baseline](diagrams/emergence/emergent-systems-baseline.svg).
+
+Refresh them ad-hoc when major architecture or economy baselines change:
+
+```powershell
+..\mesa-adventure\.venv\Scripts\python.exe tools\generate_diagrams.py
+```
+
+---
+
 ## Local Development Cheat Sheet (VS Code / Terminal)
 
 Assuming `mesa-adventure` is cloned next to this documentation repo:

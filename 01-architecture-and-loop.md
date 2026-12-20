@@ -6,6 +6,8 @@ This chapter explains how `mesa-adventure` is structured on disk, how coordinate
 
 ## 1. Repository Directory Map
 
+![Architectural Layer Dependency Graph](diagrams/architecture/layer-dependency-graph.svg)
+
 ```text
 mesa-adventure/
 ├── main.py                          # Entry point & MesaUrsinaApp coordinator (game loop, inputs, zone transitions)
@@ -180,6 +182,8 @@ Understanding Ursina/Panda3D's coordinate space avoids 90% of spatial bugs when 
 
 `MesaUrsinaApp.current_zone` is one of **thirteen** registered zone IDs (`overworld`, `tomb`, `tavern`, `library`, `temple`, `fortress`, `bell_shrine`, `castle`, `auction_hall`, `shop_tailor`, `shop_tanner`, `shop_lodge`, `shop_forge`) managed by `ZoneRegistry` (`core/zone_manager.py`):
 
+![Zone Lifecycle State Machine](diagrams/architecture/zone-lifecycle-state-machine.svg)
+
 ```mermaid
 stateDiagram-v2
     [*] --> overworld
@@ -228,6 +232,8 @@ When transitioning zones (`enter_tomb`, `enter_tavern`, `enter_library`, `enter_
 ## 4. Per-Frame Execution Order (`MesaUrsinaApp.update`)
 
 Every frame Ursina calls `update()` in `main.py` (L2341), which delegates to `app.update()` (L1866). Notice how `dt` is clamped (`dt = max(1e-4, min(0.05, utime.dt))`) so window drags or alt-tabs never tunnel physics through walls:
+
+![Per-Frame & Multi-Rate Tick Sequence](diagrams/architecture/frame-and-tick-sequence.svg)
 
 ```mermaid
 flowchart TD
