@@ -27,10 +27,10 @@ Select-String -Path assets\magic\spells.py -Pattern 'class \w+|SPELL_CATALOG\s*=
 3. **Combat Resolution & Buff/Effect Wiring:**
    - **Projectiles / `GroundHazard` / `ChanneledBeam` / Novas (`assets/combat/controller.py`):** Verify player casts scale with `CharacterStats` Magic (`core/stats.py`), exclude `is_player_ally` from friendly fire, and respect `room_entry_grace_timer`.
    - **Summons:** `SummonSpell.spawn_summon(x, z, y)` takes `(x, z, y)` and returns `(monster, is_hostile)`.
-   - **Buffs & Debuffs (`core/player_effects.py`, `assets/monsters/base.py`, `ui/buff_bar_ui.py`):**
+   - **Buffs, Debuffs & Afflictions (`core/player_effects.py`, `core/status_effects.py`, `assets/monsters/base.py`, `ui/buff_bar_ui.py`, `ui/status_icons.py`):**
      - Enforce **"Refresh, Never Stack"**: `PlayerEffectManager.apply_spell` keys `self.active` by `spell_id` (resetting duration rather than stacking icons or multipliers); monster timers use `max(timer, duration)`.
      - Verify faction targeting in `MagicAttack.can_cast_on(caster_faction, target_faction, is_manual_player)`.
-     - If adding a new HUD buff/debuff effect type, check icon rendering and debuff right-click dismissal guard in `ui/buff_bar_ui.py`.
+     - Affliction spells map through `SPELL_STATUS_KIND` (`core/status_effects.py`), render shared 3D auras via `ui/spell_fx_shapes.py` (`build_status_glyph`), and resolve 10×10 pixel-art 2D HUD icons via `ui/status_icons.py` (`resolve_icon_art`, shared by buff bar, monster HUD, and merc stats; check debuff right-click dismissal guard in `ui/buff_bar_ui.py`).
    - **Gear Spell Pools (Optional):** To allow Magic Staves or Trinkets to roll the spell, add a `SpellPoolEntry` in `assets/items/magic_catalog.py` (`assets/items/rolls.py`).
 4. **Wiki Exporter (`wiki/export.py`):**
    - Check `_extract_spells` (find line with `Select-String -Path wiki\export.py -Pattern 'def _extract_spells'`) if the spell introduces a custom visual silhouette beyond standard rank projectiles or orbiting aura bars.

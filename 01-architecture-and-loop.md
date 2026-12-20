@@ -123,8 +123,9 @@ mesa-adventure/
 │   ├── buff_bar_ui.py               # PlayerHealthBarUI (draggable), ActiveBuffBarUI, PlayerSpellAuraVisual, ClericDialogUI
 │   ├── character_screens.py         # CharacterTabStrip + Equipment / Stats (point allocation) / Quest Log pages
 │   ├── mercenary_ui.py              # Hire cards (3 mercenaries), draggable merc HP bar & merc inventory window
-│   ├── cooking_ui.py                # Campfire Cooking + Alchemy window (5 slots; Tab switches mode)
+│   ├── cooking_ui.py                # Campfire Cooking + Alchemy + Forge window (5 slots; Tab switches mode)
 │   ├── alchemy_icons.py             # 2D icons for potions/reagents (alch_potion:/alch_reagent: keys)
+│   ├── status_icons.py              # 10x10 pixel-art 2D HUD icons for all buffs/debuffs (shared by BuffBar, monster HUD, merc stats)
 │   ├── split_stack_modal.py         # Stack-splitting modal & cross-inventory placement
 │   ├── game_cursor.py               # Zero-cost OS hardware cursors (steel gauntlet / spell-target reticle)
 │   ├── ingredient_icons.py / item_icon_variants.py  # Per-species fish/herb icons & 20-variant armor/staff/necklace/charm icons
@@ -132,7 +133,7 @@ mesa-adventure/
 │   ├── spell_fx_shapes.py          # SINGLE SOURCE OF TRUTH for spell FX geometry/animation shared by player auras & monster auras (fervor cross, arrows, rising rings, orbit motes, frozen clock)
 │   ├── map_ui.py                    # FullMapOverlay, OverworldMiniMap (draggable), TombBlockMiniMap (draggable)
 │   ├── inventory_ui.py              # InventoryUI (draggable 5x5 grid, equip slots, rarity borders, Ctrl-to-Compare)
-│   ├── catch_book.py                # CatchBookUI (underground studio stage at Y=-240 + Fish/Mine/Herb tabs)
+│   ├── catch_book.py                # CatchBookUI (underground studio stage at Y=-240 + 2-row Gathering [1-3] / Crafting [4-6] tabs)
 │   ├── tavern_lodging_ui.py         # InnLodgingUI, PersonalStashUI, TavernNoticeBoardUI
 │   ├── history_book_ui.py           # HistoryBookUI (scrollable parchment Chronicle: shared `CloseToggleButton` + `PadlockToggleButton` on the top-right edge, unlock to drag the book; quest-log-style scrollbar with arrows and draggable thumb, driven from `tick`)
 │   └── thought_bubble.py            # ProfessionThoughtBubble (floating rod/pickaxe/leaf icon over player)
@@ -142,7 +143,7 @@ mesa-adventure/
 │   ├── data.json                    # Serialized 3D primitive trees, palettes, stats for all content
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
-    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 396 unit tests
+    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 482 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner executing all 4 smoke suites in one shared app instance (~15-23s)
 ```
 

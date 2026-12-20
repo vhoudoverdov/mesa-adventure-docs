@@ -24,7 +24,7 @@ Follow [run-tests](../run-tests/SKILL.md) so output stays quiet (`-q -b`) and al
    cd c:\Users\sysop\.gemini\antigravity-ide\mesa-adventure; .venv\Scripts\python.exe -m unittest -q -b tests/test_mesa.py
    ```
    *(Covers core gameplay math, AI, combat/spells, item rolls & pinned catalog/vendor counts, professions, save roundtrips, emergence, Wiki checks, and `test_no_undefined_names_across_codebase`.)*
-3. **Run the off-screen OpenGL Ursina startup & scene/UI smoke test (~40s):**
+3. **Run the off-screen OpenGL Ursina startup & scene/UI smoke test (~15–23s):**
    ```powershell
    cd c:\Users\sysop\.gemini\antigravity-ide\mesa-adventure; .venv\Scripts\python.exe -m unittest -q -b tests/test_smoke.py
    ```
