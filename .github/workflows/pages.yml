@@ -43,7 +43,16 @@ jobs:
       - name: Install MkDocs Material
         run: pip install --no-cache-dir "mkdocs>=1.6,<2" "mkdocs-material>=9.5,<10"
 
+      - name: Stage handbook Markdown & diagrams
+        run: |
+          rm -rf .mkdocs_docs
+          mkdir -p .mkdocs_docs
+          cp README.md 0*.md .mkdocs_docs/
+          cp -r diagrams .mkdocs_docs/diagrams
+
       - name: Build static site
+        env:
+          NO_MKDOCS_2_WARNING: "1"
         run: mkdocs build --site-dir site
 
       - name: Upload GitHub Pages artifact
