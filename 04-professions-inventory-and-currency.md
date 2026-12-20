@@ -2,7 +2,7 @@
 
 Discovery professions are the relaxed heart of `mesa-adventure`. Fishing, Mining, and Herbalism all plug into one shared progression, record-keeping, Catch Book, and Explorer's Guide framework. **Cooking** is a fourth, *secondary* profession that consumes the fish and herbs those three produce, and **Alchemy** is a fifth that turns herbs plus apothecary reagents into potions. This chapter also owns the **character level / XP / stat-point** layer that lives on `PlayerProfile`.
 
-> **See also [08 — Items, Randomization, Character Stats & Economy](08-items-randomization-and-economy.md)** for the full 237-item RPG taxonomy, `ItemRarity` tiers, Diablo II-style affix/spell rolling (`assets/items/rolls.py`), 4-stat character sheet (`core/stats.py`), Grand Merchant Faire bartering, and Ctrl-to-Compare gear tooltips.
+> **See also [08 — Items, Randomization, Character Stats & Economy](08-items-randomization-and-economy.md)** for the full 319-item RPG taxonomy, `ItemRarity` tiers, Diablo II-style affix/spell rolling (`assets/items/rolls.py`), 4-stat character sheet (`core/stats.py`), Grand Merchant Faire bartering, and Ctrl-to-Compare gear tooltips.
 
 ---
 
@@ -50,7 +50,8 @@ classDiagram
 - **`RARITY_XP`**: `common = 25`, `uncommon = 55`, `rare = 120`, `mythic = 260`
   - Fishing & Mining double XP (`2x`) on Shiny specimens; Herbalism adds `+50%` Shiny bonus + `+8 XP` first-discovery bonus.
 - **`xp_for_next_level(level)`**: `90 + (level - 1) * 65 + ((level - 1) ** 2) * 20` (Lv 1→2 = `90 XP`, Lv 2→3 = `175 XP`, Lv 5→6 = `670 XP`).
-- **Universal Measurement Field (`SpecimenRecord.best_cm`):** Every specimen across all professions shares `profile.catalog[species_id]`. `best_cm` stores **centimeters (`cm`)** for Fish, **carats (`ct`)** for Minerals, and **grams (`g`)** for Herbs!
+- **Universal Measurement Field (`SpecimenRecord.best_metric` / `best_cm`):** Every specimen across all 5 professions shares `profile.catalog[species_id]`. `best_metric` (persisted as `best_cm` for save compatibility) stores **centimeters (`cm`)** for Fish, **carats (`ct`)** for Minerals, **grams (`g`)** for Herbs, **healing (`HP`)** for Cooking dishes, and **duration (`s`)** for Alchemy potions.
+- **Declarative Profession Registry (`ProfessionSpec`, `PROFESSION_SPECS`, `PROFESSION_REGISTRY`, `PROFESSION_IDS` in `assets/professions/core.py`):** Each profession declares `(id, label, short_tab, hotkey_num, tab_x, metric_unit, shiny_label, is_gathering, stage_scale, stage_offset)`, driving `CatchBookUI` tabs (`[1]`–`[5]`) and the unified 5-profession level readout on the Character window's `StatsPage` (`ui/character_screens.py`).
 
 ### Character Level, XP & Stat Points (`core/leveling.py`, `PlayerProfile`)
 Separate from per-profession `ProfessionProgress.level`, the **character** has its own level `1–99` (`MIN_LEVEL`/`MAX_LEVEL`):
@@ -63,12 +64,12 @@ Separate from per-profession `ProfessionProgress.level`, the **character** has i
 ### Quests (`core/quests.py`)
 Engine-agnostic quest layer, persisted as `PlayerProfile.quest_log` → `save.json["quest_log"]`:
 - `QuestObjective` (`kind`, target, `progress`, `goal`, `advance()`, `matches()`), `Quest` (`category` ∈ `gathering | hunting | delivery | dungeon | exploration | crafting | misc`, `term` `short|long`, `source_type` `notice_board|npc|world`, `status` `available → active → turned_in`, `xp_reward`, `reward_copper`, `reward_items`, `repeatable`, optional `condition` callback) and `QuestLog`.
-- **Flow:** the Pinecrest Notice Board offers `available` quests; `QuestLog.accept()` moves one to `active`; gameplay hooks call `record_gather()`, `record_monster_defeat()`, `record_delivery()`, `record_dungeon_complete()`; `ready_to_turn_in(source_id)` / `turn_in()` pay out at the source. Legacy `TavernNotice` dicts upgrade through `Quest.from_legacy_notice_dict()` (`LEGACY_NOTICE_KIND_MAP`) and `EmergenceManager.ensure_notices(quest_log)` keeps the board stocked.
+- **Flow:** the Pinecrest Notice Board offers `available` quests; `QuestLog.accept()` moves one to `active`; gameplay hooks call `record_gather()`, `record_craft()` (wired to `CookingUI.on_crafted` so Cooking and Alchemy crafts score Guild deed hooks alongside gathering), `record_monster_defeat()`, `record_delivery()` (routed through `main._try_deliver_quest_to_npc` across all indoor and overworld NPCs), and `record_dungeon_complete()`; `ready_to_turn_in(source_id)` / `turn_in()` pay out at the source. Legacy `TavernNotice` dicts upgrade through `Quest.from_legacy_notice_dict()` (`LEGACY_NOTICE_KIND_MAP`) and `EmergenceManager.ensure_notices(quest_log)` keeps the board stocked.
 - **Mercenary turn-in errand:** with a hired mercenary and the player outdoors, the Quest Log page's bottom button pays the merc a fee to turn in every ready quest and go away for a while; see docs ch. 02 §2.5 and `core/merc_errand.py`.
 
 ---
 
-## 2. Atomic Schemas of the Four Professions
+## 2. Atomic Schemas of the Five Professions
 
 ### 2.1 Fishing (`assets/professions/fishing.py`)
 - **`FishSpecies` frozen dataclass (24 species in `FISH_CATALOG`):**
@@ -199,8 +200,8 @@ If you ever want to add a whole new discovery profession, follow these exact 8 t
 6. **Wire `[F]` Interaction & Loop in `main.py`:**
    - Initialize `self.profile.get_profession("entomology")` in `MesaUrsinaApp.__init__` (L137).
    - Call `tick_bugs(self.world_data.bug_nodes, dt)` in `MesaUrsinaApp.update` (L1891).
-   - Add `_handle_bug_button()` and call it inside `_handle_contextual_action()` (`main.py` L1250), plus add proximity detection in `_compute_profession_thought()` and `_compute_contextual_hint()`.
-7. **Add Tab `[4]` to `CatchBookUI` (`ui/catch_book.py`):**
-   - Add `("entomology", "[4] Bug", ...)` to `self._tab_buttons` (`L145`), handle `key == "4"` in `main.py` (L1551), and add `"entomology"` branches in `CatchBookUI._active_catalog()`, `_rebuild_3d_specimen()`, and `_refresh_ui()` using `create_bug_entity(..., silhouette=not rec.discovered)`.
+   - Add `_handle_bug_button()` and call it inside `_handle_contextual_action()` (`main.py`), plus register proximity resolution in `_resolve_interaction()` (which is frame-cached and shared by both the `[F]` hint pill and `ProfessionThoughtBubble`).
+7. **Register `ProfessionSpec` & Wire `CatchBookUI` (`assets/professions/core.py`, `ui/catch_book.py`):**
+   - Append `ProfessionSpec("entomology", "ENTOMOLOGY", "Bug", 6, ...)` to `PROFESSION_SPECS` in `assets/professions/core.py` (which automatically adds the Catch Book tab button, hotkey, metric unit, stage scale/offset, and `StatsPage` summary row), and add `"entomology"` branches in `CatchBookUI._active_catalog()` and `_rebuild_3d_specimen()` using `create_bug_entity(..., silhouette=not rec.discovered)`. Note that `CatchBookUI.close_book()` destroys `self._specimen_root` on close so preview entities never linger in RAM.
 8. **Add to Explorer's Guide Exporter (`wiki/export.py` & `wiki/app.js`):**
    - Append a `for bug in BUG_CATALOG:` loop in `_extract_professions()` (`wiki/export.py` L1140) with `"profession": "entomology"`, and add the `"entomology"` filter chip in `wiki/app.js` / `wiki/index.html`.

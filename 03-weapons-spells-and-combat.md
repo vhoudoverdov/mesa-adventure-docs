@@ -62,8 +62,7 @@ classDiagram
 | `damage_type` | `str` | `"physical"` | `"physical"` \| `"magic"`. Passed into `CombatEvent.damage_type` (tints floating damage numbers). |
 | `reach` | `float` | `2.6` | Max center-to-edge strike distance (`dist <= self.reach + target_radius`). |
 | `arc_half_deg` | `float` | `75.0` | Half-angle of the horizontal cleave cone (`±75°` = `150°` total front arc). Targets closer than `0.55u` always connect regardless of facing. |
-| `swing_duration` | `float` | `0.26` | Duration (`s`) of the 3D sword slash animation (`CombatController.swing_timer`). |
-| `first_person_swing_scale` | `float` | `1.5` | Multiplier extending first-person `[V]` weapon swing visibility so fast swings stay readable on camera. |
+| `swing_duration` | `float` | `0.26` | Duration (`s`) of the 3D third-person sword slash animation (`CombatController.swing_timer`; legacy first-person viewmodel scaffolding was removed from `assets/combat/visuals.py` in PR #390 since the camera is strictly isometric). |
 | `cooldown` | `float` | `0.38` | Minimum seconds between player swings (`CombatController.cooldown_timer`). |
 | `knockback` | `float` | `3.2` | Impulse velocity (`u/s`) applied to struck monsters away from the attacker. |
 
@@ -173,10 +172,10 @@ Beneficial spells whose `target_type` is `self_or_allies`, `allies` or `any` (Bl
 ### 2.2b Combat Safeguards, Staff Charges & 4-Stat Scaling
 - **Room-Entry Grace Period (`0.95s`)**: Entering any dungeon room grants `room_entry_grace_timer = 0.95` so monsters never land unfair frame-1 hits on room transitions.
 - **Right-Click Spell Charges & Staff Melee Fallback**: Equipped Magic Staves and charged Trinkets cast their bound spell on right-click (`use_charge`), scaling damage & charge refresh with the player's **Magic** stat (`core/stats.py`, see [Chapter 08](08-items-randomization-and-economy.md)). At `0` charges, a Magic Staff swings as a physical melee weapon until recharged.
-- **Experience on Kill:** each `CombatEvent` carries `monster_xp_reward` (0 for allies, critters and chests). `main._award_monster_kill_xp()` converts it with `core.leveling.scaled_monster_xp(base_xp, monster_level, player_level)`: full XP until the player is `8–12` levels above the monster, then a linear 10-level fade to 0. See chapter 04 for the level curve.
+- **Experience & Mercy Flags on Combat Events:** each `CombatEvent` carries `monster_xp_reward` (0 for allies, critters and chests) and `is_mercy: bool = False` (set when a monster kneels for mercy rather than substring-matching log text). `main._award_monster_kill_xp()` converts XP with `core.leveling.scaled_monster_xp(base_xp, monster_level, player_level)`: full XP until the player is `8–12` levels above the monster, then a linear 10-level fade to 0. See chapter 04 for the level curve.
 - **Spell Cooldowns & Cast GCD:** the player has a spell recovery timer (`CombatController.spell_cd_timer`, set from the spell's `cooldown` capped at `PLAYER_SPELL_CD_CAP = 3.0s`); casting while it is running is refused with a "Spell recovering" message. Hostile monsters share a per-monster global cast cooldown (`m.cast_gcd`): on first tick `_gcd_bound` stamps every `SpellSlot` on the monster with `gcd_owner`, so a monster cannot fire several spells at once. Player allies are excluded.
 - **Thrust Pose (`core/thrust_pose.py`):** pure-math fencing lunge for thrusting weapons (Estoc). `compute_thrust_pose(progress)` returns a `ThrustPose` (extension, body_fwd, body_drop, body_pitch, leg/arm angles); `CombatVisualManager` publishes swing progress on `player.thrust_t` and `ExplorerController._sync_transforms` applies it while the sword visual tracks the hand.
-- **Reflected Magic:** `CombatController._try_reflect_magic()` bounces non-physical damage onto the caster when the victim has `reflects_magic` (Cobalt Demon).
+- **Reflected Magic vs. Physical Projectiles:** `MagicProjectile` carries `is_magical: bool = True` (`False` on bow/crossbow/slingshot shots and thrown physical monster weapons such as `Embalmed` vials, `Gravestepper` stars, and `KeepSapper` bombs). `CombatController._try_reflect_magic()` bounces magical damage onto the caster when the victim has `reflects_magic` (Cobalt Demon), while `CombatController._is_physical_projectile(bolt)` ensures non-magical projectiles are never spell-reflected.
 - **Currency drops** from one kill are unified into a single coin-drop unit and reported in a readable combat log line.
 - **Campfire Regen**: Standing near any lit overworld campfire gently restores player HP over time.
 

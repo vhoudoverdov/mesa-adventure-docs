@@ -65,10 +65,10 @@ classDiagram
 | `assets/items/armor_catalog.py` | 80 foundational Common medieval armor pieces across 8 categories (Caster/Leather/Fighter × Head/Chest/Legs) | 80 |
 | `assets/items/trinket_catalog.py` | 10 necklaces + 10 charms inspired by historical amulets | 20 |
 | `assets/items/magic_catalog.py` | Magic & Renowned items with Diablo-style stat/spell roll specs and innate perks: 34 magic staves (incl. **25 wands, distaves, divining rods & blasting rods**), 25 magic armor, 7 magic trinkets, 3 magic swords, plus `fragment_of_a_dead_star` (dropped by The Arch-Tesseract) | 70 |
-| `assets/items/cooking_items.py` | 150 ingredient/dish items (`COOKING_ITEM_CATALOG`) resolved lazily by `get_item()`; deliberately **excluded** from `ITEM_CATALOG` so vendor/loot pools and pinned counts are unaffected | *(not counted)* |
-| `assets/items/alchemy_items.py` | 273 reagent/potion items (`alchemy_item_catalog()`; `pot_*`, `rg_*`) resolved lazily by `get_item()`; also excluded from `ITEM_CATALOG`. Vendor reagents (`VENDOR_REAGENT_IDS`) are appended to the apothecary stock by `get_apothecary_merchant_stock` | *(not counted)* |
+| `assets/items/cooking_items.py` | 150 ingredient/dish items (`COOKING_ITEM_CATALOG`) merged lazily into `all_items_catalog()` (used by `get_item()` with zero prefix hacks); deliberately **excluded** from `ITEM_CATALOG` so vendor/loot pools and pinned counts are unaffected | *(not counted)* |
+| `assets/items/alchemy_items.py` | 273 reagent/potion items (`alchemy_item_catalog()`; `pot_*`, `rg_*`) merged lazily into `all_items_catalog()` for `get_item()`; also excluded from `ITEM_CATALOG`. Vendor reagents (`VENDOR_REAGENT_IDS`) are appended to the apothecary stock by `get_apothecary_merchant_stock` | *(not counted)* |
 | `assets/items/handfoot_catalog.py` | 50 hands/feet armor pieces (25 gloves + 25 boots; per slot 16 Common, 6 Magic, 3 Renowned; Caster 8 / Leather 9 / Fighter 8) as plain `ArmorSpec`/`MagicArmorSpec` data (`HandArmorItem`/`FootArmorItem`, slot `hands`/`feet`) | 50 |
-| **`ITEM_CATALOG` total** | | **319** |
+| **`ITEM_CATALOG` total** (`all_items_catalog()` = `792`) | | **319** |
 
 > **Icon variants:** armor class/slot, staves, necklaces and charms each pick one of 20 2D icon variants from a stable hash of the item id (`core/icon_variants.py`). Items may instead **pin** a variant and carry an RGB tint: `with_icon_pinned_variant(icon_key, variant, tint)` emits `<base>@<n>!<rrggbb><rrggbb>` (primary + accent, 12 hex digits; `split_icon_tint()` / `split_icon_variant()` parse it). The hands/feet catalog uses this (`icon_variant = 1 + (idx*7+2) % 19`, `icon_tint = (primary_rgb, accent_rgb)`) so 50 items get distinct 2D art from the 20 `armor_<class>_<hands|feet>` silhouettes.
 

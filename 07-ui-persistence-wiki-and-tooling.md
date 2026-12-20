@@ -6,10 +6,12 @@ This final chapter documents how HUD panes and modals are layered and dragged, h
 
 ## 1. Native Ursina `camera.ui` Conventions
 
-### 1.1 Fixed Draw-Order Layering (`_ui_layer`)
-Every `ui/*.py` module defines a 4-line helper:
+### 1.1 Fixed Draw-Order Layering (`ui.theme.ui_layer`)
+All `ui/*.py` modules import the single shared draw-bin helper from `ui/theme.py` (consolidated from 14 per-module `_ui_layer` copies in PR #390):
 ```python
-def _ui_layer(ent: Entity, order: int) -> Entity:
+from ui.theme import ui_layer
+
+def ui_layer(ent: Entity, order: int) -> Entity:
     ent.setBin("fixed", order)
     ent.setDepthTest(False)
     ent.setDepthWrite(False)
@@ -25,7 +27,9 @@ def _ui_layer(ent: Entity, order: int) -> Entity:
 | `90 – 145` | Full-Screen / Tabletop Modals: Full Map (`90–110`), Inn Lodging / Stash / Notice Board / Cleric Dialog (`110–128`), Parchment World History Book (`130–145`) |
 | `158 – 168` | Topmost Global Modal: `[U]` Fast-Travel Destination Picker (`158–165` + negative Z `-0.20..-0.26` so mouse clicks raycast cleanly above open Inventory/Map panes!) |
 
-> **Important Raycast Rule for Clickable Quads:** When placing a modal backdrop `Entity(..., collider="box")` over other clickable UI, set **both** a higher `_ui_layer(..., order)` (visual draw order) **and** a more negative `z` coordinate (e.g. `position=(0, 0, -0.20)`), because Ursina's 2D mouse picker sorts collider hits by camera-space Z depth!
+> **Important Raycast Rule for Clickable Quads:** When placing a modal backdrop `Entity(..., collider="box")` over other clickable UI, set **both** a higher `ui_layer(..., order)` (visual draw order) **and** a more negative `z` coordinate (e.g. `position=(0, 0, -0.20)`), because Ursina's 2D mouse picker sorts collider hits by camera-space Z depth!
+
+> **Lazy Modal Construction & `ModalManager` (`ui/modal_manager.py`):** Heavy dormant modals (`MercenaryInventoryUI`, `AuctionHouseUI`, `ExplorerTradeUI`, `PersonalStashUI`, `OverworldMiniMap`, `ActiveBuffBarUI`, `SummonBuffBarsUI`) defer building their Ursina widget trees via `_ensure_built()` until first opened. Register modals with `ModalManager.register(name, ui, ..., is_item_window=...)` — it supports `.is_open`, `.is_active`, and `.visible` modals, centralized `is_pointer_over_item_window()` hit-testing (covering `stash_ui` and `auction_ui`), `close_zone_modals()`, and `close_all()`.
 
 ### 1.2 Typography & Dirty-Checking
 - `main.py` still sets `Text.default_font = "VeraMono.ttf"` and `Text.default_resolution = 1080 * Text.size * 2` at startup (monospace fallback for HUD/debug text), and passes `use_tags=False` on dynamic `Text(...)` nodes so brackets like `[F]` or `[Combat]` are never misinterpreted as Ursina rich-text markup tags.
@@ -96,13 +100,13 @@ All four share the exact same UX pattern via `PadlockToggleButton`:
 
 ---
 
-## 4. Headless 3D Explorer's Guide Exporter (`wiki/export.py`)
+## 4. Headless 3D Explorer's Guide Exporter (`wiki/export.py` & `core/ursina_headless_shim.py`)
 
 The web wiki (`wiki/index.html` + `wiki/app.js` using Three.js/WebGL) renders the **exact same 3D models** as the Python game without maintaining duplicate asset files!
 
 ### How `wiki/export.py` Works Without a GPU
-1. `_install_ursina_shim()` injects fake `ursina`, `ursina.shaders`, and `panda3d.core` modules into `sys.modules` **before** importing any `*_visuals.py` module.
-2. `_ShimEntity` records every child `Entity`'s `model` (`"cube"`, `"sphere"`, `"cone"`, `"cylinder"`, `"torus"`, or custom `Mesh` vertices), `position`, `rotation`, `scale`, `color` (`[r, g, b, a]`), and `unlit` flag, while `wiki/app.js` animates spell FX nodes (`projectile`, `aura`, `rising_ring`, `overhead_cross`, `sky_bolt`, `sky_bolt_flash`).
+1. `install_ursina_shim()` (`core/ursina_headless_shim.py`, re-exported by `wiki/export.py` as `_install_ursina_shim` / `_ShimEntity` for backwards compatibility) injects fake `ursina`, `ursina.shaders`, and `panda3d.core` modules into `sys.modules` **before** importing any `*_visuals.py` module.
+2. `ShimEntity` records every child `Entity`'s `model` (`"cube"`, `"sphere"`, `"cone"`, `"cylinder"`, `"torus"`, or custom `Mesh` vertices), `position`, `rotation`, `scale`, `color` (`[r, g, b, a]`), and `unlit` flag, while `wiki/app.js` animates spell FX nodes (`projectile`, `aura`, `rising_ring`, `overhead_cross`, `sky_bolt`, `sky_bolt_flash`).
 3. The exporter instantiates every monster in `MONSTER_TYPES` + `MONSTER_VISUAL_BUILDERS`, every Fish/Mineral/Herb (both `is_shiny=False` and `is_shiny=True`), every ranked spell in `SPELL_CATALOG`, and every biome diorama, serializing them into `wiki/data.json`.
 4. GitHub Actions (`.github/workflows/deploy-wiki.yml`) runs `pip install numpy && python wiki/export.py --out wiki/data.json` on push to `main` and deploys the `wiki/` folder to GitHub Pages.
 
@@ -116,12 +120,7 @@ The web wiki (`wiki/index.html` + `wiki/app.js` using Three.js/WebGL) renders th
 ```python
 from ursina import Entity, Text, camera, color, mouse, window
 from ui.padlock_widget import PadlockToggleButton
-
-def _ui_layer(ent: Entity, order: int) -> Entity:
-    ent.setBin("fixed", order)
-    ent.setDepthTest(False)
-    ent.setDepthWrite(False)
-    return ent
+from ui.theme import ui_layer
 
 class CompassReadoutPane:
     _W: float = 0.26
@@ -133,13 +132,13 @@ class CompassReadoutPane:
         self._drag_off: tuple[float, float] = (0.0, 0.0)
         self.root = Entity(parent=parent, position=(0.0, 0.44, 0.0))
 
-        self._unlock_border = _ui_layer(
+        self._unlock_border = ui_layer(
             Entity(parent=self.root, model="quad", scale=(self._W + 0.012, self._H + 0.012),
                    color=color.rgba32(252, 206, 76, 230), enabled=False), 35
         )
-        _ui_layer(Entity(parent=self.root, model="quad", scale=(self._W, self._H),
-                         color=color.rgba32(16, 22, 34, 232)), 36)
-        self.label = _ui_layer(Text(parent=self.root, text="HEADING", origin=(0, 0), scale=0.68, use_tags=False), 38)
+        ui_layer(Entity(parent=self.root, model="quad", scale=(self._W, self._H),
+                        color=color.rgba32(16, 22, 34, 232)), 36)
+        self.label = ui_layer(Text(parent=self.root, text="HEADING", origin=(0, 0), scale=0.68, use_tags=False), 38)
         self.padlock = PadlockToggleButton(
             parent=self.root,
             position=(self._W * 0.5 - 0.022, 0.0),
@@ -204,11 +203,11 @@ Don't forget to add `or self.compass_pane.is_pointer_over()` to the left-click a
 
 `mesa-adventure` maintains **two complementary test suites**:
 
-1. **Headless Unit Tests (`tests/test_mesa.py` — 217 tests across modular per-subsystem suites, ~4–5s)**:
-   - `test_mesa.py` is only an aggregator; during iteration run a single module with `python -m unittest -q -f -b tests/test_<subsystem>.py` (including `test_world_biomes`, `test_dungeons_interiors`, `test_monsters_companions`, `test_combat_spells`, `test_items_economy`, `test_professions`, `test_living_world_tooling`, `test_alchemy`, `test_auction_house`, `test_ecology`, `test_emergence_extensions`, `test_emergence_tier2`, `test_explorer_roster`, `test_explorer_trade`, `test_fountain_props`, `test_guilds`, `test_indoor_cutaway`, `test_item_market`, `test_market`, `test_merc_errand`, `test_tavern_bar`, `test_threat`, `test_vendors`, `test_virtual_explorers`). Shared fixtures live in `tests/_mesa_base.py`.
-   - Zero window/GPU initialization; exercises pure-Python world math, biomes, dungeon generation, all 72 monster species, 40 spells, 319 items & Diablo-style roll/pricing math, 4-stat character calculations, professions, economy, emergence simulations, interactions, and atomic `save.json` round-trips.
-2. **Offscreen Ursina Startup & Gameplay Smoke Test (`tests/test_smoke.py` — 1 comprehensive E2E test, ~35–50s)**:
-   - Boots the real `MesaUrsinaApp` inside a Panda3D `offscreen` window (no visible desktop window), verifies every 3D scene builds & batches without shader/attribute errors, opens `MerchantShopUI` (including **Ctrl-to-Compare** tooltips), equips 3D weapons/staves, enters `sun_tomb`, `smugglers_grotto`, `shattered_keep`, `the_ossuary`, and `forsaken_chapel` (including Waxen Monolith & Sanctum combat ticks), rides the 20-second Sunken Bell-Shrine shaft elevator into Sunken Undercroft → `desecrated_fane` (verifying underground fast-travel block and Upper Belfry fast-travel unwind), and verifies the **Escape Exit Confirmation modal** (`EXIT GAME?`).
+1. **Headless Unit Tests (`tests/test_mesa.py` — 396 tests auto-discovered across all modular `test_*.py` suites):**
+   - `test_mesa.py` uses `load_tests()` to auto-discover every `tests/test_*.py` module excluding `*_smoke.py` (so newly added unit test files are picked up automatically without manual import lists). During iteration, run a single subsystem module directly with `python -m unittest -q -f -b tests/test_<subsystem>.py` (including `test_world_biomes`, `test_dungeons_interiors`, `test_monsters_companions`, `test_combat_spells`, `test_items_economy`, `test_professions`, `test_living_world_tooling`, `test_alchemy`, `test_auction_house`, `test_ecology`, `test_emergence_extensions`, `test_emergence_tier2`, `test_explorer_roster`, `test_explorer_trade`, `test_fountain_props`, `test_guilds`, `test_indoor_cutaway`, `test_item_market`, `test_market`, `test_merc_errand`, `test_phase3_normalizations`, `test_tavern_bar`, `test_threat`, `test_vendors`, `test_virtual_explorers`). Shared fixtures live in `tests/_mesa_base.py`.
+   - Zero window/GPU initialization; exercises pure-Python world math, biomes, dungeon generation, all 72 monster species, 40 spells, 319 catalog items (`792` in `all_items_catalog()`) & Diablo-style roll/pricing math, 4-stat character calculations, professions, economy, emergence simulations, AST undefined-name static analysis, and atomic `save.json` round-trips.
+2. **Offscreen Ursina Startup & Gameplay Smoke Runner (`tests/test_smoke.py` — 4 consolidated E2E smoke suites in ~15–23s):**
+   - Boots a single shared `--no-save` `MesaUrsinaApp` inside a Panda3D `offscreen` window (`tests/_shared_smoke_app` state-reset helper) and runs all 4 smoke suites in one process (`MesaOffscreenSmokeTests`, `test_auction_house_smoke`, `test_vendors_smoke`, `test_merc_errand_smoke`): verifies overworld chunk/art caches, `MerchantShopUI` & specialty shops (with **Ctrl-to-Compare** tooltips), `AuctionHouseUI` & interior nameplate teardown, mercenary quest turn-in errands, 3D weapon/staff equipping, `sun_tomb` / `smugglers_grotto` / `shattered_keep` / `the_ossuary` / `forsaken_chapel` dungeons, the Sunken Bell-Shrine shaft elevator → `desecrated_fane` fast-travel guards, campfire Cooking/Alchemy, and the **Escape Exit Confirmation modal** (`EXIT GAME?`).
 
 ### Recent UI & Wiki Highlights
 - **Inventory Interaction Layer** (`ui/inventory_ui.py`, `ui/split_stack_modal.py`, `ui/merchant_shop_ui.py`, `ui/mercenary_ui.py`): inventory, mercenary inventory, chat and minimap windows all carry close buttons; stacks split through a modal and drop onto hidden-gear grid cells or other inventories; dragging a pack item onto the mercenary window transfers it; dragging a pack or mercenary-bag item out into the game world (or single-clicking it to pick it up on the cursor, then clicking the world) opens the `DiscardConfirmModal` (`ui/discard_confirm_modal.py`, Yes `[Y]` / No `[N]`/Esc) and Yes destroys the item for good, with nothing left on the ground (`MesaUrsinaApp._request_discard` / `_on_discard_confirm`; the merc window polls its own drag in `MercenaryInventoryUI._poll_drag` and `main.py` forwards world clicks via `drop_selected_outside`); vendors buy whole stacks and trade notices go to chat (speech bubbles for them were removed). Drag ghosts, item tooltips and the split dialog render above every window via `MODAL_LAYER_DELTA` / `raise_ui_layers()`.
