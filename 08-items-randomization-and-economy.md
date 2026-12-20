@@ -4,7 +4,7 @@ This chapter documents the RPG item taxonomy (`assets/items/`), Diablo II-inspir
 
 ---
 
-## 1. Item Taxonomy & 355-Item Catalog
+## 1. Item Taxonomy & 424-Item Catalog
 
 All items inherit from `Item` (`assets/items/base.py`) and are aggregated into `ITEM_CATALOG` (`assets/items/catalog.py`):
 
@@ -102,6 +102,15 @@ When `make_inventory_item(item_id, rng=...)` creates an `InventoryItem` instance
    - Charges are activated via **right-click** (staves when equipped, or spell-charged trinkets); when a Magic Staff reaches `0` charges, it seamlessly falls back to a physical melee striking weapon until recharged at **Cantor Orin** or via passive charge refresh.
 4. **Dynamic Appraisal (`compute_rolled_value_copper` → `core.economy.rolled_item_value`)**:
    - `value = (base_copper × band(quality_01 ^ 1.5) + extra_copper) × 6 × rarity premium`. `base_copper` is the item's RAW catalog value and `extra_copper` the legacy-scale worth of rolled stat points/charges/damage, so each point is worth more on rarer tiers and strong rolls are priced convexly. Details in §5.
+5. **Rare Random Gem Sockets & Socketable Gems (`assets/items/rolls.py`, `assets/items/gem_catalog.py`, PR #418)**:
+   - `maybe_roll_sockets()` rarely rolls **1, 2, or 3 gem sockets** (`SOCKET_ROLL_CHANCE`: Common 6%, Magic 12%, Renowned 18%, Sacred 24%; counts weighted 1: 55%, 2: 32%, 3: 13%) strictly on **chests, helmets, pants, weapons, and shields** (`SOCKETABLE_SLOT_KEYS` — never charms/trinkets or hands/feet).
+   - **7 Socketable Gems (`GEM_CATALOG`):** `gem_ember_ruby`, `gem_frost_sapphire`, `gem_venom_emerald`, `gem_gilded_topaz`, `gem_ward_diamond`, `gem_astral_amethyst`, and `gem_blood_garnet`. Gems provide modest, latent bonuses (small stat/ward/armor/coin-find/focus bumps) folded into `compute_character_stats()`, drop rarely from monsters (`spawn_monster_item_drop`), and can be faceted in Forgecraft using mined minerals + Alchemy's **Lapidary Flux**.
+   - **UI Differentiation:** Socketed items render **1–3 vertical diamond pips along the left edge** of every 2D slot icon (`_attach_socket_pips` in `ui/inventory_ui.py` at `x = -0.032`, `y = +0.011 / -0.004 / -0.019`, clear of merchant prices, stack counts, and corner badges): dark hollows for empty sockets, gem-tinted diamonds when filled. Dragging a gem onto a socketed item in the backpack sockets it directly.
+6. **Item Sets & Forestman's Greenwood Attire (`core/item_sets.py`, PR #418)**:
+   - Items declaring `set_id` (e.g., `"forestman"`) count toward progressive piece thresholds via `active_set_bonuses(inventory)` and fold directly into `CharacterStats` (including `coin_find_pct`, which scales `_spawn_coin_burst` coin drops in `CombatController`).
+   - **Forestman's Greenwood Attire (6 pieces):** `forestmans_shield`, `forestmans_longbow`, `forestmans_hood`, `forestmans_jerkin`, `forestmans_breeches`, and `forestmans_boots` (dropped by `forestman` enemies and stocked across specialty/weapon vendors), granting cumulative 2/3/4/5-piece bonuses centered on **Coin Find** (`+15%` → `+125%`), Dexterity, Stride, Swiftness, Wards, and Regen.
+7. **Ranged & Finesse Catalog Expansion (`assets/items/ranged_dagger_catalog.py`, PR #418)**:
+   - Added 14 new **caster legs** (8 Common + 6 Magic/Renowned/Sacred; 15 total), 9 **daggers** (12 total), 10 **two-handed bows** (`BowItem`, firing `arrows`), and **15 elemental/tactical ranged ammo tiers** (`steel_broadhead_arrows`, `barbed_bolts`, `iron_shot_pellets`, `silvered_*` with Undead bonus damage, `ember_*`, `frost_arrows` with slow chance, `venom_arrows` with poison chance, `voltaic_bolts`, and `sunstone_*` with armor pierce) sold by vendors and progressively craftable in Forgecraft.
 
 ---
 
