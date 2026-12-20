@@ -223,6 +223,8 @@ Beneficial spells whose `target_type` is `self_or_allies`, `allies` or `any` (Bl
 
 ## 3. Player Combat & Currency Drops (`assets/combat/controller.py`)
 
+![Combat, Threat & Affliction Pipeline](diagrams/architecture/combat-threat-affliction-pipeline.svg)
+
 1. **Attacking (`CombatController.try_attack` L101):**
    - Triggered by `Left-Click` or `[J]`. Auto-unsheaths weapon if sheathed.
    - Tests every alive monster in `active_monsters` with `self.weapon.can_hit(px, pz, facing_deg, m.x, m.z, target_radius=m.collision_radius)`. (Multiple monsters in the cleave cone can be hit by one swing!)

@@ -11,6 +11,10 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 - **Ad-Hoc Updates Only:** Do **not** proactively edit `mesa-adventure-docs` during routine `mesa-adventure` feature work. Only update this documentation repository when the user explicitly asks to sync or update the docs.
 - **Treat `../mesa-adventure` as Read-Only:** Never modify, stage, commit, or revert files inside `../mesa-adventure` while performing a documentation update — the user actively develops there in parallel and may have uncommitted work in progress.
 - **Preserve `refactor/` Experiments:** Keep portability prototypes under `refactor/` (e.g., `refactor/cpp/raylib/`) untouched during handbook syncs unless explicitly requested.
+- **Ad-Hoc Diagram & Chart Generation (`tools/generate_diagrams.py`):** Do **not** regenerate `diagrams/` on every routine Markdown chapter sync. Refresh them only when explicitly requested or when major architectural boundaries, combat/zone pipelines, or emergent economy baselines change:
+  ```powershell
+  ..\mesa-adventure\.venv\Scripts\python.exe tools\generate_diagrams.py [--only architecture|emergence|charts] [--run-sims]
+  ```
 - **Shell Environment:** Windows PowerShell 5.1 — chain commands with `;` (never `&&` or `||`), and always invoke Python via `..\mesa-adventure\.venv\Scripts\python.exe`.
 
 ---

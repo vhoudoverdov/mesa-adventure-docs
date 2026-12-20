@@ -1,0 +1,22 @@
+%% Auto-generated from mesa-adventure@b7af461 (2026-12-19)
+sequenceDiagram
+  participant Loop as MesaUrsinaApp.update() [60 Hz]
+  participant Scene as World/Scene & Culling [~10 Hz]
+  participant Combat as CombatController & AI [60 Hz]
+  participant Emerg as EmergenceManager [Hourly / 2 Hz]
+  participant UI as HUD, Chronicle & Toasts
+
+  Loop->>Combat: tick(dt) movement, spell projectiles, threat, status timers
+  Loop->>Scene: sync transforms, water/sky shaders, instanced props
+  opt Throttled ~10 Hz accumulator
+    Loop->>Scene: distance-cull dense gathering nodes & wanderer visuals
+  end
+  opt Throttled 2 Hz local ecosystem
+    Loop->>Emerg: pairwise critter/predator & campfire reactions (<=35u)
+  end
+  opt Hourly zero-GPU world clock tick
+    Loop->>Emerg: tick_game_hours(dt) across 15 pure-Python sub-sims
+    Emerg-->>UI: SILENCE RULE: zero toasts (surfaces via Chronicle, rumors, NPC remarks)
+    Emerg->>UI: Exception: drain Auction House won/lost/sold -> main._update_auction_events
+  end
+  Loop->>UI: dirty-checked Text updates, HistoryBookUI.update(), buff/status icons

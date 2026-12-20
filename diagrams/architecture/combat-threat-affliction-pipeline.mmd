@@ -1,0 +1,13 @@
+%% Auto-generated from mesa-adventure@b7af461 (2026-12-19)
+flowchart LR
+  Cast["Player / Merc / Monster Action<br/>(48 spells, melee, ranged)"]
+  Target["spell_targeting.py & threat.py<br/>choose_party_target / choose_enemy"]
+  Defense["Mitigation & Guards<br/>blocking.py Shield / elements.py / reflects_magic"]
+  Status["status_effects.py (8 afflictions)<br/>Undead: immune poison/sleep/dread<br/>Boss/Merc/Critter: no charm"]
+  Apply["Apply Damage / Heal<br/>_damage_party_ally & friendly-fire guards"]
+  KO["KO & Resolution<br/>ko_pose.py / Loot / XP"]
+  Eco["ecology.sync_kills<br/>SKIP: WORLD_BOSS & bloodmoon~"]
+  Merc["merc_roster.py<br/>Fallen merc keeps gear/bag<br/>Revived by Brother Aldric"]
+  Cast --> Target --> Defense --> Status --> Apply --> KO
+  KO -->|Normal Mob| Eco
+  KO -->|Mercenary KO| Merc

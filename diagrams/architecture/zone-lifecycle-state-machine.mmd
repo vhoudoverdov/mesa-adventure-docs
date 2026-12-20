@@ -1,0 +1,14 @@
+%% Auto-generated from mesa-adventure@b7af461 (2026-12-19)
+stateDiagram-v2
+  [*] --> Overworld
+  Overworld: Overworld (13 biomes, 34u GPU chunks)
+  Interior: Peaceful Interior (11 buildings, safe zone)
+  Dungeon: 25-Room Roguelike Tomb (9 themes)
+  Teardown: Unload & Release (mesh_utils + nameplate cleanup)
+
+  Overworld --> Interior: Enter door -> ZoneSpec.scene_factory (lazy build)
+  Interior --> Teardown: Exit / Fast-travel unwind
+  Overworld --> Dungeon: Enter crypt -> TombDungeon + tomb_layouts
+  Dungeon --> Teardown: Exit portal / Recall
+  Teardown --> Overworld: Restore overworld chunks & lights
+  note right of Teardown: Destroy interior NPC nameplates, release GPU buffers/PointLights

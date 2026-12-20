@@ -1,0 +1,47 @@
+%% Auto-generated from mesa-adventure@b7af461 (2026-12-19)
+flowchart TB
+  subgraph ENV["World Drivers & Cycles"]
+    Calendar["WorldCalendar<br/>Seasons (Spring/Summer/Autumn/Winter)"]
+    Weather["WeatherFrontsSim<br/>Storm / Heatwave / Fog / Frost"]
+    Astral["AstralTidesSim<br/>Nature / Fire / Water / Shadow"]
+    BloodMoon["BloodMoonSim<br/>Red-sky nights (clock-driven)"]
+  end
+  subgraph BIO["Ecology & Dungeons"]
+    Ecology["EcologySim<br/>Monster/Fish/Herb/Ore stocks"]
+    Dungeons["LivingDungeonsSim<br/>Delve danger & raid pressure"]
+    WorldEvt["WorldEventSim<br/>Weekly Ogre Warlord muster"]
+  end
+  subgraph AGENTS["Simulated Population & Guilds"]
+    Explorers["VirtualExplorerSim (24 explorers)<br/>Gather, delve, trade, bid"]
+    Guilds["GuildSim (6 Guilds)<br/>Moots & Realm Leaders deeds"]
+    Caravans["CaravanSim & WorkOrderSim<br/>Regional supply & commissions"]
+  end
+  subgraph ECON["Markets, Auction & Tavern"]
+    Market["MarketSim (10 goods)<br/>Supply/demand price indices"]
+    ItemMkt["ItemMarket + AuctionHouse<br/>Tastes, Treasure Ledger, bids"]
+    Tavern["InnPantry, InnStations & TavernRecords<br/>Daily Special, Darts/Dice, Notices"]
+  end
+  Sink["Chronicle (WorldHistory), Rumor Ring & NPC Remarks<br/>(Silence Rule: zero toasts except Auction won/lost/sold)"]
+
+  Calendar --> Ecology
+  Calendar --> Weather
+  Weather --> Ecology
+  Weather --> Caravans
+  Astral --> Dungeons
+  Astral --> Ecology
+  BloodMoon --> Sink
+  Ecology -->|supply & scarcity| Market
+  Explorers -->|harvest & kills| Ecology
+  Explorers -->|raids & loot| Dungeons
+  Explorers -->|muster & fight| WorldEvt
+  WorldEvt -->|deed_sink| Guilds
+  Explorers -->|activity score| Guilds
+  Explorers -->|bidding pool| ItemMkt
+  Caravans -->|regional goods| Market
+  Market -->|base index| ItemMkt
+  Market -->|ingredient cost| Tavern
+  Tavern -->|Notice Board quests| Explorers
+  Guilds --> Sink
+  ItemMkt --> Sink
+  Tavern --> Sink
+  Dungeons --> Sink

@@ -53,6 +53,10 @@ Simulated explorers no longer mob the player on arrival: a newly in-range explor
 
 ## 2. The Emergence Engine (`core/emergence.py`)
 
+![Living-World Emergence Causal Loops](diagrams/emergence/emergence-causal-loops.svg)
+
+![Multi-System Emergent Baseline (16 runs × 100 days)](diagrams/emergence/emergent-systems-baseline.svg)
+
 > Cadence timers (`_SAVED_ACCUMS`: offscreen, record, arc, pulse, visitor, chronicle, tavern) are saved under `"accums"` so reloading does not restart every beat.
 
 `EmergenceManager` (`L453`) is persisted inside `PlayerProfile.emergence` (`save.json`) and runs purely on low-frequency timers (`0.33–2 Hz` or per in-game hour) with **zero** GPU cost:
