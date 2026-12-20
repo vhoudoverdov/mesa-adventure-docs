@@ -225,3 +225,44 @@ Four zero-GPU hourly simulations integrated into `EmergenceManager.tick_game_hou
 - **Crafter Work Orders & Shortage Bounties (`core/work_orders.py`, key `"work_orders"`):** Eight specialty crafters accept raw `ore`/`herbs`/`fish` + fee for 8–16h bespoke rolled gear or elixir batches while feeding `MarketSim` stock. When a crafter's raw input reaches `index >= 1.18` in `MarketSim`, they post a live **Shortage Bounty** paying `0.85x fair * index` + Guild Deeds on a 12h per-vendor cooldown and replenishing market stock. Surfaced in `MerchantDialogUI`. Tests: `tests/test_work_orders.py`.
 - **Pinecrest Inn Passive Stations (`core/inn_stations.py`, key `"inn_stations"`):** Unlockable once the permanent room is owned; operates hourly on `profile.inn_stash` (Herb Drying Rack, Elixir Aging Cask, Smelting Crucible). Tests: `tests/test_inn_stations.py`.
 - **Mercenary Supply Runs & Regional Trade Caravans (`core/caravans.py`, key `"caravans"`):** Dispatched at Captain Vane (`faire_mercenaries`): Supply Runs (180c, 4h) gather biome resources scaled by `EcologySim` abundance; Trade Caravans (350c, 6h) haul regional goods whose payout scales with `MarketSim` index and ambush risk scales with `monster:raiders` and active `WeatherFrontsSim` storms (living hired mercenary halves risk). Tests: `tests/test_caravans.py`.
+
+---
+
+### Recipe L: World Events & World Bosses (`core/world_events.py`, PR #408)
+
+`core/world_events.py` implements a **reusable, zero-GPU, hourly world-event director** owned by `EmergenceManager.world_event_sim` (persisted in `emergence.to_dict()` under `"world_event_director"`, keeping the older `"world_events"` rumor ring untouched). Any realm-wide world encounter is defined as a pure-data `WorldEventSpec` registered in `EVENT_SPECS`, and `WorldEventSim` drives its shared lifecycle across the 24 named `WANDERER_HANDLES` explorers.
+
+The first implemented event is the ~weekly **Ogre Warlord** world boss (`OGRE_WARLORD_SPEC`, `event_id="ogre_warlord"`, `boss_species="ogre_warlord"`, `boss_id="world_boss_ogre_warlord"`) in the **Petrified Badlands** (`boss_pos = (-142.0, 30.0)`, `meet = (-156.0, 30.0)` beside the two chests on the Badlands ridge).
+
+#### Lifecycle State Machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> dormant
+    dormant --> recruiting : "spawn_countdown <= 0 (boss spawns + global chat & toast)"
+    recruiting --> dormant : "party < min_party (unanswered) OR underpowered reconsider"
+    recruiting --> mustering : "party >= min_party (and nerve roll passes if ratio < 1.0)"
+    mustering --> engaged : "muster_left <= 0 (pre-roll seeded win/wipe outcome)"
+    engaged --> dormant : "off-screen fight_left <= 0 OR live fight completes (55s)"
+    recruiting --> dormant : "player slays boss (note_boss_slain)"
+    mustering --> dormant : "player slays boss (note_boss_slain)"
+    engaged --> dormant : "player slays boss (note_boss_slain)"
+```
+
+- **Deterministic Seeding:** All recruiting, nerve (`"nerve"`), and fight (`"fight"`) rolls use `_seeded(spec.event_id, state.serial, ...)` (`zlib.crc32`, never `hash()`), so reloading a save can never re-roll an active event's party or fight outcome.
+- **Explorer Combat Skill (`explorer_skill(handle)`):** Deterministic `0.70–1.40` strength per named wanderer derived via `crc32("wev|" + handle)` with zero saved state.
+- **Recruiting (`recruit_hours = 6`):** Each game hour, free explorers roll `lead_interest * skill` (`0.014`) to step up as leader, then `join_interest * skill` (`0.034`) to join up to `max_party` (`5`). Recruited members' rigs vanish from their normal overworld patrol via `SimulatedPlayer.event_away`.
+- **Closing & Underpowered Nerve Check:** Fewer than `min_party` (`2`) disbands as unanswered. Otherwise `ratio = sum(explorer_skill) / power_needed` (`3.0`). A full-strength party (`ratio >= 1.0`) always musters; an under-strength party flips `UNDERPOWERED_GO_CHANCE = 0.5` — either going anyway (with lower `win_chance() = clamp(0.7 * ratio^2, 0.03, 0.92)`) or reconsidering and disbanding.
+- **Off-Screen vs. Live Fight (`main.py` `_update_world_event`):**
+  - When `mustering` (`muster_hours = 3`) ends, `_engage()` pre-rolls `outcome` (`"win"` or `"wipe"`).
+  - If the player is away, the fight resolves off-screen after `fight_hours = 1`: a win kills the boss, logs the Chronicle victory, and queues `pop_victors()`; a wipe leaves the boss chipped to `WIPE_BOSS_FLOOR = 0.6` HP and lingering for `linger_hours = 30` before withdrawing unbeaten (`_boss_withdraws`).
+  - If the player is in the overworld within **`80u`** of `spec.meet` while `phase == "engaged"`, `main._update_world_event` calls `sim.begin_live_fight()` and places the party in an arc facing the boss via `MMOSimulator.apply_event_party(sim.away_handles(), present)` (`party_stand_positions()`). `advance_live_fight(dt)` runs over `LIVE_FIGHT_SECONDS = 55.0` real seconds, scripting the boss's HP down toward `0%` (win) or `60%` (wipe); player damage stacks on top. Leaving **`110u`** aborts back to off-screen resolution (`abort_live_fight`).
+  - If the player kills the 3D boss directly at any phase, `sim.note_boss_slain(by_player=True)` ends the event immediately and chronicles the solo or joint kill.
+- **Explorer Party Hooks (`assets/npcs/mmo_sim.py`):** `SimulatedPlayer` adds `event_away` (hidden like `in_tavern`), `event_hold` (frozen at the meet point facing the boss), `event_home` (saved pre-event `(x, z)`), and `event_linger` (`EVENT_LINGER_SECONDS = 6.0` after dismissal before returning home).
+- **Spawning & Ecology Invariant:** The world boss is **never** placed in `WorldData` static spawns and has **no** `EcologySim` pool (no respawn ticket). `main._update_world_event` spawns/removes the single 3D instance directly from `sim.boss_alive` (`spawn_monster(spec.boss_species, spec.boss_id, ...)`).
+- **Announcements, Rumors & Testing:** Announcement emits one global system chat line (`ANNOUNCE_RGB`) + toast (`4.2s`) and a `"world"` Chronicle entry; explorer banter uses `JOIN_CHAT_RGB`; `sample_rumor()` supplies ambient NPC lines while active; `/worldevent [spawn | party | status | skip | win | wipe | clear]` (alias `/we`) drives the director directly from chat. No special world-boss loot/rewards are wired yet. Tests: `tests/test_world_events.py`, `tests/test_world_events_smoke.py`.
+
+#### How to Add a New World Event / World Boss
+1. **Create the Boss Monster:** Subclass an existing family (e.g. `Ogre` or `Humanoid`) in `assets/monsters/<boss>.py`, set `WORLD_BOSS: bool = True`, register it in `MONSTER_TYPES` (`assets/monsters/__init__.py`), add a `rank="boss"` entry in `MONSTER_TAXONOMY` (`core/leveling.py`), and register its 3D rig in `MONSTER_VISUAL_BUILDERS` (`assets/monsters/visuals/__init__.py`). Do **not** add it to `WorldData` static spawns or `EcologySim`.
+2. **Define a `WorldEventSpec`:** Add a new `WorldEventSpec(...)` instance in `core/world_events.py` with its `event_id`, `title`, `boss_species`, `boss_id`, `zone_label`, `meet`, `meet_label`, `boss_pos`, cadence (`interval_hours`/`jitter_hours`), party thresholds (`min_party`, `max_party`, `power_needed`), and chat/announcement templates, then register it in `EVENT_SPECS`.
+3. **Verify:** Keep `core/world_events.py` free of `world` imports (mirror landmark coordinates with a constant and pin equality in `tests/test_world_events.py`), regenerate `wiki/data.json`, and run `tests/test_world_events.py`.

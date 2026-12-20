@@ -36,7 +36,7 @@ mesa-adventure/
 │   │   └── __init__.py
 │   ├── monsters/
 │   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Fiend / Ooze / Aquatic / Critter
-│   │   ├── __init__.py              # MONSTER_TYPES registry (72 species) & spawn_monster() factory
+│   │   ├── __init__.py              # MONSTER_TYPES registry (73 species) & spawn_monster() factory
 │   │   ├── <species>.py             # Pure-Python monster/fiend/ooze/critter/chest subclasses
 │   │   ├── mercenary.py             # Hireable Mercenary base + Torvald (Barbarian), Vex (Rogue), Fennick (Hedge-Mage)
 │   │   └── visuals/                 # Articulated 3D Ursina rigs split by family (+ mercenaries.py) & MONSTER_VISUAL_TYPES registry
@@ -72,13 +72,14 @@ mesa-adventure/
 │   ├── ko_pose.py                   # Procedural KO collapse poses ("kneel" / "fallback") shared by the player and mercenary rigs
 │   ├── blocking.py                  # Active shield blocking: raise timing, 75° arc & Dexterity-scaled block_chance()
 │   ├── spell_targeting.py           # PendingSpellTarget & beneficial-spell ally target selection (right-click casting)
-│   ├── chat_commands.py             # Slash emote registry (/sit, /bow, /wave) parsed from the chat input
+│   ├── chat_commands.py             # Slash command registry (/sit, /bow, /wave, /worldevent) parsed from the chat input
 │   ├── icon_variants.py             # 20 stable per-item 2D icon variants (`<base>@<n>` keys)
 │   ├── player_effects.py            # ActiveSpellEffect & PlayerEffectManager (player buffs/wards/debuffs/regen)
 │   ├── inventory.py                 # InventoryItem (rolled affixes, charges), InventoryBag (25 slots), Inventory & equip slots
 │   ├── currency.py                  # Currency (100:1 copper->silver->gold->platinum), CoinDrop
 │   ├── economy.py                   # Central value model: item appraisal, vendor buy/sell spread, income & service prices
-│   ├── emergence.py                 # EmergenceManager (moods, pantry, records, arcs, pulses, notices, ecosystem)
+│   ├── emergence.py                 # EmergenceManager (moods, pantry, records, arcs, pulses, notices, ecosystem, world events)
+│   ├── world_events.py              # Reusable hourly WorldEventSim & WorldEventSpec registry (weekly Ogre Warlord world boss)
 │   ├── dialogue_grammar.py          # Recursive #slot# context-free grammar dialogue generator
 │   ├── history.py                   # WorldCalendar (100d/yr, 24h/d) & WorldHistory Chronicle
 │   ├── save_data.py                 # Atomic JSON load_profile() / save_profile() (~/.mesa-adventure/save.json)
@@ -233,7 +234,7 @@ flowchart TD
     B --> C["Tick OreDeposit & HerbNode respawn timers (overworld + active tomb)"]
     C --> D{"catch_book.is_open?"}
     D -- Yes --> E["Disable fog, apply_studio_lighting(), spin 3D specimen at Y=-240, return early"]
-    D -- No --> F["Advance time_of_day, WorldHistory calendar, EmergenceManager hourly ticks, Inn vacancy & unattended Camp decay"]
+    D -- No --> F["Advance time_of_day, WorldHistory calendar, EmergenceManager hourly ticks, _update_world_event, Inn vacancy & Camp decay"]
     F --> G{"Modal UI or Minigame blocking movement?"}
     G -- No --> H["Read WASD/Shift -> tick Fishing/Mining -> ExplorerController.update_physics -> CameraRig.update"]
     H --> I["CombatController.update (monster AI within 68u, spells, projectiles, coin magnet) -> CombatVisualManager.update -> _check_landmarks()"]
@@ -279,6 +280,7 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `Right-Click` (hold) | Gameplay | With a shield equipped, raises it (`core/blocking.py`; Dexterity-scaled block chance). A quick **tap** (`<0.35s`, `<0.018` cursor drift) instead casts an equipped charged mace's beneficial spell (`_handle_mace_right_click_spell()`) and may enter target-selection mode. |
 | `Right-Click` (UI) | Inventory / Equipment | On a charged non-weapon item or beneficial-spell staff, invokes 1 spell charge; on a campfire cooking slot returns 1 ingredient. |
 | Chat `/sit` `/bow` `/wave` | Chat input | Parsed by `core/chat_commands.py` into emote submissions (`/bow` sheathes the drawn weapon/shield, bows, then restores). |
+| Chat `/worldevent` (`/we`) | Chat input | Dev/testing command (`spawn \| party \| status \| skip \| win \| wipe \| clear`) routed to `WorldEventSim.debug_command()` in `main.py`. |
 | `N` / `T` | Gameplay | Jumps `time_of_day` to next preset (`Dawn`/`Noon`/`Sunset`/`Night`) / cycles clock speed (`Normal`, `Fast`, `Paused`). |
 | `X` | Anywhere | Toggles `profile.show_enemy_health_bars` (persisted in `save.json`). |
 | `H` / `?` / `/` | Anywhere | Toggles Controls Help modal (`self.help_root`). |
