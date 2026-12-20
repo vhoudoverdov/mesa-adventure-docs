@@ -68,9 +68,15 @@ def parse_baseline_sha(agents_text: str) -> str | None:
     return m.group(1) if m else None
 
 
-def parse_chapter_mapping(agents_text: str) -> list[tuple[str, list[str]]]:
-    """Parse the Step 2 Markdown table in AGENTS.md into [(chapter, [patterns])]."""
+def parse_chapter_mapping(agents_text: str) -> tuple[list[tuple[str, list[str]]], list[tuple[str, str]]]:
+    """Parse the Step 2 Markdown table in AGENTS.md.
+
+    Returns:
+      - mapping: [(chapter, [match_patterns])]
+      - explicit_paths: [(chapter, literal_path)] for dead-path auditing
+    """
     mapping: list[tuple[str, list[str]]] = []
+    explicit_paths: list[tuple[str, str]] = []
     in_table = False
     for line in agents_text.splitlines():
         stripped = line.strip()
@@ -106,18 +112,23 @@ def parse_chapter_mapping(agents_text: str) -> list[tuple[str, list[str]]]:
                         patterns.append(tok + "*")
                     else:
                         patterns.append(tok)
+                        if not any(ch in tok for ch in "*?["):
+                            explicit_paths.append((chapter, tok))
                 elif tok.endswith(".py"):
-                    patterns.append(tok)
                     if last_dir:
                         patterns.append(f"{last_dir}/{tok}")
                         patterns.append(f"{last_dir}/**/{tok}")
+                    else:
+                        patterns.append(tok)
+                        if not any(ch in tok for ch in "*?["):
+                            explicit_paths.append((chapter, tok))
                 elif last_dir:
                     # Bare module name mentioned inside parentheses, e.g. `shield_catalog`
                     patterns.append(f"{last_dir}/{tok}.py")
                     patterns.append(f"{last_dir}/**/{tok}.py")
             if patterns:
                 mapping.append((chapter, patterns))
-    return mapping
+    return mapping, explicit_paths
 
 
 def _matches_pattern(rel_path: str, pattern: str) -> bool:
@@ -152,6 +163,65 @@ def map_files_to_chapters(
         if not matched_any:
             unmapped.append(path)
     return by_chapter, unmapped
+
+
+def audit_index_health(
+    docs_repo: Path,
+    game_repo: Path,
+    mapping: list[tuple[str, list[str]]],
+    explicit_paths: list[tuple[str, str]],
+    readme_text: str,
+) -> dict[str, Any]:
+    """Self-audit AGENTS.md's chapter index against live game files and repo chapters."""
+    # 1. All tracked Python modules in ../mesa-adventure not covered by any AGENTS.md row
+    unindexed_modules: list[str] = []
+    rc_ls, ls_out = _git(game_repo, "ls-files", "*.py")
+    if rc_ls == 0:
+        all_py = [
+            ln.strip()
+            for ln in ls_out.splitlines()
+            if ln.strip() and not ln.strip().endswith("/__init__.py") and ln.strip() != "__init__.py"
+        ]
+        _, unindexed_modules = map_files_to_chapters(all_py, mapping)
+
+    # 2. Concrete paths listed in AGENTS.md that no longer exist in ../mesa-adventure
+    dead_paths: list[dict[str, str]] = []
+    if game_repo.is_dir():
+        for chapter, rel_path in explicit_paths:
+            if not (game_repo / rel_path).exists():
+                dead_paths.append({"chapter": chapter, "path": rel_path})
+
+    # 3. Chapter parity across disk (0*.md), AGENTS.md, README.md, and mkdocs.yml
+    disk_chapters = sorted(p.name for p in docs_repo.glob("0*.md"))
+    disk_set = set(disk_chapters)
+    chapter_re = re.compile(r"\b(0\d-[a-z0-9-]+\.md)\b")
+
+    agents_chapters = {ch for ch, _ in mapping if chapter_re.fullmatch(ch)}
+    readme_chapters = set(chapter_re.findall(readme_text))
+
+    mkdocs_path = docs_repo / "mkdocs.yml"
+    mkdocs_chapters: set[str] | None = None
+    if mkdocs_path.exists():
+        mkdocs_chapters = set(chapter_re.findall(mkdocs_path.read_text(encoding="utf-8")))
+
+    parity_issues: dict[str, dict[str, list[str]]] = {}
+    targets: list[tuple[str, set[str]]] = [
+        ("AGENTS.md", agents_chapters),
+        ("README.md", readme_chapters),
+    ]
+    if mkdocs_chapters is not None:
+        targets.append(("mkdocs.yml", mkdocs_chapters))
+    for label, found in targets:
+        missing = sorted(disk_set - found)
+        extra = sorted(found - disk_set)
+        if missing or extra:
+            parity_issues[label] = {"missing": missing, "extra": extra}
+
+    return {
+        "unindexed_modules": sorted(unindexed_modules),
+        "dead_paths": dead_paths,
+        "chapter_parity_issues": parity_issues,
+    }
 
 
 def parse_documented_counts(agents_text: str, readme_text: str) -> dict[str, int | None]:
@@ -296,7 +366,7 @@ def run_audit(
     readme_text = readme_path.read_text(encoding="utf-8") if readme_path.exists() else ""
 
     baseline_sha = parse_baseline_sha(agents_text)
-    mapping = parse_chapter_mapping(agents_text)
+    mapping, explicit_paths = parse_chapter_mapping(agents_text)
 
     rc_head, head_sha = _git(game_repo, "rev-parse", "--short", "HEAD")
     if rc_head != 0:
@@ -331,6 +401,7 @@ def run_audit(
 
     diagrams_info = inspect_diagram_stamps(DOCS_REPO, game_repo)
     skills_parity = check_skills_parity(workspace_skills, DOCS_REPO / "skills")
+    index_health = audit_index_health(DOCS_REPO, game_repo, mapping, explicit_paths, readme_text)
 
     has_drift = bool(
         commits
@@ -338,6 +409,8 @@ def run_audit(
         or skills_parity["added"]
         or skills_parity["removed"]
         or skills_parity["modified"]
+        or index_health["dead_paths"]
+        or index_health["chapter_parity_issues"]
     )
 
     return {
@@ -353,6 +426,7 @@ def run_audit(
         "counts": count_diffs,
         "diagrams": diagrams_info,
         "skills_parity": skills_parity,
+        "index_health": index_health,
         "has_drift": has_drift,
     }
 
@@ -427,6 +501,29 @@ def format_report(report: dict[str, Any]) -> str:
                 lines.append(f"  ~ {k} (modified)")
             for k in sp["removed"]:
                 lines.append(f"  - {k} (removed from workspace)")
+
+    ih = report.get("index_health", {})
+    unindexed = ih.get("unindexed_modules", [])
+    dead = ih.get("dead_paths", [])
+    parity = ih.get("chapter_parity_issues", {})
+    if not unindexed and not dead and not parity:
+        lines.append("\nAGENTS.md Index Health: clean (all chapters & tracked modules covered)")
+    else:
+        lines.append("\nAGENTS.md Index Health:")
+        if parity:
+            for label, diff in parity.items():
+                if diff["missing"]:
+                    lines.append(f"  - {label} missing chapters: {', '.join(diff['missing'])}")
+                if diff["extra"]:
+                    lines.append(f"  - {label} references non-existent chapters: {', '.join(diff['extra'])}")
+        if dead:
+            lines.append(f"  - Stale/missing paths in AGENTS.md ({len(dead)}):")
+            for item in dead:
+                lines.append(f"      {item['path']} (in {item['chapter']})")
+        if unindexed:
+            lines.append(f"  - Unindexed tracked .py modules in ../mesa-adventure ({len(unindexed)}):")
+            preview = ", ".join(unindexed[:12]) + (f", +{len(unindexed) - 12} more" if len(unindexed) > 12 else "")
+            lines.append(f"      {preview}")
 
     status = "DRIFT DETECTED (ad-hoc sync optional)" if report["has_drift"] else "IN SYNC"
     lines.append(f"\nStatus: {status}")
