@@ -36,7 +36,7 @@ mesa-adventure/
 │   │   └── __init__.py
 │   ├── monsters/
 │   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Fiend / Ooze / Aquatic / Critter
-│   │   ├── __init__.py              # MONSTER_TYPES registry (67 species) & spawn_monster() factory
+│   │   ├── __init__.py              # MONSTER_TYPES registry (72 species) & spawn_monster() factory
 │   │   ├── <species>.py             # Pure-Python monster/fiend/ooze/critter/chest subclasses
 │   │   ├── mercenary.py             # Hireable Mercenary base + Torvald (Barbarian), Vex (Rogue), Fennick (Hedge-Mage)
 │   │   └── visuals/                 # Articulated 3D Ursina rigs split by family (+ mercenaries.py) & MONSTER_VISUAL_TYPES registry
@@ -82,8 +82,9 @@ mesa-adventure/
 │   ├── dialogue_grammar.py          # Recursive #slot# context-free grammar dialogue generator
 │   ├── history.py                   # WorldCalendar (100d/yr, 24h/d) & WorldHistory Chronicle
 │   ├── save_data.py                 # Atomic JSON load_profile() / save_profile() (~/.mesa-adventure/save.json)
-│   ├── interactions.py              # Unified priority-ordered contextual [F] interaction resolver
-│   ├── zone_manager.py              # ZoneSpec & ZoneRegistry (active world, safe-zone flag, exclusive scene switching)
+│   ├── interactions.py              # Unified priority-ordered contextual [F] interaction resolver (frame-cached; DUNGEON_EXIT_BIOME_LABELS derived from DUNGEON_SPECS)
+│   ├── zone_manager.py              # ZoneSpec (scene_factory, loading_label, no_map_toast, on_enter/on_exit, sun_rgb/ambient_rgb) & ZoneRegistry
+│   ├── ursina_headless_shim.py      # Standalone headless Ursina/Panda3D shim (ShimEntity, install_ursina_shim, patch_ursina) shared by wiki/export.py & headless tests
 │   └── updater.py                   # ManualUpdater ([F5] git fetch/pull) & spawn_restarted_game() ([F8])
 │
 ├── world/                           # Overworld math, dungeons, interiors, lighting & modular prop libraries
@@ -94,10 +95,10 @@ mesa-adventure/
 │   ├── tomb_layouts.py              # Pure-Python procedural room-layout generator (10 templates, 4 shapes, floor zones, wall features, interactives, BFS connectivity)
 │   ├── tomb_scene.py                # Batched 3D tomb room builder, doors/boss arches, braziers/sconces, ruin dressing, floor zones, return portal
 │   ├── tomb_exteriors.py            # Shared 3D dungeon portal exterior emitters (overworld + wiki)
-│   ├── mesh_utils.py                # Packed vertex buffers, release_static_mesh_buffers() & destroy_scene_light() memory helpers
+│   ├── mesh_utils.py                # Zero-copy O(subtree) static combiner (batch_static_bucket), per-bone rig batching (batch_rig_static_bones), packed buffers & light/entity pruning
 │   ├── terrain_shader.py            # Soft-tonal procedural ground shader + animated water shader (replaces checkerboards)
-│   ├── painted_art.py               # Oil-painting & Roman-mosaic renderers for the cross-stitch subject grids
-│   ├── door_props.py / elevator.py  # Shared door builders & shaft-elevator state machine
+│   ├── painted_art.py               # Vectorized oil-painting & Roman-mosaic renderers with zlib disk cache (~/.mesa-adventure/cache/art_*/)
+│   ├── door_props.py / window_props.py / elevator.py  # Shared planked-door, Pinecrest leaded-casement window & shaft-elevator builders
 │   ├── castle_data.py / _scene.py / _royals.py   # Crownwatch Castle exterior + split-level interior; _royals = King, Queen, guards, dais, braziers
 │   ├── fog_gate.py                  # Procedural domain-warped swirling fog gate & glyph monolith textures
 │   ├── candle_props.py              # Reusable melted votive candle clusters (5 variants) & The Waxen Monolith
@@ -113,8 +114,9 @@ mesa-adventure/
 │   └── bell_shrine_data.py / _scene.py # Half-submerged Sunken Bell-Shrine, 20s granite shaft elevator & Sunken Undercroft
 │
 ├── ui/                              # Native Ursina camera.ui overlays
+│   ├── theme.py                     # Shared leather/parchment palette, ThemedText & single canonical ui_layer(ent, order) draw-bin helper
 │   ├── padlock_widget.py            # PadlockToggleButton + CloseToggleButton (locked/unlocked shackle icon for draggable panes)
-│   ├── modal_manager.py             # ModalManager (exclusive modal stacking & Escape/backdrop routing)
+│   ├── modal_manager.py             # ModalSpec & ModalManager (movement/chat/hint gating, .visible support, is_item_window hit-testing, close_all)
 │   ├── merchant_shop_ui.py          # Side-by-side Merchant bartering UI, NPC purse, staff recharge & Ctrl-to-Compare
 │   ├── fortress_ui.py               # Hollow Tree Fortress explorer-note & chest inspection UI
 │   ├── buff_bar_ui.py               # PlayerHealthBarUI (draggable), ActiveBuffBarUI, PlayerSpellAuraVisual, ClericDialogUI
@@ -135,13 +137,12 @@ mesa-adventure/
 │   └── thought_bubble.py            # ProfessionThoughtBubble (floating rod/pickaxe/leaf icon over player)
 │
 ├── wiki/                            # Auto-generated GitHub Pages 3D Explorer's Guide
-│   ├── export.py                    # Headless Ursina-shimmed exporter -> wiki/data.json
+│   ├── export.py                    # Headless exporter (via core/ursina_headless_shim.py) -> wiki/data.json
 │   ├── data.json                    # Serialized 3D primitive trees, palettes, stats for all content
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
-    ├── test_mesa.py                 # Aggregates 7 per-subsystem suites (test_world_biomes, _dungeons_interiors, _monsters_companions,
-    │                                #   _combat_spells, _items_economy, _professions, _living_world_tooling) — 116 headless unit tests
-    └── test_smoke.py                # Offscreen Panda3D/Ursina startup, batching, combat & UI smoke test
+    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 396 unit tests
+    └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner executing all 4 smoke suites in one shared app instance (~15-23s)
 ```
 
 ---
@@ -169,7 +170,7 @@ Understanding Ursina/Panda3D's coordinate space avoids 90% of spatial bugs when 
 - Origin `(0.0, 0.0)` is the **exact center of the window**.
 - Vertical `Y` spans **`[-0.5, +0.5]`** from bottom edge to top edge regardless of resolution.
 - Horizontal `X` spans **`[-0.5 * window.aspect_ratio, +0.5 * window.aspect_ratio]`** (on a `16:9` window, `aspect_ratio ≈ 1.778`, so `X ∈ [-0.889, +0.889]`).
-- All 2D UI elements **must** pass through `_ui_layer(entity, draw_order)` (`setBin("fixed", order)`, `setDepthTest(False)`, `setDepthWrite(False)`) so overlapping quads and `Text` never Z-fight.
+- All 2D UI elements **must** pass through `ui.theme.ui_layer(entity, draw_order)` (`setBin("fixed", order)`, `setDepthTest(False)`, `setDepthWrite(False)`) so overlapping quads and `Text` never Z-fight.
 
 ---
 
@@ -291,12 +292,13 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 
 Panda3D/Python's main bottleneck is **CPU per-Entity draw-call submission and Python scene-graph state changes**, NOT triangle count. Keep these six rules in mind whenever adding content:
 
-1. **Batch Static Props (`combine(auto_destroy=True)`):**
-   - Never leave hundreds of static cubes (trees, flowers, bricks, pews) as separate `Entity` instances.
-   - In the overworld, parent static props to `self._static_parent(x, z, emissive=...)` (`world/overworld_scene.py` L218), which merges every `34×34` chunk into **1 lit mesh + 1 unlit mesh** with flat-shaded normals.
-   - In interiors (`TempleScene`, `LibraryScene`, `TavernScene`, `TombScene`), parent static architecture to `lit_b` / `unlit_b` and call `_batch_bucket(...)` once in `__init__`.
-2. **Guard `.enabled` Mutations (`_set_enabled`):**
-   - Setting `entity.enabled = True` in Ursina calls Panda3D `NodePath.show()` even when already visible. Always use `if ent.enabled != vis: ent.enabled = vis`.
+1. **Batch Static Props & Articulated Limb Pivots (`world/mesh_utils.py`, PR #388/#389):**
+   - Never leave hundreds of static cubes (trees, flowers, bricks, pews, multi-cube limb details) as separate `Entity` instances, and **never call Ursina's stock `entity.combine()`** (which scans global `scene.entities` in quadratic $O(|\text{scene.entities}|)$ time).
+   - Use `batch_static_bucket(bucket, ...)` / `extract_bucket_packed_buffer(bucket)` (`world/mesh_utils.py`), which walks only `bucket.getChildren()` in $O(\text{subtree})$ via NumPy `4×4` transforms, writes directly into a zero-copy packed `(N, 10)` float32 Panda3D `GeomVertexData`, bulk-destroys subtree leaves, and calls `prune_scene_entities()`.
+   - In the overworld, parent static props to `self._static_parent(x, z, emissive=...)` (`world/overworld_scene.py`), which merges every `34×34` chunk into **1 lit mesh + 1 unlit mesh** and persists packed chunk buffers to a SHA-256 content-addressed disk cache under `~/.mesa-adventure/cache/prop_chunks_<hash[:16]>/` (skipping ~30k static `Entity` allocations on warm startups in `<5 s` while keeping colliders and live animated FX identical). `world/painted_art.py` likewise caches zlib-compressed procedural canvases under `~/.mesa-adventure/cache/art_<hash[:14]>/`.
+   - For articulated character, townsfolk, wanderer, and opaque monster rigs, `batch_rig_static_bones(rig)` (plus `_BoneBatchTintProxy` for monster hit-flash/enrage tinting and `batch_entity_group_by_parent` / `batch_part_tuples_by_parent` for dynamic armor/weapon overlays) merges unreferenced static leaf cubes per bone pivot into 1 `GeomNode` (auto-no-oping in headless `ShimEntity` mode so Wiki exports and Z-fighting tests inspect individual unbatched boxes).
+2. **Guard `.enabled` & Hardware Cursor Mutations (`_set_enabled`):**
+   - Setting `entity.enabled = True` or `False` unconditionally in Ursina invokes Panda3D `NodePath.show()` / `stash()` even when unchanged. Always guard with `if ent.enabled != vis: ent.enabled = vis` (used across `ActiveBuffBarUI`, `WandererVisual`, `MMOVisuals`, `TownsfolkVisual`, and `GameCursorManager`).
 3. **Dirty-Check `Text.text` Assignments:**
    - Setting `text_entity.text = same_string` every frame rebuilds Panda3D's text glyph geom and tanks FPS. Cache `self._last_label` and only assign `text_entity.text` when the string actually changes, or throttle HUD refreshes (e.g. `5 Hz` for status text, `10 Hz` for proximity hints).
 4. **Never Add Raw `PointLight`s Directly to Props:**
@@ -306,11 +308,12 @@ Panda3D/Python's main bottleneck is **CPU per-Entity draw-call submission and Py
    - Monster 3D rigs hide beyond **`56u`**, and overhead monster UI hides beyond **`22u–30u`**.
    - Overworld prop chunks cull beyond **`58u`** (`CHUNK_VIEW_RADIUS`), terrain chunks beyond **`96u`**.
 
-6. **Keep Memory Flat: Lazy Interiors, Shared Meshes & Throttled Culling (PR #260/#261/#275):**
-   - Interior and dungeon scenes are **not** built at startup. `ZoneSpec` carries `scene_factory`, `unload_on_exit` and `on_unload`; `ZoneRegistry.get_scene()` lazily builds a scene on first entry, `set_only_active_scene()` deactivates/unloads the others, and `unload_scene()` frees it (tavern/library/temple/fortress/bell-shrine/castle/tomb scenes all `unload_on_exit=True`). Each of the 8 `TombDungeon` themes is likewise built on demand through `_get_dungeon(theme)`.
-   - `world/mesh_utils.py` provides packed vertex buffers (`pack_vertex_arrays`, `make_packed_geom_node`), `release_static_mesh_buffers(mesh)` (drops CPU-side copies after a mesh is combined) and `destroy_scene_light()` so unloaded scenes don't leak lights.
-   - Herb nodes and ore deposits build **one unit-scale combined mesh per species / deposit type** and every world node attaches it with `instanceTo` (`deposit.scale` becomes an entity scale). The headless Wiki shim therefore exposes `NodePath`.
-   - Ore/herb distance culling and the snow-biome check run at **10 Hz**, not every frame. Monster visuals are evicted via `_evict_monster_visual(mid)` once their monster is gone. Overworld NPC rigs stream by proximity (`overworld_scene._update_overworld_npc_visuals`, spawn `64u` / despawn `90u`).
+6. **Keep Memory Flat (~197 MB Post-Boot): Lazy Interiors, Lazy Modal UIs, Shared Meshes & Proximity Streaming (PR #260/#275/#389/#390):**
+   - Interior and dungeon scenes are **not** built at startup. `ZoneSpec` (`core/zone_manager.py`) declaratively carries `scene_factory`, `unload_on_exit`, `on_unload`, `loading_label`, `no_map_toast`, `on_enter`, `on_exit`, and static indoor `sun_rgb` / `ambient_rgb`; `ZoneRegistry.get_scene()` lazily builds a scene on first entry, `set_only_active_scene()` deactivates/unloads the others, and `unload_scene()` frees it. All **9** `TombDungeon` themes are likewise built on demand through `_get_dungeon(theme)` with entry/exit metadata (`seed_offset`, `landmark_id`, `return_zone`, `exit_label`, `exit_toast`, `outdoor_sky`) driven from `DUNGEON_SPECS` (`core/living_dungeons.py`), while `INTERIOR_EXIT_KINDS` unifies interior exit dispatch in `main.py`.
+   - Heavy modal and companion UI widget trees (`MercenaryInventoryUI`, `AuctionHouseUI`, `ExplorerTradeUI`, `PersonalStashUI`, `OverworldMiniMap`, `ActiveBuffBarUI`, `SummonBuffBarsUI`, `PlayerSpellAuraVisual`) defer construction via `_ensure_built()` until first opened or active, and `CatchBookUI.close_book()` destroys `_specimen_root` on close.
+   - `world/mesh_utils.py` provides packed vertex buffers (`pack_vertex_arrays`, `make_packed_geom_node`), `release_static_mesh_buffers(mesh)` (drops CPU-side copies after a mesh is generated/combined), and `destroy_scene_light()` so unloaded scenes never leak lights.
+   - Overworld ` cones` and `ellipsoids` clone shared unit-mesh templates (`_unit_cone_mesh`, `_unit_ellipsoid_mesh`), and herb nodes / ore deposits build **one unit-scale combined mesh per species / deposit type** attached via `instanceTo`.
+   - Ore/herb distance culling and snow-biome checks run at **10 Hz**. Monster visuals are evicted via `_evict_monster_visual(mid)` on removal; stationary overworld NPC rigs stream at `64u` / `90u`, and simulated explorer `WandererVisual` rigs stream at `66u` / `92u` (`0.5 s` cadence in `MMOVisuals._sync_streamed_wanderers`) and evict completely when entering interiors or dungeons.
 
 ---
 
