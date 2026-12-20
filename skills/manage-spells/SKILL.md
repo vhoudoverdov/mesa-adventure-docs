@@ -1,0 +1,48 @@
+---
+name: manage-spells
+description: >-
+  Checklist and codebase guide for creating or modifying spells, projectiles,
+  channeled beams, ground hazards, wards, buffs/debuffs, restoratives, summons,
+  or time magic in mesa-adventure while conserving token context.
+---
+
+# Creating or Modifying Spells (`mesa-adventure`)
+
+Use this skill whenever adding or updating spells, monster/player magic attacks, active buffs/debuffs, or staff/trinket spell pools. For deep architectural reference, read `../mesa-adventure-docs/03-weapons-spells-and-combat.md`.
+
+## Context Conservation Rule
+`assets/magic/spells.py` (~2,300 lines), `assets/combat/controller.py` (~2,300 lines), and `wiki/export.py` (~2,600 lines) are large. Locate target definitions with `Select-String` before reading slices:
+```powershell
+cd c:\Users\sysop\.gemini\antigravity-ide\mesa-adventure
+Select-String -Path assets\magic\spells.py -Pattern 'class \w+|SPELL_CATALOG\s*='
+```
+
+## Creating or Modifying a Spell
+1. **Spell Definition (`assets/magic/spells.py`):**
+   - Subclass `MagicBolt` (projectiles), `RestorativeSpell` (heals/bless/regen), `WardSpell` (rising elemental resist rings), `SummonSpell` (ally/enemy summons), or `MagicAttack` (beams, AoE novas, ground hazards, time/utility magic).
+   - Assign `rank` (`SpellRank.APPRENTICE`, `ADEPT`, `ARCHMAGE`, or `WIZARD`), `id`, `name`, `school` (`"projectile"` | `"buff"` | `"restorative"`), `effect_type`, `target_type` (`"enemy"` | `"allies"` | `"self"` | `"self_or_allies"`), `casters` (`tuple[str, ...]` of monster `species_id`s — `casters[0]` drives the 3D Wiki showcase), `target_monsters`, charge pool (`max_uses`, `recharge_seconds`), and `color_rgb` / `core_rgb`.
+2. **Catalogs & Package Exports:**
+   - Register ranked Explorer's Guide spells in `SPELL_CATALOG` and ensure inclusion in `MAGIC_CATALOG` (`spells.py`).
+   - Import and add the class to `__all__` in `assets/magic/__init__.py`.
+3. **Combat Resolution & Buff/Effect Wiring:**
+   - **Projectiles / `GroundHazard` / `ChanneledBeam` / Novas (`assets/combat/controller.py`):** Verify player casts scale with `CharacterStats` Magic (`core/stats.py`), exclude `is_player_ally` from friendly fire, and respect `room_entry_grace_timer`.
+   - **Summons:** `SummonSpell.spawn_summon(x, z, y)` takes `(x, z, y)` and returns `(monster, is_hostile)`.
+   - **Buffs & Debuffs (`core/player_effects.py`, `assets/monsters/base.py`, `ui/buff_bar_ui.py`):**
+     - Enforce **"Refresh, Never Stack"**: `PlayerEffectManager.apply_spell` keys `self.active` by `spell_id` (resetting duration rather than stacking icons or multipliers); monster timers use `max(timer, duration)`.
+     - Verify faction targeting in `MagicAttack.can_cast_on(caster_faction, target_faction, is_manual_player)`.
+     - If adding a new HUD buff/debuff effect type, check icon rendering and debuff right-click dismissal guard in `ui/buff_bar_ui.py`.
+   - **Gear Spell Pools (Optional):** To allow Magic Staves or Trinkets to roll the spell, add a `SpellPoolEntry` in `assets/items/magic_catalog.py` (`assets/items/rolls.py`).
+4. **Wiki Exporter (`wiki/export.py`):**
+   - Check `_extract_spells` (find line with `Select-String -Path wiki\export.py -Pattern 'def _extract_spells'`) if the spell introduces a custom visual silhouette beyond standard rank projectiles or orbiting aura bars.
+
+## Verification
+1. Rebuild Wiki spell data:
+   ```powershell
+   cd c:\Users\sysop\.gemini\antigravity-ide\mesa-adventure; .venv\Scripts\python.exe -m wiki.export
+   ```
+2. Add/update spell tests in `tests/test_combat_spells.py` and run targeted checks:
+   ```powershell
+   cd c:\Users\sysop\.gemini\antigravity-ide\mesa-adventure
+   .venv\Scripts\python.exe -m unittest -q -f -b tests/test_combat_spells.py
+   .venv\Scripts\python.exe -m unittest -q -f -b -k undefined_names tests/test_living_world_tooling.py
+   ```
