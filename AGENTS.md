@@ -24,8 +24,8 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `370271c` (`PR #428` — *feat: increase Blood Moon overworld undead spawn rate*, 2026-12-20). Covers PR `#428`: tuned Blood Moon overworld undead spawn parameters (`ATTEMPT_HOURS` `0.20`, `PROC_CHANCE` `30%`, `MAX_LIVE` `12`, `PACK_COUNTS` `48%/34%/18%`) in `core/blood_moon.py` — **514 unit tests, 80 monsters, 48 spells, 425 catalog / 1019 all items, 14 biomes**.
-- **Corresponding `mesa-adventure-docs` Commit:** the squash-merge of this sync PR (previous baseline: `f0192cd` / PR #427).
+- **Last Synced `mesa-adventure` Commit:** `9c025d0` (`PR #429` — *feat: prune low-value emergent dialog and scope tavern chatter*, 2026-12-20). Covers PR `#429`: pruned low-value emergent dialog filler (pair-crossing tuples/barks, static 3.5h off-screen templates, visiting-explorer breather line, `#guild_rumor#`/`#crowd_rumor#`, virtual micro-replies & synthetic rare catches, 1.4h synthetic Chronicle beats), scoped `#daily_special#`, `#darts_champ#`/`#dice_champ#`, and `#social_gossip#` to tavern NPCs (`in_tavern=True`), gated `#pantry_status#` to low-stock alerts, and made proximity explorer greetings bubble-only (`to_log=False`) — **514 unit tests, 80 monsters, 48 spells, 425 catalog / 1019 all items, 14 biomes**.
+- **Corresponding `mesa-adventure-docs` Commit:** the squash-merge of this sync PR (previous baseline: `370271c` / PR #428).
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR.
 
