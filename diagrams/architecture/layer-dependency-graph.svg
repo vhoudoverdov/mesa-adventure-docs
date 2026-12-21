@@ -4,7 +4,7 @@
 <rect x="0" y="0" width="1220" height="790" fill="#FAF6EE" rx="10" />
 <rect x="1" y="1" width="1218" height="788" fill="none" stroke="#C9B99F" stroke-width="1.5" rx="10" />
 <text x="28.0" y="36.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">mesa-adventure — Package Dependency &amp; Layer-Boundary UML</text>
-<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">AST-extracted from mesa-adventure@b7af461 (2026-12-19)  |  Golden Rule violations in pure-Python layer: 0</text>
+<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">AST-extracted from mesa-adventure@a182e28 (2026-12-20)  |  Golden Rule violations in pure-Python layer: 0</text>
 <rect x="28.0" y="86.0" width="1164.0" height="215.0" fill="#EEF2FA" stroke="#3B5F9E" stroke-width="1.5" rx="10" stroke-dasharray="6,4" />
 <rect x="40.0" y="75.0" width="470.4" height="22.0" fill="#3B5F9E" stroke="none" stroke-width="1.4" rx="11" />
 <text x="52.0" y="90.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="start">Ursina 3D Scene, Visuals &amp; UI Layer (imports Panda3D / Ursina)</text>
@@ -126,7 +126,7 @@
 <rect x="50.0" y="560.0" width="210.0" height="138.0" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.6" rx="8" />
 <text x="62.0" y="581.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">assets/monsters</text>
 <rect x="206.0" y="567.0" width="46.0" height="18.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="9" />
-<text x="229.0" y="579.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">73 py</text>
+<text x="229.0" y="579.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">81 py</text>
 <line x1="60.0" y1="589.0" x2="250.0" y2="589.0" stroke="#3D7A47" stroke-width="0.7" stroke-dasharray="2,2" />
 <text x="62.0" y="604.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Monster ABC (73 species)</text>
 <text x="62.0" y="618.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Mercenary &amp; Boss AI hooks</text>
@@ -150,7 +150,7 @@
 <rect x="740.0" y="560.0" width="200.0" height="138.0" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.6" rx="8" />
 <text x="752.0" y="581.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">assets/items</text>
 <rect x="886.0" y="567.0" width="46.0" height="18.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="9" />
-<text x="909.0" y="579.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">14 py</text>
+<text x="909.0" y="579.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">17 py</text>
 <line x1="750.0" y1="589.0" x2="930.0" y2="589.0" stroke="#3D7A47" stroke-width="0.7" stroke-dasharray="2,2" />
 <text x="752.0" y="604.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">ITEM_CATALOG &amp; lazy items</text>
 <text x="752.0" y="618.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Doubly-random rolls.py</text>
@@ -158,7 +158,7 @@
 <rect x="965.0" y="560.0" width="205.0" height="138.0" fill="#FFFDF8" stroke="#3D7A47" stroke-width="1.6" rx="8" />
 <text x="977.0" y="581.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">core/</text>
 <rect x="1116.0" y="567.0" width="46.0" height="18.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="9" />
-<text x="1139.0" y="579.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">45 py</text>
+<text x="1139.0" y="579.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">46 py</text>
 <line x1="975.0" y1="589.0" x2="1160.0" y2="589.0" stroke="#3D7A47" stroke-width="0.7" stroke-dasharray="2,2" />
 <text x="977.0" y="604.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Player, Inventory, Currency</text>
 <text x="977.0" y="618.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Emergence, Market, Auction</text>
@@ -167,5 +167,5 @@
 <rect x="379.4" y="311.8" width="461.3" height="18.5" fill="#FFFDF8" stroke="#2E7D32" stroke-width="1.0" rx="9.25" />
 <text x="610.0" y="324.7" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#2E7D32" text-anchor="middle">VERIFIED: 0 unauthorized ursina/panda3d imports in pure-Python packages</text>
 <line x1="24.0" y1="760.0" x2="1196.0" y2="760.0" stroke="#E6DDD0" stroke-width="1.0" />
-<text x="28.0" y="778.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@b7af461 (2026-12-19) | Total scanned modules: 252 | Cross-package edges: 85</text>
+<text x="28.0" y="778.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@a182e28 (2026-12-20) | Total scanned modules: 264 | Cross-package edges: 85</text>
 </svg>

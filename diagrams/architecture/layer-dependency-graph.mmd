@@ -1,4 +1,4 @@
-%% Auto-generated from mesa-adventure@b7af461 (2026-12-19) via tools/generate_diagrams.py
+%% Auto-generated from mesa-adventure@a182e28 (2026-12-20) via tools/generate_diagrams.py
 flowchart TB
   subgraph URSINA["Ursina 3D & UI Layer (GPU / Offscreen OpenGL)"]
     main["main.py (2 mod)"]
@@ -7,23 +7,23 @@ flowchart TB
     assets_vis["assets/*/visuals (21 mods)"]
   end
   subgraph PURE["Pure-Python Engine-Agnostic Layer (0 ursina/panda3d imports)"]
-    core["core/ (45 mods)"]
+    core["core/ (46 mods)"]
     world_data["world/*_data & tomb_dungeon (13 mods)"]
     a_combat["assets/combat (2 mods)"]
-    a_monsters["assets/monsters (73 mods)"]
+    a_monsters["assets/monsters (81 mods)"]
     a_magic["assets/magic (2 mods)"]
     a_weapons["assets/weapons (2 mods)"]
-    a_items["assets/items (14 mods)"]
+    a_items["assets/items (17 mods)"]
     a_prof["assets/professions (8 mods)"]
     a_npcs["assets/npcs (5 mods)"]
     wiki["wiki/ headless exporter (1 mods)"]
   end
-  a_monsters -->|28| a_magic
+  a_monsters -->|29| a_magic
   a_monsters -->|13| a_weapons
   ui -->|13| core
   world_scene -->|13| world_data
   assets_vis -->|12| a_monsters
-  core -->|10| a_items
+  core -->|11| a_items
   world_data -->|8| a_npcs
   world_scene -->|8| assets_vis
   a_items -->|6| core
@@ -39,6 +39,7 @@ flowchart TB
   world_scene -->|4| ui
   a_items -->|3| a_prof
   a_npcs -->|3| core
+  a_prof -->|3| a_items
   core -->|3| a_magic
   ui -->|3| world_data
   world_data -->|3| a_monsters
@@ -72,7 +73,6 @@ flowchart TB
   a_magic -->|1| core
   a_monsters -->|1| a_items
   a_npcs -->|1| world_data
-  a_prof -->|1| a_items
   a_prof -->|1| world_data
   assets_vis -->|1| a_combat
   assets_vis -->|1| a_magic
