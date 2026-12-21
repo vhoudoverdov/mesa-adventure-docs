@@ -23,9 +23,10 @@ The overworld spans `[-230, +230] × [-230, +230]` (`+X` East, `+Z` North). Unli
 | `"caldera"` | Obsidian Caldera | `(-164.0, -158.0)` | `-1.25` | **Shattered Keep** (`theme="shattered_keep"`, open-sky volcanic siege camp) |
 | `"dark_forest"` | Dark Forest | `(-64.0, 194.0)` | `-0.34` | **Hollow Tree Fortress** (`current_zone="fortress"`) & **Forsaken Chapel** (`theme="forsaken_chapel"`) |
 | `"crownwatch"` | Crownwatch Village | `(128.0, 194.0)` | `-0.65` | **Crownwatch Library**, **Crownwatch Temple**, **Crownwatch Castle** (`current_zone="castle"`, spired exterior + placeholder stone-hall interior) & **Grand Merchant Faire** (`(62, 195)`) |
+| `"cinderstead"` | Cinderstead | `(-188.0, -60.0)` | `6.05` | **Cinderstead Crater** (Wyrdstone comet spire, hovering rubble, 6 blast-tilted Mordheim ruins, NW Cracked Cistern) & **Cinderstead Outskirts** (`(-156, -52)` — Apothecary Morwen Grim, Silas Knell, Watchman Malachi) |
 
 ### Core Terrain & Collision Functions (`overworld_data.py`)
-- **`biome_weight_map(x, z) -> dict[str, float]`**: Computes normalized `[0..1]` weights summing to `1.0` for all 13 biomes at `(x, z)`.
+- **`biome_weight_map(x, z) -> dict[str, float]`**: Computes normalized `[0..1]` weights summing to `1.0` for all 14 biomes at `(x, z)`.
 - **`dominant_biome(x, z) -> str`**: Returns the `biome_id` with highest weight at `(x, z)`.
 - **`sample_terrain_height(x, z)` / `sample_water_level(x, z)`**: Exact procedural math functions baked once at startup into a fast bilinear numpy grid (`sample_ground_fast(x, z)`) so runtime `world.sample_ground(x, z)` is **`O(1)`**!
 - **Spatial Hash Collider Grid (`_col_grid`, `L1142`):** All `CircleCollider(x, z, radius)` instances are bucketed into `16×16` cells so `resolve_collisions` only checks the `3×3` neighboring cells (`O(1)` regardless of world size). When dynamically adding/removing colliders at runtime (like player camps), use `world_data.add_collider(x, z, r)` and `world_data.remove_collider(col)`.

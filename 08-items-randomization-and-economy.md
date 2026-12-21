@@ -4,7 +4,7 @@ This chapter documents the RPG item taxonomy (`assets/items/`), Diablo II-inspir
 
 ---
 
-## 1. Item Taxonomy & 424-Item Catalog
+## 1. Item Taxonomy & 425-Item Catalog
 
 All items inherit from `Item` (`assets/items/base.py`) and are aggregated into `ITEM_CATALOG` (`assets/items/catalog.py`):
 
@@ -104,7 +104,7 @@ When `make_inventory_item(item_id, rng=...)` creates an `InventoryItem` instance
    - `value = (base_copper × band(quality_01 ^ 1.5) + extra_copper) × 6 × rarity premium`. `base_copper` is the item's RAW catalog value and `extra_copper` the legacy-scale worth of rolled stat points/charges/damage, so each point is worth more on rarer tiers and strong rolls are priced convexly. Details in §5.
 5. **Rare Random Gem Sockets & Socketable Gems (`assets/items/rolls.py`, `assets/items/gem_catalog.py`, PR #418)**:
    - `maybe_roll_sockets()` rarely rolls **1, 2, or 3 gem sockets** (`SOCKET_ROLL_CHANCE`: Common 6%, Magic 12%, Renowned 18%, Sacred 24%; counts weighted 1: 55%, 2: 32%, 3: 13%) strictly on **chests, helmets, pants, weapons, and shields** (`SOCKETABLE_SLOT_KEYS` — never charms/trinkets or hands/feet).
-   - **7 Socketable Gems (`GEM_CATALOG`):** `gem_ember_ruby`, `gem_frost_sapphire`, `gem_venom_emerald`, `gem_gilded_topaz`, `gem_ward_diamond`, `gem_astral_amethyst`, and `gem_blood_garnet`. Gems provide modest, latent bonuses (small stat/ward/armor/coin-find/focus bumps) folded into `compute_character_stats()`, drop rarely from monsters (`spawn_monster_item_drop`), and can be faceted in Forgecraft using mined minerals + Alchemy's **Lapidary Flux**.
+   - **8 Socketable Gems (`GEM_CATALOG`):** `gem_ember_ruby`, `gem_frost_sapphire`, `gem_venom_emerald`, `gem_gilded_topaz`, `gem_ward_diamond`, `gem_astral_amethyst`, `gem_blood_garnet`, and `gem_wyrdstone` (**Cut Wyrdstone**, faceted from Cinderstead's `wyrdstone` veins). Gems provide modest, latent bonuses (small stat/ward/armor/coin-find/focus bumps) folded into `compute_character_stats()`, drop rarely from monsters (`spawn_monster_item_drop`), and can be faceted in Forgecraft using mined minerals + Alchemy's **Lapidary Flux**.
    - **UI Differentiation:** Socketed items render **1–3 vertical diamond pips along the left edge** of every 2D slot icon (`_attach_socket_pips` in `ui/inventory_ui.py` at `x = -0.032`, `y = +0.011 / -0.004 / -0.019`, clear of merchant prices, stack counts, and corner badges): dark hollows for empty sockets, gem-tinted diamonds when filled. Dragging a gem onto a socketed item in the backpack sockets it directly.
 6. **Item Sets & Forestman's Greenwood Attire (`core/item_sets.py`, PR #418)**:
    - Items declaring `set_id` (e.g., `"forestman"`) count toward progressive piece thresholds via `active_set_bonuses(inventory)` and fold directly into `CharacterStats` (including `coin_find_pct`, which scales `_spawn_coin_burst` coin drops in `CombatController`).
