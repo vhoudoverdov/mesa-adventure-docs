@@ -4,7 +4,7 @@
 <rect x="0" y="0" width="1220" height="620" fill="#FAF6EE" rx="10" />
 <rect x="1" y="1" width="1218" height="618" fill="none" stroke="#C9B99F" stroke-width="1.5" rx="10" />
 <text x="28.0" y="36.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">Combat, Threat &amp; Affliction Resolution Pipeline</text>
-<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Live catalog: 73 monster species, 48 spells (8 afflictions)  |  mesa-adventure@b7af461</text>
+<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Live catalog: 80 monster species, 48 spells (8 afflictions)  |  mesa-adventure@a182e28</text>
 <rect x="34.0" y="110.0" width="210.0" height="140.0" fill="#EEF2FA" stroke="#3B5F9E" stroke-width="1.6" rx="8" />
 <text x="46.0" y="131.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">1. Action &amp; Cast</text>
 <line x1="44.0" y1="139.0" x2="234.0" y2="139.0" stroke="#3B5F9E" stroke-width="0.7" stroke-dasharray="2,2" />
@@ -86,5 +86,5 @@
 <rect x="1053.4" y="285.4" width="53.9" height="17.5" fill="#FFFDF8" stroke="#B84A27" stroke-width="1.0" rx="8.75" />
 <text x="1080.4" y="297.4" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" font-style="normal" fill="#B84A27" text-anchor="middle">merc KO</text>
 <line x1="24.0" y1="590.0" x2="1196.0" y2="590.0" stroke="#E6DDD0" stroke-width="1.0" />
-<text x="28.0" y="608.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@b7af461 (2026-12-19)</text>
+<text x="28.0" y="608.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@a182e28 (2026-12-20)</text>
 </svg>

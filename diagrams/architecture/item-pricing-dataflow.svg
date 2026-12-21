@@ -4,13 +4,13 @@
 <rect x="0" y="0" width="1220" height="620" fill="#FAF6EE" rx="10" />
 <rect x="1" y="1" width="1218" height="618" fill="none" stroke="#C9B99F" stroke-width="1.5" rx="10" />
 <text x="28.0" y="36.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">Item Catalogs, Randomization &amp; Dynamic Pricing Dataflow</text>
-<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Live totals: 318 ITEM_CATALOG + 541 lazy craft/profession items = 859 all_items_catalog()  |  11 vendor profiles  |  mesa-adventure@b7af461</text>
+<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Live totals: 425 ITEM_CATALOG + 594 lazy craft/profession items = 1019 all_items_catalog()  |  13 vendor profiles  |  mesa-adventure@a182e28</text>
 <rect x="34.0" y="108.0" width="255.0" height="165.0" fill="#EEF6EE" stroke="#3D7A47" stroke-width="1.6" rx="8" />
 <text x="46.0" y="129.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">Static ITEM_CATALOG</text>
 <rect x="237.0" y="115.0" width="44.0" height="18.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="9" />
-<text x="259.0" y="127.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">318</text>
+<text x="259.0" y="127.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">425</text>
 <line x1="44.0" y1="137.0" x2="279.0" y2="137.0" stroke="#3D7A47" stroke-width="0.7" stroke-dasharray="2,2" />
-<text x="46.0" y="152.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">318 catalog entries</text>
+<text x="46.0" y="152.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">425 catalog entries</text>
 <text x="46.0" y="166.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Swords, 30 Maces, Wands, Staves</text>
 <text x="46.0" y="181.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">5 Armor slots (head/chest/legs/</text>
 <text x="46.0" y="195.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">  hands/feet) + 20 Shields</text>
@@ -19,9 +19,9 @@
 <rect x="34.0" y="325.0" width="255.0" height="165.0" fill="#EAF6F5" stroke="#2C7D78" stroke-width="1.6" rx="8" />
 <text x="46.0" y="346.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">Lazy get_item() Catalogs</text>
 <rect x="237.0" y="332.0" width="44.0" height="18.0" fill="#2C7D78" stroke="none" stroke-width="1.4" rx="9" />
-<text x="259.0" y="344.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">+541</text>
+<text x="259.0" y="344.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">+594</text>
 <line x1="44.0" y1="354.0" x2="279.0" y2="354.0" stroke="#2C7D78" stroke-width="0.7" stroke-dasharray="2,2" />
-<text x="46.0" y="369.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">541 lazy entries (NOT in ITEM_CATALOG)</text>
+<text x="46.0" y="369.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">594 lazy entries (NOT in ITEM_CATALOG)</text>
 <text x="46.0" y="383.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Cooking (cooking_items.py)</text>
 <text x="46.0" y="398.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Alchemy (pot_* / rg_*)</text>
 <text x="46.0" y="412.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Forgecraft (min_* / fg_*)</text>
@@ -72,9 +72,9 @@
 <rect x="970.0" y="108.0" width="220.0" height="165.0" fill="#FFFDF8" stroke="#A67C2E" stroke-width="1.6" rx="8" />
 <text x="982.0" y="129.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">Vendors &amp; Faire</text>
 <rect x="1116.8" y="115.0" width="65.2" height="18.0" fill="#A67C2E" stroke="none" stroke-width="1.4" rx="9" />
-<text x="1149.4" y="127.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">11 SHOPS</text>
+<text x="1149.4" y="127.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">13 SHOPS</text>
 <line x1="980.0" y1="137.0" x2="1180.0" y2="137.0" stroke="#A67C2E" stroke-width="0.7" stroke-dasharray="2,2" />
-<text x="982.0" y="152.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">11 VendorProfile entries</text>
+<text x="982.0" y="152.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">13 VendorProfile entries</text>
 <text x="982.0" y="166.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Profile-driven rotating shelves</text>
 <text x="982.0" y="181.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">4 Specialty Shops:</text>
 <text x="982.0" y="195.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">  Tailor, Tanner, Trapper, Forge</text>
@@ -107,5 +107,5 @@
 <text x="938.5" y="308.4" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" font-style="normal" fill="#B73A2C" text-anchor="middle">hammer price</text>
 <line x1="610.0" y1="408.0" x2="685.0" y2="408.0" stroke="#3B5F9E" stroke-width="1.6" marker-end="url(#arrow-3B5F9E)" />
 <line x1="24.0" y1="590.0" x2="1196.0" y2="590.0" stroke="#E6DDD0" stroke-width="1.0" />
-<text x="28.0" y="608.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@b7af461 (2026-12-19)</text>
+<text x="28.0" y="608.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@a182e28 (2026-12-20)</text>
 </svg>
