@@ -189,8 +189,9 @@ Beneficial spells whose `target_type` is `self_or_allies`, `allies` or `any` (Bl
 | `school` | `str` | `"projectile"` | `"projectile"` \| `"buff"` \| `"restorative"`. Controls whether `wiki/export.py` renders a flying bolt or 8 orbiting vertical aura bars! |
 | `effect_type` | `str` | `"damage"` | `"damage"` \| `"buff"` \| `"healing"` \| `"regen"`. Selects HUD buff icon style (`blue_cross`, `green_cross`, `red_orb`) and combat log wording. |
 | `target_type` | `str` | `"enemy"` | `"enemy"` \| `"allies"` \| `"self"` \| `"self_or_allies"`. When `"allies"` + `target_monsters` is non-empty, `wiki/export.py` showcases the buffed target monster (e.g. crimson-tinted enraged Ogre)! |
-| `casters` | `tuple[str, ...]` | `()` | Ordered tuple of monster `species_id`s that cast this spell (`casters[0]` is used as the 3D showcase model in the Explorer's Guide). |
-| `target_monsters` | `tuple[str, ...]` | `()` | Monster `species_id`s affected by ally-only buffs (e.g. `("ogre",)` on `AdeptEnrage`). |
+| `casters` | `tuple[str, ...]` | `()` | Ordered tuple of monster `species_id`s that cast this spell (`casters[0]` is used as the 3D showcase model in the Explorer's Guide; enforced against live monster instances by `tests/test_combat_spells.py`). |
+| `target_monsters` | `tuple[str, ...]` | `()` | Monster `species_id`s used internally by `wiki/export.py` to select a 3D showcase target (e.g. `("ogre",)` on `AdeptEnrage`); not displayed as wiki caster chips. |
+| `wiki_showcase_mode` | `str` | derived | `"caster"` \| `"target"` \| `"summon"` \| `"lock"`. Tells `wiki/export.py` how to frame the 3D spell preview without hardcoded `aura_style` lists. |
 | `min_damage`, `max_damage` | `int` | *(abstract)* | Projectile damage range (`0` on restorative/buff spells). |
 | `healing_min`, `healing_max` | `int` | `0` | Instant HP restored by `roll_healing(rng)`. |
 | `regen_tick_hp`, `regen_tick_interval` | `int`, `float` | `0`, `0.0` | Periodic HoT tick amount and interval in seconds (e.g. `1` HP every `4.0s`). |
