@@ -24,8 +24,8 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `fad71e1` (`PR #430` — *perf: batch Pinecrest Inn doors, windows, and NPC torsos into static meshes*, 2026-12-20). Covers PR `#430`: batched Pinecrest Inn rigid dynamic subtrees (`world/tavern_scene.py`: hinged doors, upstairs window frames/landscapes/clouds/stars/walkers, and NPC torso/head groups via `batch_static_bucket()`), added `release_static_mesh_buffers()` cleanup in `TavernNPCVisual.destroy_all()` and `TavernScene.destroy()`, and added an offscreen OpenGL `<300` `GeomNode` regression check in `tests/test_smoke.py` — **514 unit tests, 80 monsters, 48 spells, 425 catalog / 1019 all items, 14 biomes**.
-- **Corresponding `mesa-adventure-docs` Commit:** the squash-merge of this sync PR (previous baseline: `9c025d0` / PR #429).
+- **Last Synced `mesa-adventure` Commit:** `f344586` (`PR #431` — *balance: buff Archmage's Nova base damage (6-9) and fix Battle-Mage sim range/immunity AI*, 2026-12-20). Covers PR `#431`: buffed `ArchmageNova` base damage (`3–5 → 6–9`) in `assets/magic/spells.py`, updated `tools/sim_combat.py` Battle-Mage AI to respect `get_active_spell()` cast range (`4.2u` for `archmage_nova`) and fall back to melee against status-immune targets (raising L92 Catacombs win rate from `36.4%` to `96.4%`), added the `ArchmageNova` floor check to `tests/test_overnight_audit_fixes.py`, and regenerated `wiki/data.json` — **514 unit tests, 80 monsters, 48 spells, 425 catalog / 1019 all items, 14 biomes**.
+- **Corresponding `mesa-adventure-docs` Commit:** the squash-merge of this sync PR (previous baseline: `fad71e1` / PR #430).
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR.
 
