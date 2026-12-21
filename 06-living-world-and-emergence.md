@@ -1,6 +1,6 @@
 # 06 — Living World, NPCs, Dialogue Grammar & Chronicle
 
-Beyond combat and gathering, `mesa-adventure` runs a zero-GPU-overhead living-world simulation across 24 roaming overworld explorers, tavern regulars, stationary civic townsfolk, an emergent rumor/economy engine, a recursive dialogue grammar, and a session-wide World History Chronicle.
+Beyond combat and gathering, `mesa-adventure` runs a zero-GPU-overhead living-world simulation across 25 roaming overworld explorers, tavern regulars, stationary civic townsfolk, an emergent rumor/economy engine, a recursive dialogue grammar, and a session-wide World History Chronicle.
 
 ---
 
@@ -8,13 +8,13 @@ Beyond combat and gathering, `mesa-adventure` runs a zero-GPU-overhead living-wo
 
 ```mermaid
 flowchart TD
-    NPC["Friendly Non-Player Characters"] --> EXP["1. Roaming Explorers (assets/npcs/mmo_sim.py)\nWandererProfile + SimulatedPlayer\n24 personas roaming 13 biomes, fishing, gathering, visiting the Inn"]
+    NPC["Friendly Non-Player Characters"] --> EXP["1. Roaming Explorers (assets/npcs/mmo_sim.py)\nWandererProfile + SimulatedPlayer\n25 personas roaming 14 biomes, fishing, gathering, visiting the Inn"]
     NPC --> TAV["2. Tavern Patrons & Staff (world/tavern_data.py)\nTavernNPC\nBramwell (Innkeeper), Doran, Lyra, Maren, Sable, Tomas, upstairs guests"]
     NPC --> TWN["3. Stationary Civic Townsfolk (assets/npcs/townsfolk.py)\nTownsfolkNPC\n4 Librarians + Brother Aldric + Faire & Specialty Shop Vendors + Auctioneer Perrin Vale + Captain Vane"]
 ```
 
 ### 1.1 `WandererProfile` Schema (`assets/npcs/mmo_sim.py` L115–L135)
-Defines each of the 24 simulated "other players" in `_RAW_WANDERER_ROSTER`:
+Defines each of the 25 simulated "other players" in `_RAW_WANDERER_ROSTER`:
 
 | Field | Type | Default / Allowed Values | Meaning |
 | :--- | :--- | :--- | :--- |

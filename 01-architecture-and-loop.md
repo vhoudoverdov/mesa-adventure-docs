@@ -91,7 +91,7 @@ mesa-adventure/
 │   └── updater.py                   # ManualUpdater ([F5] git fetch/pull) & spawn_restarted_game() ([F8])
 │
 ├── world/                           # Overworld math, dungeons, interiors, lighting & modular prop libraries
-│   ├── overworld_data.py            # 13 biomes, heightfields, bridges, colliders, landmarks, ore/herb/monster spawns
+│   ├── overworld_data.py            # 14 biomes, heightfields, bridges, colliders, landmarks, ore/herb/monster spawns
 │   ├── overworld_scene.py           # 6x6 terrain chunks, 34u prop batching, distance culling, Faire, camps, clouds
 │   ├── atmosphere.py                # SkyState keyframe & biome-weighted sky/fog/sun/campfire light controller
 │   ├── tomb_dungeon.py              # 25-room Roguelike graph generator, 9 dungeon themes, TombRoomWorldData & interactives
