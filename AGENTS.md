@@ -24,8 +24,8 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `f0192cd` (`PR #427` — *feat: add Cinderstead 14th overworld biome, monsters, NPCs, alchemy, and professions*, 2026-12-20). Covers PRs `#426`–`#427`: 3D armor/sword variety & dynamic item tooltip widths (`assets/monsters/visuals/equipment.py`, `ui/inventory_ui.py`), and the 14th overworld biome **Cinderstead** (`(-188, 8, -60)`) with comet crater & Mordheim-inspired ruins, 3 Outskirts NPCs (Apothecary Morwen Grim, Silas Knell, Watchman Malachi), exclusive Wyrdstone Dust & 3 regional Alchemy brews, 5 new monsters/critters (`WyrdHound`, `CinderFlagellant`, `PlagueScavenger`, `WyrdRat`, `ThreeEyedCrow`), Mining/Herbalism/Fishing specimens, socketable `Cut Wyrdstone` gem, Wanderer `wyrd_gideon`, ecology pools, and world pulse — **514 unit tests, 80 monsters, 48 spells, 425 catalog / 1019 all items, 14 biomes**.
-- **Corresponding `mesa-adventure-docs` Commit:** the squash-merge of this sync PR (previous baseline: `5c72a0b` / PR #425).
+- **Last Synced `mesa-adventure` Commit:** `370271c` (`PR #428` — *feat: increase Blood Moon overworld undead spawn rate*, 2026-12-20). Covers PR `#428`: tuned Blood Moon overworld undead spawn parameters (`ATTEMPT_HOURS` `0.20`, `PROC_CHANCE` `30%`, `MAX_LIVE` `12`, `PACK_COUNTS` `48%/34%/18%`) in `core/blood_moon.py` — **514 unit tests, 80 monsters, 48 spells, 425 catalog / 1019 all items, 14 biomes**.
+- **Corresponding `mesa-adventure-docs` Commit:** the squash-merge of this sync PR (previous baseline: `f0192cd` / PR #427).
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR.
 
