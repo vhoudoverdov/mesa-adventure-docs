@@ -24,8 +24,8 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `f344586` (`PR #431` — *balance: buff Archmage's Nova base damage (6-9) and fix Battle-Mage sim range/immunity AI*, 2026-12-20). Covers PR `#431`: buffed `ArchmageNova` base damage (`3–5 → 6–9`) in `assets/magic/spells.py`, updated `tools/sim_combat.py` Battle-Mage AI to respect `get_active_spell()` cast range (`4.2u` for `archmage_nova`) and fall back to melee against status-immune targets (raising L92 Catacombs win rate from `36.4%` to `96.4%`), added the `ArchmageNova` floor check to `tests/test_overnight_audit_fixes.py`, and regenerated `wiki/data.json` — **514 unit tests, 80 monsters, 48 spells, 425 catalog / 1019 all items, 14 biomes**.
-- **Corresponding `mesa-adventure-docs` Commit:** the squash-merge of this sync PR (previous baseline: `fad71e1` / PR #430).
+- **Last Synced `mesa-adventure` Commit:** `86b0928` (`PR #433` — *feat: simplify wiki spell Known Casters, data-driven stats, and FX registry*, 2026-12-20). Covers PR `#433`: simplified wiki spell entries to **Known Casters** (targets removed), synced `SPELL_CATALOG` casters with live monster instances + added parity guard test in `tests/test_combat_spells.py`, added `MagicAttack.wiki_showcase_mode`, refactored `wiki/export.py` spell FX to `_SPELL_FX_BUILDERS`, and exported game-object-oriented `callout` / `display_stats` for `wiki/app.js` — **515 unit tests, 80 monsters, 48 spells, 425 catalog / 1019 all items, 14 biomes**.
+- **Corresponding `mesa-adventure-docs` Commit:** the squash-merge of this sync PR (previous baseline: `f344586` / PR #431).
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR.
 
