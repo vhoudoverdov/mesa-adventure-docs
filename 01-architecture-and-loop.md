@@ -26,7 +26,7 @@ mesa-adventure/
 │   │   ├── handfoot_catalog.py      # 56 gloves/boots (Caster/Leather/Fighter; Common+Magic+Renowned+Sacred) as ArmorSpec/MagicArmorSpec data with pinned icon variant + RGB tint
 │   │   ├── shield_catalog.py        # 22 medieval shields (Common/Magic/Renowned/Sacred) + Forestman's Shield, 5 vendor-stocked
 │   │   ├── mace_catalog.py          # 32 maces (Common/Magic/Renowned/Sacred); magic+ maces roll beneficial or holy spell charges
-│   │   ├── trinket_catalog.py       # 20 Common necklaces & charms (10 + 10) inspired by historical amulets
+│   │   ├── trinket_catalog.py       # 20 Common necklaces & charms (10 + 10) inspired by historical amulets; pet_catalog.py = 2 click-to-summon cosmetic familiar charms
 │   │   ├── magic_catalog.py         # 92 Magic/Renowned/Sacred staves, wands/distaves/rods, armor, trinkets & swords with rolled affixes
 │   │   ├── cooking_items.py         # IngredientItem + dish items (COOKING_ITEM_CATALOG, looked up lazily — NOT in ITEM_CATALOG)
 │   │   └── alchemy_items.py         # ReagentItem + PotionBrewItem (pot_*/rg_* ids, lazy like cooking items; vendor reagents added to the apothecary stock)
@@ -34,7 +34,7 @@ mesa-adventure/
 │   │   ├── base.py                  # Weapon ABC -> MeleeWeapon / RangedWeapon / MagicWeapon + Shield + WEAPON_CATALOG
 │   │   └── __init__.py
 │   ├── magic/
-│   │   ├── spells.py                # SpellRank (Apprentice→Wizard), MagicProjectile, GroundHazard, ChanneledBeam, Summon/Lock/Affliction/Song spells, 52 spells, SpellSlot
+│   │   ├── spells.py                # SpellRank (Apprentice→Wizard), MagicProjectile, GroundHazard, ChanneledBeam, Summon/Lock/Affliction/Song spells, 53 spells, SpellSlot
 │   │   └── __init__.py
 │   ├── monsters/
 │   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Fiend / Ooze / Aquatic / Critter
@@ -135,7 +135,7 @@ mesa-adventure/
 │   ├── spell_fx_shapes.py          # SINGLE SOURCE OF TRUTH for spell FX geometry/animation shared by player auras & monster auras (fervor cross, arrows, rising rings, orbit motes, frozen clock)
 │   ├── map_ui.py                    # FullMapOverlay, OverworldMiniMap (draggable), TombBlockMiniMap (draggable)
 │   ├── inventory_ui.py              # InventoryUI (draggable 5x5 grid, equip slots, rarity borders, Ctrl-to-Compare)
-│   ├── catch_book.py                # CatchBookUI (underground studio stage at Y=-240 + 2-row Gathering [1-3] / Crafting [4-6] tabs)
+│   ├── catch_book.py                # CatchBookUI (underground studio stage at Y=-240 + 3-row Gathering [1-3] / Crafting [4-6] / Collection [7 Pets] tabs)
 │   ├── tavern_lodging_ui.py         # InnLodgingUI, PersonalStashUI, TavernNoticeBoardUI
 │   ├── history_book_ui.py           # HistoryBookUI (scrollable parchment Chronicle: shared `CloseToggleButton` + `PadlockToggleButton` on the top-right edge, unlock to drag the book; quest-log-style scrollbar with arrows and draggable thumb, driven from `tick`)
 │   └── thought_bubble.py            # ProfessionThoughtBubble (floating rod/pickaxe/leaf icon over player)
@@ -214,6 +214,10 @@ stateDiagram-v2
     shop_zone --> overworld : "[F] at shop south door"
 ```
 
+### Cosmetic Familiar & Wizard's Portal Hooks (`main.py`)
+- **Pet (`PetManager`, `core/pets.py`; PR #444):** `MesaUrsinaApp.pets` / `_pet_vis` are created next to `PlayerEffectManager`. `_update_pet(dt)` runs once per frame right after `cam_rig.update` (movement-allowed branch only; the Catch Book early-return skips it and hides the rig). It lazily restores `profile.active_pet` on the first frame, checks about once per second that the charm is still in the pack (`owns_pet_item`; otherwise the pet quietly goes home), then steps `PetManager.update` with `_pet_ground` (`sample_ground_3d` / `sample_ground`) and `_pet_collide` (`resolve_collisions_3d` / `resolve_collisions`) of `active_world`. `zone_key=self.current_zone`, so any zone change or teleport snaps the pet beside the player. `InventoryUI.on_use_pet` (`_on_use_pet_item` -> `_set_active_pet`) is the only summon entry point; it never toasts (chat line only). See chapter 02.
+- **Wizard's Portal (PR #443):** the `wizard_portal` staff spell emits a `CombatEvent(kind="portal")`; `main` pre-checks `portal_blocked_reason()` (reuses `fast_travel_blocked_reason`, refuses inside the Temple), spawns `CombatVisualManager.spawn_portal_swirl` and `_begin_portal_teleport()` starts the `PORTAL_TELEPORT_DELAY` (1.25 s) countdown. `_update_portal_teleport(dt)` then runs `_teleport_party_to_temple()`: close windows, clear projectiles, unwind tomb/interior, and `enter_interior("temple", spawn_override=TEMPLE_PORTAL_SPAWN)` (new optional `(x, z, facing)` argument that replaces the zone's door spawn). The mercenary and summons follow via `_sync_mercenary_to_active_zone` as for fast travel; KO cancels a pending portal.
+
 ### Fast-Travel Unwind & Deep-Underground Restriction
 - `fast_travel(biome_key)` (`main.py`) cleanly unwinds **any** active zone before teleporting to `FAST_TRAVEL_SPOTS[biome_key]`: it first exits `"tomb"` if active, then exits `"tavern"` or any registered interior (`self.zones.get(self.current_zone) is not None`, resetting the bell-shrine elevator to `"upper"` if needed).
 - `fast_travel_blocked_reason()` disallows fast travel (both opening `[U]` and calling `fast_travel()`) while deep underground in the **Sunken Undercroft** (`bell_shrine` with `level == "lower"` or while riding the shaft elevator) or inside the **Desecrated Fane** (`active_dungeon_theme == "desecrated_fane"`).
@@ -284,7 +288,7 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `U` | Overworld / Safe Zones | `toggle_fast_travel()` — opens modal 2-column biome picker (`WASD`/Arrows + `Enter` or mouse click). |
 | `M` / `Tab` | Overworld / Safe Zones | `cycle_map_mode()` — cycles `Full Map` → `Top-Left Minimap` → `Off`. (`Tab` toggles Shiny preview when `CatchBookUI` is open.) |
 | `I` | Anywhere | `toggle_inventory()` — toggles draggable 25-slot `InventoryUI` (`Right-Click` clears selection). |
-| `C` | Anywhere | `toggle_catch_book()` — toggles 3D `CatchBookUI` (`1`/`2`/`3` switch Fish/Mine/Herb tabs). |
+| `C` | Anywhere | `toggle_catch_book()` — toggles 3D `CatchBookUI` (`1`-`7` switch Fish/Mine/Herb/Cook/Brew/Forge/Pets tabs). Opening it first calls `_close_all_windows()`, closes fast-travel and hides `buff_bar_ui` / `summon_buff_bars_ui` (their `update()` is skipped while the book is open, so they would otherwise bleed through the full-screen stage). |
 | `G` / `K` | Anywhere | `mmo_vis.cycle_chat_mode()` (`Compact` → `Expanded` → `Off`) / `mmo_vis.cycle_chat_tab()` (`All` → `Dialogue` → `Combat`). |
 | `Y` | Anywhere | Waves to nearby simulated explorers or tavern patrons (triggers reactive wave + speech bubble). |
 | `V` | Gameplay | `cam_rig.reframe(player)` — smooth re-frame of the isometric camera. The camera is **isometric-only** (`CameraRig.MODES = ("isometric",)`); indoors it uses raised ceilings and `indoor_isometric_pose()` room-entry framing. |
