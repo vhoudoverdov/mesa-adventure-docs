@@ -233,7 +233,7 @@ Four zero-GPU hourly simulations integrated into `EmergenceManager.tick_game_hou
 
 ---
 
-### Recipe L: World Events & World Bosses (`core/world_events.py`, PR #408 & PR #422)
+### Recipe L: World Events & World Bosses (`core/world_events.py`, PR #408, PR #422 & PR #425)
 
 `core/world_events.py` implements a **reusable, zero-GPU, hourly world-event director** owned by `EmergenceManager.world_event_sim` (persisted in `emergence.to_dict()` under `"world_event_director"`, keeping the older `"world_events"` rumor ring untouched). Any realm-wide world encounter is defined as a pure-data `WorldEventSpec` registered in `EVENT_SPECS`, and `WorldEventSim` drives its shared lifecycle across the 24 named `WANDERER_HANDLES` explorers.
 
@@ -250,7 +250,7 @@ stateDiagram-v2
     recruiting --> dormant : "party < min_party (unanswered) OR underpowered reconsider"
     recruiting --> mustering : "party >= min_party (and nerve roll passes if ratio < 1.0)"
     mustering --> engaged : "muster_left <= 0 (pre-roll seeded win/wipe outcome)"
-    engaged --> dormant : "off-screen fight_left <= 0 OR live fight completes (55s)"
+    engaged --> dormant : "off-screen fight_left <= 0 OR live fight completes (varied ~26–74s)"
     recruiting --> dormant : "player slays boss (note_boss_slain)"
     mustering --> dormant : "player slays boss (note_boss_slain)"
     engaged --> dormant : "player slays boss (note_boss_slain)"
@@ -263,9 +263,9 @@ stateDiagram-v2
 - **Off-Screen vs. Live Fight (`main.py` `_update_world_event`):**
   - When `mustering` (`muster_hours = 3`) ends, `_engage()` pre-rolls `outcome` (`"win"` or `"wipe"`).
   - If the player is away, the fight resolves off-screen after `fight_hours = 1`: a win kills the boss, logs the Chronicle victory, and queues `pop_victors()`; a wipe leaves the boss chipped to `WIPE_BOSS_FLOOR = 0.6` HP and lingering for `linger_hours = 30` before withdrawing unbeaten (`_boss_withdraws`).
-  - If the player is in the overworld within **`80u`** of `spec.meet` while `phase == "engaged"`, `main._update_world_event` calls `sim.begin_live_fight()` and places the party in an arc facing the boss via `MMOSimulator.apply_event_party(sim.away_handles(), present)` (`party_stand_positions()`). `advance_live_fight(dt)` runs over `LIVE_FIGHT_SECONDS = 55.0` real seconds, scripting the boss's HP down toward `0%` (win) or `60%` (wipe); player damage stacks on top. Leaving **`110u`** aborts back to off-screen resolution (`abort_live_fight`).
+  - If the player is in the overworld within **`80u`** of `spec.meet` while `phase == "engaged"`, `main._update_world_event` calls `sim.begin_live_fight()` and stages the party via `MMOSimulator.apply_event_party(sim.away_handles(), present)` (`party_stand_positions()`). Every frame while live, `MMOSimulator.update_world_event_combat(boss, dt, spec.meet, sim.present_handles(), sim.retreated_handles())` drives the explorers generically against any world boss: active members charge from `spec.meet` into a flanking arc (`boss.collision_radius + 1.85`), swing on staggered cooldowns (playing `fight_swing` animations, flashing `boss.hit_flash_timer`, and resetting `boss.since_hit` to pause out-of-combat regen), drop occasional battle/retreat callouts, and peel back toward `spec.meet` when listed in `retreated_handles()` (staggered retreats on a wipe; occasional mid-fight breather on a win). When the boss is not engaged with the player side, it turns and swings back at the party (`attack_swing_timer` / `attack_cooldown`). Meanwhile `advance_live_fight(dt)` paces the boss's HP over a seeded per-attempt `live_duration` (~32–74s for wins, ~26–66s for wipes, scaled by `ratio`) using a monotonic wave-modulated curve (`live_boss_hp_frac()`) down to `0%` (win) or a seeded `live_wipe_floor` (~22–84% on wipe); player damage stacks on top. Leaving **`110u`** aborts back to off-screen resolution (`abort_live_fight`).
   - If the player kills the 3D boss directly at any phase, `sim.note_boss_slain(by_player=True)` ends the event immediately and chronicles the solo or joint kill.
-- **Explorer Party Hooks (`assets/npcs/mmo_sim.py`):** `SimulatedPlayer` adds `event_away` (hidden like `in_tavern`), `event_hold` (frozen at the meet point facing the boss), `event_home` (saved pre-event `(x, z)`), and `event_linger` (`EVENT_LINGER_SECONDS = 6.0` after dismissal before returning home).
+- **Explorer Party Hooks (`assets/npcs/mmo_sim.py`):** `SimulatedPlayer` adds `event_away` (hidden like `in_tavern`), `event_hold` (assigned to a world-event encounter), `event_combat_timer` (keeps running/swinging poses active during `update_world_event_combat` while holding steady when idle/lingering), `event_home` (saved pre-event `(x, z)`), and `event_linger` (`EVENT_LINGER_SECONDS = 6.0` after dismissal before returning home).
 - **Spawning & Ecology Invariant:** The world boss is **never** placed in `WorldData` static spawns and has **no** `EcologySim` pool (no respawn ticket). `main._update_world_event` spawns/removes the single 3D instance directly from `sim.boss_alive` (`spawn_monster(spec.boss_species, spec.boss_id, ...)`).
 - **Announcements, Rumors & Testing:** Announcement emits one global system chat line (`ANNOUNCE_RGB`) + toast (`4.2s`) and a `"world"` Chronicle entry; explorer banter uses `JOIN_CHAT_RGB`; `sample_rumor()` supplies ambient NPC lines while active; `/worldevent [spawn [event_id] | list | party | status | skip | win | wipe | clear]` (alias `/we`) drives the director directly from chat (e.g. `/worldevent spawn yeti_patriarch`). Rewards & deeds: see below. Tests: `tests/test_world_events.py`, `tests/test_world_events_smoke.py`.
 
