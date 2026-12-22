@@ -24,7 +24,7 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `f7b4a93` (`PR #448` — *feat: Azure Whelp drop-only familiar; per-good prices in the 10-year audit*, 2026-12-21). The drop-only Azure Whelp charm (`DROP_ONLY_PET_CATALOG`, `core.pets.roll_familiar_drop`, rare Auction House listing) and per-good reporting in `tools/sim_emergence_10yr.py` — **593 unit tests, 81 monsters, 53 spells, 436 catalog / 1040 all items, 14 biomes**.
+- **Last Synced `mesa-adventure` Commit:** `4688da5` (`PR #451`, also `PR #449`/`#450`, 2026-12-21). Rare vendor familiars (Snowbell Chick, Inkfeather Owlet, Comet Wyrdling), quieter toasts, number keys in popups, scattered burning Cinderstead ruins, and `unittest discover` de-duplication — **597 unit tests, 81 monsters, 53 spells, 436 catalog / 1043 all items, 14 biomes**.
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR. Replace the previous entry; git history keeps earlier syncs.
 
