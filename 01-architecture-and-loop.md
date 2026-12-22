@@ -71,7 +71,7 @@ mesa-adventure/
 │   ├── leveling.py                  # Levels 1-99 XP curve, MONSTER_LEVEL_XP table & scaled_monster_xp() fade-out
 │   ├── quests.py                    # Quest, QuestObjective & QuestLog (accept → progress → turn in; persisted)
 │   ├── elements.py                  # Spell elements, FAMILY_AFFINITY / SPECIES_AFFINITY weaknesses & resistances, apply_elemental_hit() (Turn Undead / Banish Fiends)
-│   ├── merc_wages.py                # Weekly mercenary wage amounts, due-day settlement & departure lines
+│   ├── merc_wages.py                # Weekly mercenary wage amounts, countdown settlement & departure lines
 │   ├── ko_pose.py                   # Procedural KO collapse poses ("kneel" / "fallback") shared by the player and mercenary rigs
 │   ├── blocking.py                  # Active shield blocking: raise timing, 75° arc & Dexterity-scaled block_chance()
 │   ├── spell_targeting.py           # PendingSpellTarget & beneficial-spell ally target selection (right-click casting)
