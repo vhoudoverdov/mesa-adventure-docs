@@ -26,7 +26,7 @@ mesa-adventure/
 │   │   ├── handfoot_catalog.py      # 56 gloves/boots (Caster/Leather/Fighter; Common+Magic+Renowned+Sacred) as ArmorSpec/MagicArmorSpec data with pinned icon variant + RGB tint
 │   │   ├── shield_catalog.py        # 22 medieval shields (Common/Magic/Renowned/Sacred) + Forestman's Shield, 5 vendor-stocked
 │   │   ├── mace_catalog.py          # 32 maces (Common/Magic/Renowned/Sacred); magic+ maces roll beneficial or holy spell charges
-│   │   ├── trinket_catalog.py       # 20 Common necklaces & charms (10 + 10) inspired by historical amulets; pet_catalog.py = 3 click-to-summon cosmetic familiar charms (1 drop-only)
+│   │   ├── trinket_catalog.py       # 20 Common necklaces & charms (10 + 10) inspired by historical amulets; pet_catalog.py = 6 click-to-summon cosmetic familiar charms (1 drop-only, 3 rare vendor)
 │   │   ├── magic_catalog.py         # 92 Magic/Renowned/Sacred staves, wands/distaves/rods, armor, trinkets & swords with rolled affixes
 │   │   ├── cooking_items.py         # IngredientItem + dish items (COOKING_ITEM_CATALOG, looked up lazily — NOT in ITEM_CATALOG)
 │   │   └── alchemy_items.py         # ReagentItem + PotionBrewItem (pot_*/rg_* ids, lazy like cooking items; vendor reagents added to the apothecary stock)
@@ -151,8 +151,8 @@ mesa-adventure/
 │   ├── data.json                    # Serialized 3D primitive trees, palettes, stats for all content
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
-    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 494 unit tests
-    └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner executing all 4 smoke suites in one shared app instance (~15-23s)
+    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 597 unit tests
+    └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner also running every `test_*_smoke.py` suite in one shared app instance
 ```
 
 ---
@@ -306,6 +306,8 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `F5` | Anywhere | `trigger_manual_update()` — checks `origin/main`, fast-forwards if clean, and restarts if updated. |
 
 ---
+
+**Number keys in popups (PR #449):** the explorer menu and mercenary hire window accept digit keys (`MercenaryHireUI.handle_key`: `1..N` picks a contract card; with the replace bar up, `1` confirms and `2` cancels). Yes/no popups (`DiscardConfirmModal`, `SideJobConfirmModal`, the merchant purchase confirm) accept `1` for yes and `2` for no.
 
 ## 6. Performance Rules (Why the Game Runs at 60 FPS)
 
