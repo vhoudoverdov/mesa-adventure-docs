@@ -231,7 +231,7 @@ Beneficial spells whose `target_type` is `self_or_allies`, `allies` or `any` (Bl
 1. **Attacking (`CombatController.try_attack` L101):**
    - Triggered by `Left-Click` or `[J]`. Auto-unsheaths weapon if sheathed.
    - Tests every alive monster in `active_monsters` with `self.weapon.can_hit(px, pz, facing_deg, m.x, m.z, target_radius=m.collision_radius)`. (Multiple monsters in the cleave cone can be hit by one swing!)
-   - Calls `m.take_damage(dmg, px, pz, knockback=self.weapon.knockback)`.
+   - Calls `m.take_damage(m.soften_melee(dmg), px, pz, knockback=...)`. Player melee, mercenary/ally melee and whirlwind all pass through `Monster.soften_melee`; projectiles and spells do not (chapter 02, Hedgehog Pikeman).
    - On kill (`species_id != "loot_chest"`): increments `total_defeated` and calls `roll_monster_currency_drop(m)` (`core/currency.py` L128):
      - Passive monsters & Critters: **`0c`**
      - Aggressive standard monsters: **`72%` chance of `4–60c`** (legacy `1–15c` × `INCOME_SCALE` 4, `core/economy.py`)
