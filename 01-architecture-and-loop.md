@@ -74,6 +74,8 @@ mesa-adventure/
 │   ├── merc_wages.py                # Weekly mercenary wage amounts, countdown settlement & departure lines
 │   ├── ko_pose.py                   # Procedural KO collapse poses ("kneel" / "fallback") shared by the player and mercenary rigs
 │   ├── blocking.py                  # Active shield blocking: raise timing, 75° arc & Dexterity-scaled block_chance()
+│   ├── spellbook.py                 # Spellbook: learned spells, charges, refill, Spell Page odds & bad-luck protection
+│   ├── action_bar.py                # ActionBar: five hotkey slots holding "spell:<id>" or "item:<id>"
 │   ├── spell_targeting.py           # PendingSpellTarget & beneficial-spell ally target selection (right-click casting)
 │   ├── chat_commands.py             # Slash command registry (/sit, /bow, /wave, /worldevent) parsed from the chat input
 │   ├── icon_variants.py             # 20 stable per-item 2D icon variants (`<base>@<n>` keys)
@@ -139,6 +141,8 @@ mesa-adventure/
 │   ├── catch_book.py                # CatchBookUI (underground studio stage at Y=-240 + 3-row Gathering [1-3] / Crafting [4-6] / Collection [7 Pets] tabs)
 │   ├── tavern_lodging_ui.py         # InnLodgingUI, PersonalStashUI, TavernNoticeBoardUI
 │   ├── history_book_ui.py           # HistoryBookUI (scrollable parchment Chronicle: shared `CloseToggleButton` + `PadlockToggleButton` on the top-right edge, unlock to drag the book; quest-log-style scrollbar with arrows and draggable thumb, driven from `tick`)
+│   ├── spellbook_ui.py / spell_art.py # [L] parchment spellbook spread; spell glyph & scroll icon textures
+│   ├── spell_bar_ui.py              # SpellBarUI: draggable 5-slot action bar; owns spell and slot dragging
 │   └── thought_bubble.py            # ProfessionThoughtBubble (floating rod/pickaxe/leaf icon over player)
 │
 ├── tools/                           # Headless diagnostic simulators & stress-test profilers
@@ -151,7 +155,7 @@ mesa-adventure/
 │   ├── data.json                    # Serialized 3D primitive trees, palettes, stats for all content
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
-    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 615 unit tests
+    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 630 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner also running every `test_*_smoke.py` suite in one shared app instance
 ```
 
@@ -282,7 +286,7 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `Arrow Keys` / `Right-Drag` | Gameplay | Rotates `CameraRig` yaw and pitch (clamped so view never inverts). |
 | `+` / `-` / `Mouse Wheel` | Gameplay (or Scrollable UI) | Adjusts `CameraRig` zoom (`1.12x` steps) or scrolls `CatchBookUI` / `HistoryBookUI`. |
 | `Space` | Gameplay / Professions | Reels fish during `BITE`, strikes vein during `STRIKE`, or jumps (`vy = 6.9`) when grounded. |
-| `Left-Click` / `J` | Gameplay | `_handle_attack_button()` — swings equipped weapon (`CombatController.try_attack`), ignored if cursor is over any HUD pane. |
+| `Left-Click` / `J` | Gameplay | `_handle_attack_button()` — swings equipped weapon (`CombatController.try_attack`), ignored if cursor is over any HUD pane. A press on the action bar is taken by `SpellBarUI.press()` first. |
 | `Z` | Gameplay | `combat.toggle_sheath()` — draws or sheaths the player's 3D sword. |
 | `F` | Contextual Interact | `_handle_contextual_action()` (`main.py` L1121) — enters/exits tombs & buildings, opens Chronicle book, talks to Cleric/Librarians/Tavern NPCs, toggles inn doors/curtains, opens stash/notice board, starts Darts, sleeps in owned/rented bed, gathers herbs, mines ore, packs up camp, or casts fishing line. |
 | `R` | Pinecrest Inn (`tavern`) | Opens `InnLodgingUI` near Innkeeper Bramwell, or starts `TavernDiceSession` with a downstairs patron. |
@@ -290,6 +294,8 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `U` | Overworld / Safe Zones | `toggle_fast_travel()` — opens modal 2-column biome picker (`WASD`/Arrows + `Enter` or mouse click). |
 | `M` / `Tab` | Overworld / Safe Zones | `cycle_map_mode()` — cycles `Full Map` → `Top-Left Minimap` → `Off`. (`Tab` toggles Shiny preview when `CatchBookUI` is open.) |
 | `I` | Anywhere | `toggle_inventory()` — toggles draggable 25-slot `InventoryUI` (`Right-Click` clears selection). |
+| `L` | Anywhere | `toggle_spellbook()` — opens the spellbook (calls `_close_all_windows()` first and re-shows a closed action bar). While open: wheel / arrows / `A` `D` turn pages, `1`–`5` put the hovered spell in that slot. |
+| `1`–`5` | Gameplay | `_use_action_slot(n)` — casts the slot's spell at the pointer (heals fall back to the player) or consumes the slot's item. Empty slots and used-up items do nothing. Popups that read number keys consume them first. |
 | `C` | Anywhere | `toggle_catch_book()` — toggles 3D `CatchBookUI` (`1`-`7` switch Fish/Mine/Herb/Cook/Brew/Forge/Pets tabs). Opening it first calls `_close_all_windows()`, closes fast-travel and hides `buff_bar_ui` / `summon_buff_bars_ui` (their `update()` is skipped while the book is open, so they would otherwise bleed through the full-screen stage). |
 | `G` / `K` | Anywhere | `mmo_vis.cycle_chat_mode()` (`Compact` → `Expanded` → `Off`) / `mmo_vis.cycle_chat_tab()` (`All` → `Dialogue` → `Combat`). |
 | `Y` | Anywhere | Waves to nearby simulated explorers or tavern patrons (triggers reactive wave + speech bubble). |
