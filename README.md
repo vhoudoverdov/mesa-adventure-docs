@@ -60,7 +60,7 @@ python main.py --no-save     # Sandbox run without touching ~/.mesa-adventure/sa
 
 # 4. While in-game: press [F8] after saving a .py edit in VS Code to hot-relaunch immediately!
 
-# 5. Syntax-check edited files & run the 589-test headless suite
+# 5. Syntax-check edited files & run the 593-test headless suite
 python -m py_compile main.py
 python -m unittest -q -b tests/test_mesa.py
 #    ...or iterate on one subsystem: python -m unittest -q -f -b tests/test_combat_spells.py

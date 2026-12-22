@@ -26,7 +26,7 @@ mesa-adventure/
 │   │   ├── handfoot_catalog.py      # 56 gloves/boots (Caster/Leather/Fighter; Common+Magic+Renowned+Sacred) as ArmorSpec/MagicArmorSpec data with pinned icon variant + RGB tint
 │   │   ├── shield_catalog.py        # 22 medieval shields (Common/Magic/Renowned/Sacred) + Forestman's Shield, 5 vendor-stocked
 │   │   ├── mace_catalog.py          # 32 maces (Common/Magic/Renowned/Sacred); magic+ maces roll beneficial or holy spell charges
-│   │   ├── trinket_catalog.py       # 20 Common necklaces & charms (10 + 10) inspired by historical amulets; pet_catalog.py = 2 click-to-summon cosmetic familiar charms
+│   │   ├── trinket_catalog.py       # 20 Common necklaces & charms (10 + 10) inspired by historical amulets; pet_catalog.py = 3 click-to-summon cosmetic familiar charms (1 drop-only)
 │   │   ├── magic_catalog.py         # 92 Magic/Renowned/Sacred staves, wands/distaves/rods, armor, trinkets & swords with rolled affixes
 │   │   ├── cooking_items.py         # IngredientItem + dish items (COOKING_ITEM_CATALOG, looked up lazily — NOT in ITEM_CATALOG)
 │   │   └── alchemy_items.py         # ReagentItem + PotionBrewItem (pot_*/rg_* ids, lazy like cooking items; vendor reagents added to the apothecary stock)
