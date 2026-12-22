@@ -24,7 +24,7 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `28aceba` (`PR #461`, 2026-12-22). World calendar saved across restarts, Lich / Revenant / Rotten undead with monster-only summons, Caldera lava crags, gem consigning and duration-based deposits, simplified Catch Book page with gold variant star — **610 unit tests, 84 monsters, 55 spells, 436 catalog / 1052 all items, 14 biomes**.
+- **Last Synced `mesa-adventure` Commit:** `6031f88` (`PR #463`, 2026-12-22). Hedgehog Pikeman and the `soften_melee` hook, auction bids bounded by coin held, and virtual explorer savings for bids, fees and sales — **615 unit tests, 85 monsters, 55 spells, 436 catalog / 1052 all items, 14 biomes**.
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR. Replace the previous entry; git history keeps earlier syncs.
 
