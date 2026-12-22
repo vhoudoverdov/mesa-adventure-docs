@@ -10,7 +10,7 @@ description: >-
 
 Use this skill whenever adding or editing a monster, critter, destructible (`LootChest`), summon, or mercenary. For deep architectural reference, read `../mesa-adventure-docs/02-monsters-and-critters.md`.
 
-## Per-Family Visual Package & Context Conservation
+## Per-Family Visual Package
 Monster 3D rigs are organized by runtime `Monster.family` inside `assets/monsters/visuals/`:
 - `undead.py`, `beasts.py`, `humanoids.py`, `fiends.py`, `oozes.py`, `aquatic.py`, `critters.py`, `mercenaries.py`, `equipment.py` (3D held weapons/shields/armor), `props.py` (`LootChestVisual`), `_common.py` (`_CompactHumanoidVisual`, UI helpers), and `__init__.py` (`MONSTER_VISUAL_BUILDERS`).
 - For >800-line family files (`humanoids.py`, `beasts.py`, `undead.py`, `fiends.py`), locate the target class with `Select-String -Path assets\monsters\visuals\*.py -Pattern 'class <Name>Visual'` and read only the needed slice.
@@ -26,9 +26,9 @@ Monster 3D rigs are organized by runtime `Monster.family` inside `assets/monster
 3. **3D Rig (`assets/monsters/visuals/<family>.py` & `__init__.py`):**
    - Implement `<ClassName>Visual` in the matching family module (`undead.py`, `beasts.py`, `humanoids.py`, `fiends.py`, `oozes.py`, `aquatic.py`, `critters.py`, or `mercenaries.py`).
    - Re-export `<ClassName>Visual` and register `"<species_id>": <ClassName>Visual` in `MONSTER_VISUAL_BUILDERS` inside `assets/monsters/visuals/__init__.py`.
-   - Enforce zero Z-fighting (`>= 0.006u` face separation on overlapping colored boxes; `>= +0.012u` on headgear/hair over forehead; arm pivots outside torso half-width — follow the full 3D model checklist & coplanar verification test in [add-game-content](../add-game-content/SKILL.md)).
+   - Enforce zero Z-fighting: follow the checklist and coplanar test in [add-game-content](../add-game-content/SKILL.md).
 4. **Spawning:**
-   - **Overworld:** Add spawns in `WorldData._populate_world()` (`world/overworld_data.py`) and set `native_biomes = ("<biome_id>",)` on the class.
+   - **Overworld:** Add spawns in `WorldData._register_layout()` (`world/overworld_data.py`) and set `native_biomes = ("<biome_id>",)` on the class.
    - **Dungeons:** Wire into theme room rosters in `world/tomb_dungeon.py` (ensure `indoor_allowed = True` if subclassing `Beast`/`Critter`).
 
 ## Modifying an Existing Monster & Key Invariants
@@ -40,11 +40,10 @@ Monster 3D rigs are organized by runtime `Monster.family` inside `assets/monster
 ## Verification
 1. Rebuild Wiki bestiary & palette data:
    ```powershell
-   cd c:\Users\sysop\.gemini\antigravity-ide\mesa-adventure; .venv\Scripts\python.exe -m wiki.export
+   .venv\Scripts\python.exe -m wiki.export
    ```
 2. Add/update unit tests in `tests/test_monsters_companions.py` and run targeted checks:
    ```powershell
-   cd c:\Users\sysop\.gemini\antigravity-ide\mesa-adventure
    .venv\Scripts\python.exe -m unittest -q -f -b tests/test_monsters_companions.py
    .venv\Scripts\python.exe -m unittest -q -f -b -k undefined_names tests/test_living_world_tooling.py
    ```

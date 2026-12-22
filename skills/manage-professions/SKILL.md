@@ -14,7 +14,7 @@ Use this skill whenever adding or modifying Fish, Mineral, or Herb specimens, wo
 ## Core Invariants (`assets/professions/core.py`)
 - **Globally Unique Specimen IDs:** `PlayerProfile.catalog` is a single `dict[species_id, SpecimenRecord]` shared across **all** professions (`SpecimenRecord.best_cm` stores `cm` for fish, `ct` for minerals, and `g` for herbs). Every specimen `id` must be unique across `FISH_CATALOG`, `MINERAL_CATALOG`, `HERB_CATALOG`, and any future profession catalog.
 - **Rarities & Naming:** Valid rarities are `("common", "uncommon", "rare", "mythic")`. Keep all specimen names and lore free of real-world country/state names.
-- **Context Conservation:** Use `Select-String` to jump to spawn lists in `world/overworld_data.py` and `_extract_professions` in `wiki/export.py`; profession unit tests live in the compact `tests/test_professions.py` (~330 lines).
+- **Where to look:** spawn lists are in `world/overworld_data.py`, the Wiki loop is `_extract_professions` in `wiki/export.py`, and unit tests are in `tests/test_professions.py`.
 
 ## A. Adding or Modifying a Fish, Mineral, or Herb
 `CatchBookUI`, `dialogue_grammar.py`, and `wiki/export.py` iterate the catalogs dynamically:
@@ -37,21 +37,20 @@ Use this skill whenever adding or modifying Fish, Mineral, or Herb specimens, wo
 4. **World Spawns (`world/overworld_data.py` & `world/overworld_scene.py`):** Populate nodes in `WorldData` and distance-culled visuals in `WorldScene`.
 5. **Thought Bubble (`ui/thought_bubble.py`):** Add overhead icon quads to `ProfessionThoughtBubble`.
 6. **App Loop (`main.py`):** Initialize `self.profile.get_profession("<prof>")`, tick nodes in `update()`, wire `[F]` in `_handle_contextual_action()`, and add proximity checks to `_compute_profession_thought()` and `_compute_contextual_hint()`.
-7. **Catch Book (`ui/catch_book.py` & `main.py`):** Add tab button/hotkey (2-row layout: Gathering `[1]`–`[3]`, Crafting `[4]`–`[6]`), catalog branch, and 3D specimen preview.
+7. **Catch Book (`ui/catch_book.py` & `main.py`):** Add tab button/hotkey in `_TAB_GROUPS` (Gathering `[1]`–`[3]`, Crafting `[4]`–`[6]`, Collection `[7]`), catalog branch, and 3D specimen preview.
 8. **Wiki (`wiki/export.py`, `wiki/app.js`, `wiki/index.html`):** Append catalog loop in `_extract_professions()` and add filter chip in Wiki UI.
 
 ## C. Secondary Crafting Professions (Alchemy & Forgecraft)
 - **Alchemy:** New herbs need an entry in `HERB_ASPECTS` (`assets/professions/alchemy.py`; `tests/test_alchemy.py` fails if a herb is missing). New potions are `_p(...)` rows in `POTION_CATALOG`; `test_every_potion_is_brewable_from_real_ingredients` proves each is reachable. Potion/reagent items are lazy (`assets/items/alchemy_items.py`), never in `ITEM_CATALOG`. See `mesa-adventure-docs/04` §2.5.
-- **Forgecraft & Gear Salvage:** Mined minerals land as lazy `min_<id>[_shiny]` items (`assets/items/forgecraft_items.py`). `FORGE_RECIPES` (12 recipes) and `salvage_gear` live in `assets/professions/forgecraft.py` (3rd campfire tab, Mining level/XP, Catch Book `[6] Forge`, Wiki `Items > Professions > Forging`). Tests: `tests/test_forgecraft.py`, `tests/test_salvage.py`.
+- **Forgecraft & Gear Salvage:** Mined minerals land as lazy `min_<id>[_shiny]` items (`assets/items/forgecraft_items.py`). `FORGE_RECIPES` and `salvage_gear` live in `assets/professions/forgecraft.py` (3rd campfire tab, Mining level/XP, Catch Book `[6] Forge`, Wiki `Items > Professions > Forging`). Tests: `tests/test_forgecraft.py`, `tests/test_salvage.py`.
 
 ## Verification
 1. Rebuild Wiki specimen data:
    ```powershell
-   cd c:\Users\sysop\.gemini\antigravity-ide\mesa-adventure; .venv\Scripts\python.exe -m wiki.export
+   .venv\Scripts\python.exe -m wiki.export
    ```
 2. Add/update tests in `tests/test_professions.py` and run targeted checks:
    ```powershell
-   cd c:\Users\sysop\.gemini\antigravity-ide\mesa-adventure
    .venv\Scripts\python.exe -m unittest -q -f -b tests/test_professions.py
    .venv\Scripts\python.exe -m unittest -q -f -b -k undefined_names tests/test_living_world_tooling.py
    ```
