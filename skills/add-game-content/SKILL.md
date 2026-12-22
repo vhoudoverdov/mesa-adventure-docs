@@ -2,21 +2,10 @@
 name: add-game-content
 description: >-
   Blocky 3D prop, humanoid Z-fighting, and Ursina UI layering checklist for
-  mesa-adventure, plus router to the five narrow domain content skills
-  (manage-monsters, manage-spells, manage-biomes, manage-items,
-  manage-professions).
+  mesa-adventure.
 ---
 
 # Blocky 3D Prop & Z-Fighting Checklist (`mesa-adventure`)
-
-For domain-specific workflows, load **only** the narrow skill you need so context stays lean:
-- **Monsters, critters, summons, mercenaries:** [manage-monsters](../manage-monsters/SKILL.md)
-- **Spells, projectiles, wards, buffs, summons:** [manage-spells](../manage-spells/SKILL.md)
-- **Biomes, terrain, lighting, landmarks, interiors/dungeons:** [manage-biomes](../manage-biomes/SKILL.md)
-- **Buildings, pitched roofs, awnings, pavilions & tents:** [construct-buildings](../construct-buildings/SKILL.md)
-- **Texturing flat surfaces (staggered masonry, brick, roof tiles, flagstones, planking):** [texture-surfaces](../texture-surfaces/SKILL.md)
-- **Items, weapons, staves, armor, trinkets, rolls, vendors:** [manage-items](../manage-items/SKILL.md)
-- **Professions (Fishing, Mining, Herbalism, Catch Book):** [manage-professions](../manage-professions/SKILL.md)
 
 ## Avoiding Z-Fighting When Building or Modifying 3D Models
 Before finishing any new or modified 3D monster, explorer/NPC rig, weapon, or architectural prop, enforce **zero same-normal coplanar faces** between overlapping distinct-colored boxes:
@@ -64,8 +53,8 @@ Before finishing any new or modified 3D monster, explorer/NPC rig, weapon, or ar
     - Keep corridor walls/ceilings `>= 0.03u` away from stair-step edges and slab faces (stair steps end on the same whole-number planes as walls; plinth bands from `_wall` are `0.12u` deep and overlap steps inset only `0.02u`).
     - Door-frame jambs/lintels must not overlap the door slab in the along-wall axis (same top/bottom `Y` faces in a thin strip): leave the jamb edge touching or `>= 0.01u` clear.
 11. **Automated verification before committing:**
-    - Rebuild `wiki/data.json` (`.venv\Scripts\python.exe -m wiki.export`) and run `.venv\Scripts\python.exe -m unittest -q -f -b -k coplanar tests/test_monsters_companions.py` to mathematically verify zero same-normal coplanar faces (`abs(face1 - face2) < 0.006`) across ALL 80 monsters (root + rotated sub-rigs in local frames), ALL 425 wiki items, ALL 210 profession specimens, ALL 14 biome dioramas, ALL 140 held weapons, ALL held & wiki shields (`eps=0.0119, check_all_same_color=True, normal_axis` enabled), and listed Explorer/Townsfolk NPCs.
+    - Rebuild `wiki/data.json` (`.venv\Scripts\python.exe -m wiki.export`) and run `.venv\Scripts\python.exe -m unittest -q -f -b -k coplanar tests/test_monsters_companions.py` to mathematically verify zero same-normal coplanar faces (`abs(face1 - face2) < 0.006`) across every monster (root + rotated sub-rigs in local frames), wiki item, profession specimen, biome diorama and held weapon, ALL held & wiki shields (`eps=0.0119, check_all_same_color=True, normal_axis` enabled), and listed Explorer/Townsfolk NPCs.
     - **Coverage gap warning:** never re-introduce hardcoded allowlists into coplanar tests (always iterate the full catalog/export). `test_explorer_npc_shield_and_set_piece_rigs_have_no_coplanar_faces` still only audits the NPC constructors explicitly listed inside it (it does **not** automatically pick up brand-new `make_*` NPC factories, exterior shop signs, or interior `world/` room scenes). Whenever you add a new NPC factory, sign, or interior window/wall prop, run a direct AABB coplanar check on that rig/assembly (`eps=0.0059`, or `0.0119` with `check_all_same_color=True` for layered shields/plaques, orthogonal overlap `> 0.004`) and add new NPC constructors to the audit test.
     - **Architecture (castle/tavern/interiors) is NOT covered by the monster coplanar test — audit it yourself:** Scenes built from `_box/_span/_wbox` primitives (`world/castle_scene.py`, `tavern_scene.py`, etc.) can be audited without Ursina: call `Scene.__new__(Scene)`, set `_rng`/`_flame_specs`, monkeypatch `_box` to record `(pos, scale, rgb)`, run the `_build_*` methods, then flag different-colored box pairs with `abs(face_a - face_b) < 0.006` on the same side (`-X`/`+X`/`-Y`/`+Y`/`-Z`/`+Z`) and orthogonal overlap `> 0.004`. Filter to the region you touched; most hits inside solid walls are hidden and can be ignored. Run this audit whenever walls, doorways, archways, stairs, or door frames are added or changed — not just props/monsters.
 12. **Ursina UI modals:**
-    - Use `color.rgba32(r, g, b, a)` (`0–255` alpha) and `_ui_layer(ent, order)` with fixed bins, and exercise `.show()` / `.refresh()` in an off-screen Ursina snippet before finishing.
+    - Use `color.rgba32(r, g, b, a)` (`0–255` alpha) and `ui.theme.ui_layer(ent, order)` with fixed bins, and exercise `.show()` / `.refresh()` in an off-screen Ursina snippet before finishing.

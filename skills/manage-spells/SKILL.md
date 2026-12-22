@@ -10,10 +10,8 @@ description: >-
 
 Use this skill whenever adding or updating spells, monster/player magic attacks, active buffs/debuffs, or staff/trinket spell pools. For deep architectural reference, read `../mesa-adventure-docs/03-weapons-spells-and-combat.md`.
 
-## Context Conservation Rule
-`assets/magic/spells.py` (~2,300 lines), `assets/combat/controller.py` (~2,300 lines), and `wiki/export.py` (~2,600 lines) are large. Locate target definitions with `Select-String` before reading slices:
+## Finding Definitions
 ```powershell
-cd c:\Users\sysop\.gemini\antigravity-ide\mesa-adventure
 Select-String -Path assets\magic\spells.py -Pattern 'class \w+|SPELL_CATALOG\s*='
 ```
 
@@ -38,11 +36,10 @@ Select-String -Path assets\magic\spells.py -Pattern 'class \w+|SPELL_CATALOG\s*=
 ## Verification
 1. Rebuild Wiki spell data:
    ```powershell
-   cd c:\Users\sysop\.gemini\antigravity-ide\mesa-adventure; .venv\Scripts\python.exe -m wiki.export
+   .venv\Scripts\python.exe -m wiki.export
    ```
 2. Add/update spell tests in `tests/test_combat_spells.py` and run targeted checks:
    ```powershell
-   cd c:\Users\sysop\.gemini\antigravity-ide\mesa-adventure
    .venv\Scripts\python.exe -m unittest -q -f -b tests/test_combat_spells.py
    .venv\Scripts\python.exe -m unittest -q -f -b -k undefined_names tests/test_living_world_tooling.py
    ```
