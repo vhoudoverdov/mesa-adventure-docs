@@ -224,6 +224,24 @@ Beneficial spells whose `target_type` is `self_or_allies`, `allies` or `any` (Bl
 
 ---
 
+### 2.5 Learned Spells & the Spellbook (`core/spellbook.py`, PR #465)
+
+The player can learn spells and cast them with no staff, wand or charged item.
+
+- **Learning:** disenchanting gear that carries a spell can drop a **Spell Page** (`page_<spell_id>`, chapter 04 §2.6). Using the page from the pack teaches the spell (`main._read_spell_page`); a known spell is refused before the page is consumed, so spares can be sold.
+- **Learnable set (`LEARNABLE_SPELL_IDS`, 48):** every `SPELL_CATALOG` entry except `Wizard` rank and `MONSTER_ONLY_SPELL_IDS`.
+
+| Rank | Max charges | Magic required | Seconds per charge | Page odds (base + per miss) |
+| :--- | :---: | :---: | :---: | :---: |
+| Apprentice | 6 | 12 | 60 | 35% + 25% |
+| Adept | 4 | 18 | 90 | 20% + 20% |
+| Archmage | 3 | 26 | 150 | 10% + 15% |
+
+- **Casting:** a learned spell is a synthetic `InventoryItem` (`category="spell"`, `subtype="learned_spell"`) that never enters a bag. `CombatController.cast_learned_spell()` checks Magic and charges, swaps in a temporary `InventoryStaffWeapon`, reuses `try_cast_staff_spell()` and restores the equipped weapon, so targeting, cooldowns and effects match staff casting.
+- **Charges:** refill over time (`Spellbook.tick`, driven from `main`) and fully on an inn rest (`restore_all`).
+- **Persistence:** `PlayerProfile.spellbook` → `save.json` `spellbook` (`known` charges and `page_misses`).
+- **Scope:** player only; mercenaries do not learn spells. Tests: `tests/test_spellbook.py`, `tests/test_spellbook_smoke.py`.
+
 ## 3. Player Combat & Currency Drops (`assets/combat/controller.py`)
 
 ![Combat, Threat & Affliction Pipeline](diagrams/architecture/combat-threat-affliction-pipeline.svg)

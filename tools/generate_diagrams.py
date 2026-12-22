@@ -302,7 +302,7 @@ def emit_layer_dependency_graph(
             "camera.ui HUD & modals",
             "ModalManager & ui_layer bins",
             "Chronicle, Auction, Shop UI",
-            "status_icons & spell_fx_shapes",
+            "status_icons, spellbook, action bar",
         ]),
         "world.scene": (620, 122, 265, 138, "world/*_scene & *_props", [
             "34u GPU chunk batching",
@@ -327,7 +327,7 @@ def emit_layer_dependency_graph(
             "5-slot ExplorerGear",
         ]),
         "world.data": (520, 382, 215, 115, "world/*_data & tomb", [
-            "13-biome heightfield",
+            "14-biome heightfield",
             "25-room TombDungeon + layouts",
             "atmosphere & shop_sites",
         ]),
@@ -342,12 +342,12 @@ def emit_layer_dependency_graph(
             "Catch Book specs & sessions",
         ]),
         "assets.monsters": (50, 560, 210, 138, "assets/monsters", [
-            "Monster ABC (73 species)",
+            "Monster ABC species registry",
             "Mercenary & Boss AI hooks",
             "ko_pose & status_slots",
         ]),
         "assets.magic": (285, 560, 210, 138, "assets/magic", [
-            "48 MagicAttack spells",
+            "55 MagicAttack spells",
             "Projectiles, beams, wards",
             "Afflictions, summons, time",
         ]),
@@ -802,7 +802,7 @@ def emit_item_pricing_dataflow(
         f"%% Auto-generated from mesa-adventure@{git_info['sha']} ({git_info['date']})",
         "flowchart LR",
         f'  Cat["ITEM_CATALOG ({metrics["catalog_items"]} items)<br/>Weapons, 5-slot Armor, Shields, Trinkets"]',
-        f'  Lazy["Lazy get_item() Catalogs ({lazy_cnt} items)<br/>Cooking, Alchemy pot_/rg_, Forgecraft min_/fg_"]',
+        f'  Lazy["Lazy get_item() Catalogs ({lazy_cnt} items)<br/>Cooking, Alchemy pot_/rg_, Forgecraft min_/fg_, Spell Pages page_"]',
         '  Rolls["assets/items/rolls.py<br/>Common -> Sacred, doubly-random affixes & spells"]',
         '  Eco["core/economy.py<br/>set_price_index_provider + set_active_vendor<br/>(NEVER hand-multiply item.value_copper)"]',
         '  Mkt["core/market.py + core/item_market.py<br/>price_multiplier_for_item() + Treasure Ledger"]',
@@ -831,18 +831,19 @@ def emit_item_pricing_dataflow(
     # Column 1: Catalogs
     svg.box(34, 108, 255, 165, "Static ITEM_CATALOG", [
         f"{metrics['catalog_items']} catalog entries",
-        "Swords, 30 Maces, Wands, Staves",
+        "Swords, 32 Maces, Wands, Staves",
         "5 Armor slots (head/chest/legs/",
-        "  hands/feet) + 20 Shields",
+        "  hands/feet) + 22 Shields",
         "Trinkets, Tools, Consumables",
         "Feeds vendor pools & tomb loot",
     ], fill=PALETTE["panel_pure"], stroke=PALETTE["panel_pure_stroke"], badge=f"{metrics['catalog_items']}", badge_fill=PALETTE["panel_pure_stroke"])
 
-    svg.box(34, 325, 255, 165, "Lazy get_item() Catalogs", [
+    svg.box(34, 325, 255, 180, "Lazy get_item() Catalogs", [
         f"{lazy_cnt} lazy entries (NOT in ITEM_CATALOG)",
         "Cooking (cooking_items.py)",
         "Alchemy (pot_* / rg_*)",
         "Forgecraft (min_* / fg_*)",
+        "Spell Pages (page_*)",
         "Intentionally excluded from",
         "  general vendor loot pools",
     ], fill=PALETTE["panel_teal"], stroke=PALETTE["panel_teal_stroke"], badge=f"+{lazy_cnt}", badge_fill=PALETTE["panel_teal_stroke"])
