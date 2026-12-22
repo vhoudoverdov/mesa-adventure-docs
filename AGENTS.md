@@ -24,7 +24,7 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `4688da5` (`PR #451`, also `PR #449`/`#450`, 2026-12-21). Rare vendor familiars (Snowbell Chick, Inkfeather Owlet, Comet Wyrdling), quieter toasts, number keys in popups, scattered burning Cinderstead ruins, and `unittest discover` de-duplication — **597 unit tests, 81 monsters, 53 spells, 436 catalog / 1043 all items, 14 biomes**.
+- **Last Synced `mesa-adventure` Commit:** `3eb8723` (`PR #453`, also `PR #452`, 2026-12-21). Lazy `_ensure_built()` construction for 5 heavy UIs (`InventoryUI`, `MerchantShopUI`, `CatchBookUI`, `HistoryBookUI`, `CookingUI`), deferred interior/dungeon scene imports, `install_text_font_cache_fix()` (`DynamicTextPage` leak fix), `flush_panda_state_caches()` C++ state GC, `destroy_scene_light()` sequence pruning, `OPENBLAS_NUM_THREADS=1`, and stale `art_*` cache pruning — **597 unit tests, 81 monsters, 53 spells, 436 catalog / 1043 all items, 14 biomes**.
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR. Replace the previous entry; git history keeps earlier syncs.
 
