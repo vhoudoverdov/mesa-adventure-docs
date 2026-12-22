@@ -264,10 +264,8 @@ def query_live_counts(game_repo: Path) -> dict[str, int | str]:
     _probe("biomes", lambda: len(__import__("world.overworld_data", fromlist=["BIOME_IDS"]).BIOME_IDS))
 
     def _count_tests() -> int:
-        tests_dir = game_repo / "tests"
-        suite = unittest.defaultTestLoader.discover(
-            str(tests_dir), pattern="test_mesa.py", top_level_dir=repo_str
-        )
+        # By name, not discover(): test_mesa.load_tests adds nothing when given a discovery pattern.
+        suite = unittest.defaultTestLoader.loadTestsFromName("tests.test_mesa")
         return suite.countTestCases()
 
     _probe("unit_tests", _count_tests)
