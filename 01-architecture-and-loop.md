@@ -34,7 +34,7 @@ mesa-adventure/
 │   │   ├── base.py                  # Weapon ABC -> MeleeWeapon / RangedWeapon / MagicWeapon + Shield + WEAPON_CATALOG
 │   │   └── __init__.py
 │   ├── magic/
-│   │   ├── spells.py                # SpellRank (Apprentice→Wizard), MagicProjectile, GroundHazard, ChanneledBeam, Summon/Lock/Affliction/Song spells, 53 spells, SpellSlot
+│   │   ├── spells.py                # SpellRank (Apprentice→Wizard), MagicProjectile, GroundHazard, ChanneledBeam, Summon/Lock/Affliction/Song spells, 55 spells, SpellSlot
 │   │   └── __init__.py
 │   ├── monsters/
 │   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Fiend / Ooze / Aquatic / Critter
@@ -151,7 +151,7 @@ mesa-adventure/
 │   ├── data.json                    # Serialized 3D primitive trees, palettes, stats for all content
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
-    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 601 unit tests
+    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 610 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner also running every `test_*_smoke.py` suite in one shared app instance
 ```
 
@@ -217,6 +217,7 @@ stateDiagram-v2
 
 ### Cosmetic Familiar & Wizard's Portal Hooks (`main.py`)
 - **Pet (`PetManager`, `core/pets.py`; PR #444):** `MesaUrsinaApp.pets` / `_pet_vis` are created next to `PlayerEffectManager`. `_update_pet(dt)` runs once per frame right after `cam_rig.update` (movement-allowed branch only; the Catch Book early-return skips it and hides the rig). It lazily restores `profile.active_pet` on the first frame, checks about once per second that the charm is still in the pack (`owns_pet_item`; otherwise the pet quietly goes home), then steps `PetManager.update` with `_pet_ground` (`sample_ground_3d` / `sample_ground`) and `_pet_collide` (`resolve_collisions_3d` / `resolve_collisions`) of `active_world`. `zone_key=self.current_zone`, so any zone change or teleport snaps the pet beside the player. `InventoryUI.on_use_pet` (`_on_use_pet_item` -> `_set_active_pet`) is the only summon entry point; it never toasts (chat line only). See chapter 02.
+- **World date persistence (PR #455):** `MesaUrsinaApp.persist()` writes the calendar into `PlayerProfile.world_history`, and closing the window also persists (`base.exitFunc` is wrapped). `--time` now defaults to `None`: the saved hour is used, else `17.5`; an explicit `--time` overrides only the hour.
 - **Wizard's Portal (PR #443):** the `wizard_portal` staff spell emits a `CombatEvent(kind="portal")`; `main` pre-checks `portal_blocked_reason()` (reuses `fast_travel_blocked_reason`, refuses inside the Temple), spawns `CombatVisualManager.spawn_portal_swirl` and `_begin_portal_teleport()` starts the `PORTAL_TELEPORT_DELAY` (1.25 s) countdown. `_update_portal_teleport(dt)` then runs `_teleport_party_to_temple()`: close windows, clear projectiles, unwind tomb/interior, and `enter_interior("temple", spawn_override=TEMPLE_PORTAL_SPAWN)` (new optional `(x, z, facing)` argument that replaces the zone's door spawn). The mercenary and summons follow via `_sync_mercenary_to_active_zone` as for fast travel; KO cancels a pending portal.
 
 ### Fast-Travel Unwind & Deep-Underground Restriction

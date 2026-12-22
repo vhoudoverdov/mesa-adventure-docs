@@ -94,8 +94,9 @@ Instead of repetitive static strings, NPCs speak via a lightweight Tracery-style
 
 ## 4. World Calendar & History Chronicle (`core/history.py`)
 
-- **`WorldCalendar` (`L27`):** Starts each session at `Year 0, Day 0` (`DAYS_PER_YEAR = 100`, `HOURS_PER_DAY = 24.0`). Advances alongside `time_of_day` whenever clock speed `> 0`.
-- **`WorldHistory` (`L74`):** Ring buffer (`MAX_HISTORY_ENTRIES = 300`) of `HistoryEntry(year, day, hour, category, text)` across `HISTORY_CATEGORIES = ("all", "travel", "inn", "gathering", "world")`.
+- **`WorldCalendar` (`L27`):** Starts a new save at `Year 0, Day 0` and carries over across restarts (`DAYS_PER_YEAR = 100`, `HOURS_PER_DAY = 24.0`). Advances alongside `time_of_day` whenever clock speed `> 0`.
+- **`WorldHistory` (`L74`):** Ring buffer (`MAX_HISTORY_ENTRIES = 300`) of `HistoryEntry(year, day, hour, category, text, importance)` across `HISTORY_CATEGORIES = ("all", "travel", "inn", "gathering", "world")`.
+- **Major entries and persistence (PR #455):** `record(text, category, importance=0)` also keeps entries with `importance > 0` in `major` (`MAX_MAJOR_ENTRIES = 120`), and `filtered()` merges back any the ring buffer dropped. `to_dict()` / `load_dict()` persist only the calendar; entries and price series stay session-only.
 - Readable in-game at the central lectern inside **Crownwatch Library** (`HistoryBookUI` in `ui/history_book_ui.py`, complete with category filter tabs, mouse-wheel scrolling, and a draggable scrollbar thumb).
 
 ---
