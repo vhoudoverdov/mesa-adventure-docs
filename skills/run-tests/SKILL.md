@@ -32,7 +32,7 @@ Run these in order (skip for `mesa-adventure-docs`-only PRs):
    ```powershell
    .venv\Scripts\python.exe -m unittest -q -b tests/test_mesa.py
    ```
-3. **Off-screen OpenGL smoke suite.** `tests/test_smoke.py` boots a real `MesaUrsinaApp` and also runs every `tests/test_*_smoke.py` in the same app instance. CI runs only the headless suite, so this step is the only render check:
+3. **Off-screen OpenGL smoke suite.** `tests/test_smoke.py` boots a real `MesaUrsinaApp` and also runs every `tests/test_*_smoke.py` in the same app instance, except `test_story_quests_smoke.py` (run that one by itself after quest changes). CI runs only the headless suite, so this step is the only render check:
    ```powershell
    .venv\Scripts\python.exe -m unittest -q -b tests/test_smoke.py
    ```

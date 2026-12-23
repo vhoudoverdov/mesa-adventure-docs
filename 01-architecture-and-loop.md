@@ -133,7 +133,7 @@ mesa-adventure/
 │   ├── buff_bar_ui.py               # PlayerHealthBarUI (draggable), ActiveBuffBarUI, PlayerSpellAuraVisual, ClericDialogUI
 │   ├── character_screens.py         # CharacterTabStrip + Equipment / Stats (point allocation) / Quest Log pages
 │   ├── mercenary_ui.py              # Hire cards (3 mercenaries), draggable merc HP bar & merc inventory window
-│   ├── cooking_ui.py                # Campfire Cooking + Alchemy + Forge window (5 slots; Tab switches mode)
+│   ├── cooking_ui.py                # Campfire Cooking + Alchemy + Forge window (5 slots; Tab cycles its modes)
 │   ├── alchemy_icons.py             # 2D icons for potions/reagents (alch_potion:/alch_reagent: keys)
 │   ├── status_icons.py              # 10x10 pixel-art 2D HUD icons for all buffs/debuffs (shared by BuffBar, monster HUD, merc stats)
 │   ├── split_stack_modal.py         # Stack-splitting modal & cross-inventory placement
@@ -143,6 +143,8 @@ mesa-adventure/
 │   ├── spell_fx_shapes.py          # SINGLE SOURCE OF TRUTH for spell FX geometry/animation shared by player auras & monster auras (fervor cross, arrows, rising rings, orbit motes, frozen clock)
 │   ├── map_ui.py                    # FullMapOverlay, OverworldMiniMap (draggable), TombBlockMiniMap (draggable)
 │   ├── story_note_ui.py             # StoryNoteUI: story offer / turn-in / trade window
+│   ├── letter_ui.py                 # LetterUI: full-size reading view for story letters and notes
+│   ├── tab_focus.py                 # TabFocus: which tabbed window [Tab] drives (engine-agnostic)
 │   ├── inventory_ui.py              # InventoryUI (draggable 5x5 grid, equip slots, rarity borders, Ctrl-to-Compare)
 │   ├── catch_book.py                # CatchBookUI (underground studio stage at Y=-240 + 3-row Gathering [1-3] / Crafting [4-6] / Collection [7 Pets] tabs)
 │   ├── tavern_lodging_ui.py         # InnLodgingUI, PersonalStashUI, TavernNoticeBoardUI
@@ -162,8 +164,8 @@ mesa-adventure/
 │   ├── data.json                    # Serialized 3D primitive trees, palettes, stats for all content
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
-    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 669 unit tests
-    └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner also running every `test_*_smoke.py` suite in one shared app instance
+    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 675 unit tests
+    └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner also running the other `test_*_smoke.py` suites (not story quests) in one shared app instance
 ```
 
 ---
@@ -300,8 +302,9 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `R` | Pinecrest Inn (`tavern`) | Opens `InnLodgingUI` near Innkeeper Bramwell, or starts `TavernDiceSession` with a downstairs patron. |
 | `B` | Overworld | `try_pitch_camp()` — validates dry, flat, non-colliding land (`validate_camp_spot`) and spawns a persistent Explorer Camp. |
 | `U` | Overworld / Safe Zones | `toggle_fast_travel()` — opens modal 2-column biome picker (`WASD`/Arrows + `Enter` or mouse click). |
-| `M` / `Tab` | Overworld / Safe Zones | `cycle_map_mode()` — cycles `Top-Left Minimap` → `Full Map` → `Off`. (`Tab` toggles Shiny preview when `CatchBookUI` is open.) |
-| `I` | Anywhere | `toggle_inventory()` — toggles draggable 25-slot `InventoryUI` (`Right-Click` clears selection). |
+| `M` | Overworld / Safe Zones | `cycle_map_mode()` — cycles `Top-Left Minimap` → `Full Map` → `Off`. |
+| `Tab` | Any tabbed window | `TabFocus.cycle()` — next tab of the last-used window, the player's own by default (chapter 07). |
+| `I` | Anywhere | `toggle_inventory()` — toggles draggable 25-slot `InventoryUI` (`Right-Click` clears selection; on a letter or note it opens `LetterUI`). |
 | `L` | Anywhere | `toggle_spellbook()` — opens the spellbook (calls `_close_all_windows()` first and re-shows a closed action bar). While open: wheel / arrows / `A` `D` turn pages, `1`–`5` put the hovered spell in that slot. |
 | `1`–`5` | Gameplay | `_use_action_slot(n)` — casts the slot's spell at the pointer (heals and buffs fall back to the player; Dispel does so only when there is an affliction to remove) or consumes the slot's item. Empty slots and used-up items do nothing. Popups that read number keys consume them first. |
 | `C` | Anywhere | `toggle_catch_book()` — toggles 3D `CatchBookUI` (`1`-`7` switch Fish/Mine/Herb/Cook/Brew/Forge/Pets tabs). Opening it first calls `_close_all_windows()`, closes fast-travel and hides `buff_bar_ui` / `summon_buff_bars_ui` (their `update()` is skipped while the book is open, so they would otherwise bleed through the full-screen stage). |
