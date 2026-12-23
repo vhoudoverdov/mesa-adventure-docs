@@ -101,7 +101,7 @@ When `make_inventory_item(item_id, rng=...)` creates an `InventoryItem` instance
    - `Magic` items roll 1 distinct core-stat affix; `Renowned` roll 3–5; `Sacred` roll 4–7.
 3. **Weighted Spell Pool Rolling (`SpellPoolEntry`)**:
    - Magic Staves and enchanted Trinkets may roll an active spell from weighted `SPELL_CATALOG` pools (`pick_weighted_spell()`), with `Archmage` spells weighted exceedingly rare and carrying high `value_bonus_copper`.
-   - Charges are activated via **right-click** (staves when equipped, or spell-charged trinkets); when a Magic Staff reaches `0` charges, it seamlessly falls back to a physical melee striking weapon until recharged at **Cantor Orin** or via passive charge refresh.
+   - Charges are cast with **Ctrl+LMB** (equipped staffs, wands and maces) or **right-click** in the pack or equipment (spell-charged trinkets); when a Magic Staff reaches `0` charges, it seamlessly falls back to a physical melee striking weapon until recharged at **Cantor Orin** or via passive charge refresh.
 4. **Dynamic Appraisal (`compute_rolled_value_copper` → `core.economy.rolled_item_value`)**:
    - `value = (base_copper × band(quality_01 ^ 1.5) + extra_copper) × 6 × rarity premium`. `base_copper` is the item's RAW catalog value and `extra_copper` the legacy-scale worth of rolled stat points/charges/damage, so each point is worth more on rarer tiers and strong rolls are priced convexly. Details in §5.
 5. **Rare Random Gem Sockets & Socketable Gems (`assets/items/rolls.py`, `assets/items/gem_catalog.py`, PR #418)**:

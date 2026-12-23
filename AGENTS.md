@@ -24,7 +24,7 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `dd95685` (`PR #465`, 2026-12-22). Learnable spells (Spell Pages, spellbook, 5-slot action bar with consumables), the Rattlesnake and mesa longhorn skulls — **630 unit tests, 86 monsters, 55 spells, 436 catalog / 1100 all items, 14 biomes**.
+- **Last Synced `mesa-adventure` Commit:** `b3d2d6f` (`PR #467`, 2026-12-22). Right-click aiming on the action bar (maces no longer cast on right-click), the mercenary revival halo, the untargeted Dispel fix and status-effect edge cases with poison arrows (PR #466) — **641 unit tests, 86 monsters, 55 spells, 436 catalog / 1100 all items, 14 biomes**.
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR. Replace the previous entry; git history keeps earlier syncs.
 
