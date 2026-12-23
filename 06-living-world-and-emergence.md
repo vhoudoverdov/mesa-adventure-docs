@@ -89,7 +89,7 @@ Instead of repetitive static strings, NPCs speak via a lightweight Tracery-style
 - **Live Catalog Injection (`_ensure_world_vocab`, `L48`):**
   - `#fish#`, `#mineral#`, `#herb#`, and `#biome#` are populated automatically from `FISH_CATALOG`, `MINERAL_CATALOG`, `HERB_CATALOG`, and `_BIOME_PRETTY`.
   - `build_biome_context(biome_id)` (`L409`) overrides `#local_fish#`, `#local_mineral#`, and `#local_herb#` with species native to the speaker's current biome!
-  - `build_emergence_context(emergence, npc_id=..., in_tavern=...)` (`L548`) injects live actionable state (`#recent_rumor#`, `#notice_rumor#`, `#market_rumor#`, `#item_fashion#`, `#top_treasure#`, `#alchemy_rumor#`, `#ecology_rumor#`, `#delve_rumor#`, `#astral_rumor#`, `#weather_rumor#`, `#world_pulse#`, plus `#pantry_status#` only on low stock) straight into NPC speech; `#daily_special#`, `#darts_champ#`/`#dice_champ#`, and `#social_gossip#` are scoped to tavern NPCs only (`in_tavern=True` or `tavern_` prefix), alongside personal `#mini_arc#` and `#npc_memory#`!
+  - `build_emergence_context(emergence, npc_id=..., in_tavern=...)` (`L548`) injects live actionable state (`#recent_rumor#`, `#notice_rumor#`, `#market_rumor#`, `#item_fashion#`, `#top_treasure#`, `#alchemy_rumor#`, `#ecology_rumor#`, `#delve_rumor#`, `#astral_rumor#`, `#weather_rumor#`, `#world_pulse#`, plus `#pantry_status#` only on low stock) straight into NPC speech; `#daily_special#`, `#darts_champ#`/`#dice_champ#`, and `#social_gossip#` are scoped to tavern NPCs only (`in_tavern=True` or `tavern_` prefix), alongside personal `#mini_arc#`!
 
 ---
 
