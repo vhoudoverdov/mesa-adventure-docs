@@ -148,7 +148,7 @@ classDiagram
 ```
 
 **Two Dictionaries in `assets/magic/spells.py`:**
-- **`SPELL_CATALOG` (57 canonical spells):** Ranked spells exported to the Explorer's Guide **Spells** tab across `Apprentice`, `Adept`, `Archmage` and `Wizard` tiers:
+- **`SPELL_CATALOG` (98 canonical spells; the elemental and support lines are §2.2e):** Ranked spells exported to the Explorer's Guide **Spells** tab across `Apprentice`, `Adept`, `Archmage` and `Wizard` tiers:
   - **Damage / Projectiles / Beams / Hazards**: `apprentice_magic_bolt`, `apprentice_tidal_bolt` (`Seaweed` / `SeaHag`), `adept_magic_bolt`, `adept_bolt` (`Seer` sky-strike), `adept_void` (`InkBlot` pulsing shadow ground hazard), `archmage_nova` (`ChapelGuardian` / `Tesseract` AoE ring), `archmage_chain_lightning` (`Overseer` channeled beam with LOS pillar break), and `archmage_entropic_decay` (`DreadSkull` slow 20s homing shadow orb dealing 50% of current HP on contact and dissipating on obstacle hit or expiry).
   - **Holy mace spells (mace-only)**: `apprentice_holy_bolt` (small, 1–2 dmg) and `adept_holy_bolt` (moderate, 3–5 dmg) fire a faster, perfectly straight, spear-like bolt (`HolyBolt`, `projectile_style = "spear"`, 16/19 u/s, no spin or arc) of `damage_type = "holy"` — holy damage scales against Undead/Fiend affinities and *Turns* weak Undead / *Banishes* Fiends (see §2.2c). `archmage_smite` (display name *Archwizard's Smite*, `ArchmageSmite`) has a 50% chance (`KO_CHANCE`) to instantly KO a single small undead (`SMITE_TARGET_SPECIES`: Skeleton, Zombie, Zombie Dwarf, Mummy, Drowned Deckhand, Skeleton Mage, Ghost; allies and big undead such as the Dread Skull are never valid). They are listed in `MACE_ONLY_SPELL_IDS` (`assets/items/rolls.py`) and are rolled only by Magic+ maces through `MACE_BENEFICIAL_CHARGE_SPELL_POOL`; wands, staves, armor, trinkets and Fennick's grimoire exclude them. A mace casts through `CombatController.try_cast_staff_spell` on the clicked target (an invalid one fizzles without spending a charge); Smite emits a `smite` event (and a `kill` event + loot/XP on a KO). Visuals: spear in `_MagicProjectileVisual`; Smite is `_SmiteVisual` (large white cross over the head, then white light enveloping the body). The Wiki showcases each on an undead target (Skeleton/Zombie/Mummy) with fx `holy_spear` + `holy_flash` or `smite_cross` + `smite_glow`.
   - **Buffs / Debuffs / Restoratives**: `apprentice_heal`, `apprentice_bless`, `apprentice_regen`, `apprentice_haste`, `adept_enrage`, `adept_fervor`, `adept_slow` (`Ozone`), `archmage_enrage` & `archmage_haste` (`BannerShaman` multi-target buffs).
@@ -167,7 +167,7 @@ classDiagram
 Beneficial spells whose `target_type` is `self_or_allies`, `allies` or `any` (Bless, Heal, Regen, Haste, Enrage, Fervor, Wards) can be aimed at companions. Right-clicking a charged item (Inventory/Equipment) or a spell on the action bar builds a `PendingSpellTarget(source_kind="inventory_slot" | "action_bar", ...)` and enters target-selection mode (target-reticle cursor from `ui/game_cursor.py`; **Left-Click** a target, **Right-Click/Esc** cancels, `cast_range = 16u`). `spell_requires_target_selection(spell)` decides whether an item use enters that mode (the action bar aims any spell); candidate picking is screen-space and effect application to `Monster`/companions is pure and headless-testable.
 
 ### 2.2c Elements & Monster Affinities (`core/elements.py`)
-- **Spell element:** every spell exposes `.element`, derived from `damage_type` (`"water"`, `"holy"`, `"lightning"`, `"shadow"`, `"nature"`, ...). `SPELL_ELEMENT_OVERRIDES` (`assets/magic/spells.py`) covers buffs, wards, summons and time magic. Plain `"magic"` is the neutral **Arcane** element and is never weak/resisted; physical damage types have no element. Mapping examples: Tidal = water; Holy Bolt/Smite = holy; Void/Entropic Decay = shadow; Chain Lightning/Nova/Adept's Bolt = lightning; Spore Bolt = nature.
+- **Spell element:** every spell exposes `.element`, derived from `damage_type` (`"water"`, `"holy"`, `"lightning"`, `"shadow"`, `"nature"`, ...). `SPELL_ELEMENT_OVERRIDES` (`assets/magic/spells.py`) covers buffs, wards, summons and time magic. `fire`, `frost` and `earth` are elements too. Plain `"magic"` is the neutral **Arcane** element and is never weak/resisted; physical damage types have no element. Mapping examples: Tidal = water; Holy Bolt/Smite = holy; Void/Entropic Decay = shadow; Chain Lightning/Nova/Adept's Bolt = lightning; Spore Bolt = nature.
 - **Monster affinities:** `FAMILY_AFFINITY[family]` layered under per-species `SPECIES_AFFINITY[species_id]` (a species entry replaces the family entry for any element it names). Multipliers: weak 1.5, very weak 2.0, resist 0.5, near-immune 0.25; a monster may have zero or more.
 - **Combat hook:** `CombatController._elemental_scale` calls `apply_elemental_hit()` at the bolt, nova, void-hazard and ally-nova damage sites (player and ally spells). `CombatController._scale_hit_on(victim, ...)` extends the same scaling to the chest-trap Nova, `from_trap` hazard ticks and reflected magic (`_try_reflect_magic`), routing party allies to `scale_incoming_elemental()` and hostiles to `_elemental_scale`. Hostile elemental hits on **allies** (`_damage_party_ally` for novas/hazards/beams/splash and the single-bolt ally hit) also use `scale_incoming_elemental()`, so a summoned Gargoyle takes extra Shadow and less Holy damage from enemies. Holy additionally *Turns* weak Undead (they flee) and *Banishes* Fiends (strips enrage/haste/bless/wards and slows).
 - **Time:** Time affinity deals no damage; `Monster.time_affinity` scales Stop duration and Slow duration + strength (Unwind and buffs ignore it).
@@ -241,18 +241,40 @@ A golden orb floats above the caster's right shoulder for **300s** and lights th
 - **HUD:** excluded from the cycling buff aura; icons `candlelight` / `illuminate` in `ui/status_icons.py`.
 - **Gear:** every wand, distaff and rod (`FULL_SPELL_LIBRARY`); the Rowan Ward-Staff, Litany Ash Stave, Tidecaller's Driftwood Staff and Quicksilver-Ferrule Staff; and trinkets only among non-weapons (`TRINKET_CHARGE_SPELL_POOL`; Magic-rarity trinkets have a 15% chance of a light charge). Armor and maces never roll them. Fennick's grimoire excludes them.
 
+### 2.2e Elemental & Support Spell Lines (`assets/magic/arsenal.py`, PR #480)
+
+`ARSENAL` is a data-driven set merged into `SPELL_CATALOG`; the Fire line sits in `spells.py` itself.
+
+**Damage lines** follow one formula. Bolts and bursts are instant (no element implies damage over time); fields and walls are `GroundHazard`s that hurt only while a body stands in them.
+
+| Element | Apprentice bolt | Adept burst | Archmage field | Wizard wall |
+| :--- | :--- | :--- | :--- | :--- |
+| Fire | `apprentice_ember_bolt` | `adept_fireball` | `archmage_flame_field` | `wizard_flame_wall` |
+| Frost | `apprentice_ice_shard` | `adept_frost_burst` | `archmage_frost_field` | `wizard_ice_wall` |
+| Earth | `apprentice_stone_shard` | `adept_boulder` | `archmage_quake` | `wizard_spike_wall` |
+| Shadow | `apprentice_shadow_bolt` | `adept_shadow_burst` | `archmage_umbral_field` | `wizard_shadow_wall` |
+| Arcane | (the Magic Bolts) | `adept_arcane_burst` | `archmage_arcane_field` | `wizard_arcane_wall` |
+
+- **Walls:** a `GroundHazard` with `half_length > 0` is a strip across the caster's line of sight (`half_width`, `yaw_deg`, `covers()`), ticking each victim on its own clock (`victim_timers`).
+- **Arcane Wall** (`ShieldWall`) deals nothing. Its hazard has `blocks=True`; hostile missiles, ground spells and magic whose path `crosses()` it are stopped (`CombatController._warded`).
+- **Support:** `adept_heal`, `archmage_heal`, `adept_healing_circle`, `archmage_chain_heal` (`PowerHeal`); `adept_life_drain` (heals the caster by the damage dealt); `adept_barrier` / `archmage_barrier` (absorb 10 / 24); `adept_stoneskin` (2 off each physical hit); `adept_blink`, `adept_leap`, `apprentice_water_walking`, `adept_invisibility`, `apprentice_detect`; and three ranks each of lightning, nature and holy wards.
+- **Dispatch:** `SupportSpell` and `PowerHeal` carry a `support` tag handled by `CombatController._cast_support_spell`. `player_only` spells are never learned by Fennick.
+- **Enemy casters:** `assets/monsters/loadouts.py` (`LOADOUTS`) hands existing species non-refilling charges, cast through `Monster.try_cast_loadout` with a line-of-sight check.
+- **Gear:** `THEMED_SPELLS` (`assets/items/magic_catalog.py`) adds lore-matched spells to 36 staves and wands; see chapter 08.
+
 ### 2.5 Learned Spells & the Spellbook (`core/spellbook.py`, PR #465)
 
 The player can learn spells and cast them with no staff, wand or charged item.
 
 - **Learning:** disenchanting gear that carries a spell can drop a **Spell Page** (`page_<spell_id>`, chapter 04 §2.6). Using the page from the pack teaches the spell (`main._read_spell_page`); a known spell is refused before the page is consumed, so spares can be sold.
-- **Learnable set (`LEARNABLE_SPELL_IDS`, 50):** every `SPELL_CATALOG` entry except `Wizard` rank and `MONSTER_ONLY_SPELL_IDS`.
+- **Learnable set (`LEARNABLE_SPELL_IDS`, 91):** every `SPELL_CATALOG` entry except `MONSTER_ONLY_SPELL_IDS` and the `Wizard` rank, of which only the five walls (`LEARNABLE_WIZARD_SPELL_IDS`) are learnable.
 
 | Rank | Max charges | Magic required | Seconds per charge | Page odds (base + per miss) |
 | :--- | :---: | :---: | :---: | :---: |
 | Apprentice | 6 | 12 | 60 | 35% + 25% |
 | Adept | 4 | 18 | 90 | 20% + 20% |
 | Archmage | 3 | 26 | 150 | 10% + 15% |
+| Wizard (walls) | 2 | 34 | 240 | 7% + 10% |
 
 - **Casting:** a learned spell is a synthetic `InventoryItem` (`category="spell"`, `subtype="learned_spell"`) that never enters a bag. `CombatController.cast_learned_spell()` checks Magic and charges, swaps in a temporary `InventoryStaffWeapon`, reuses `try_cast_staff_spell()` and restores the equipped weapon, so targeting, cooldowns and effects match staff casting.
 - **Charges:** refill over time (`Spellbook.tick`, driven from `main`) and fully on an inn rest (`restore_all`).
