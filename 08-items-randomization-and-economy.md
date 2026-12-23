@@ -55,7 +55,7 @@ classDiagram
     Item <|-- ProfessionToolItem
 ```
 
-### Live Catalog Breakdown (`436` `ITEM_CATALOG` items / `1100` `all_items_catalog()` total)
+### Live Catalog Breakdown (`436` `ITEM_CATALOG` items / `1103` `all_items_catalog()` total)
 | Module | Contents | Count |
 | :--- | :--- | :---: |
 | `assets/items/catalog.py` | Historical 1H/2H Swords (Short Sword, Estoc, Falchion, Tulwar, Shamshir, Longsword, Claymore, Zweihander), Tundra Gothic Axe, **Paired Finesse Daggers** (`TwinDaggersItem` + Renowned `Whispersteel Twin Dirks` & Sacred `Eclipse-Fang Twin Daggers`), **1H Crossbows & Slingshot + 50-round Ammo bundles** (`ExplorerCrossbowItem`, Renowned `Gilded Windlass Crossbow`, Sacred `Catacomb Siege Arbalest`, `HedgerowSlingshotItem`, `CrossbowBoltsItem`, `SlingshotPelletsItem`), Simple Wooden Staff, Cantor's Apprentice Stave, Profession Tools (Pickaxe, Fishing Rod), `FragmentOfDeadStarItem` | 23 |
@@ -70,8 +70,9 @@ classDiagram
 | `assets/items/alchemy_items.py` | 308 reagent/potion items (`alchemy_item_catalog()`; `pot_*`, `rg_*`) merged lazily into `all_items_catalog()`; excluded from `ITEM_CATALOG`. Vendor reagents (`VENDOR_REAGENT_IDS`) are appended to apothecary stock; the three essences are never sold | *(lazy: 308)* |
 | `assets/items/forgecraft_items.py` | 94 stashable minerals & forged consumables (`forgecraft_item_catalog()`; `min_*`, `forge_*`) merged lazily into `all_items_catalog()`; excluded from `ITEM_CATALOG` | *(lazy: 94)* |
 | `assets/items/spell_pages.py` | 48 Spell Pages (`SpellPageItem`, `page_<spell_id>`, raw value 20 / 45 / 90c by rank), merged lazily into `all_items_catalog()`; disenchant-only, never in shops, chests or loot | *(lazy: 48)* |
+| `assets/items/hide_items.py` | 3 animal hides (`HideItem`, `hide_small_pelt` / `hide_wolf_pelt` / `hide_bear`, `category="material"`, `subtype="hide"`, raw value 16 / 40 / 60c), merged lazily into `all_items_catalog()`; from beast kills, leather salvage, supply runs and explorer barter, never in shops or chests | *(lazy: 3)* |
 | `assets/items/handfoot_catalog.py` | **56 hands/feet armor pieces** (28 gloves + 28 boots; per slot 16 Common, 6 Magic, 3 Renowned, 3 Sacred across Caster/Leather/Fighter) as `ArmorSpec`/`MagicArmorSpec` data with pinned icon variant + RGB tint | 56 |
-| **`ITEM_CATALOG` total** (`all_items_catalog()` = **`1100`**) | | **436** |
+| **`ITEM_CATALOG` total** (`all_items_catalog()` = **`1103`**) | | **436** |
 
 > **Icon variants:** armor class/slot, staves, necklaces and charms each pick one of 20 2D icon variants from a stable hash of the item id (`core/icon_variants.py`). Items may instead **pin** a variant and carry an RGB tint: `with_icon_pinned_variant(icon_key, variant, tint)` emits `<base>@<n>!<rrggbb><rrggbb>` (primary + accent, 12 hex digits; `split_icon_tint()` / `split_icon_variant()` parse it). The hands/feet catalog uses this (`icon_variant = 1 + (idx*7+2) % 19`, `icon_tint = (primary_rgb, accent_rgb)`) so 50 items get distinct 2D art from the 20 `armor_<class>_<hands|feet>` silhouettes.
 
@@ -198,6 +199,7 @@ Rare familiars (PR #450): a profile with `familiar_pool` (Vespera and Quill) rol
 ### Tomb Chest Floor Loot (`assets/combat/controller.py`, `assets/combat/visuals.py`)
 - Breaking a `LootChest` inside any roguelike dungeon arcs physical **3D ground item drops** (`spawn_tomb_chest_items()`) onto the chamber floor.
 - Landed drops display a floating **tethered stat callout pane** color-coded by `ItemRarity`, and are picked up with `[F]`.
+- **Hide drops (PR #468):** `HIDE_DROPS` (`assets/items/hide_items.py`) maps species to `(hide_id, chance, min, max)`: stoat and squirrel give a Small Pelt half the time, a snow wolf 1-2 Wolf Pelts, bears 2-3 Bear Hides. `spawn_monster_item_drop` rolls it before the `critter` early return. Horses, badgers and hedgehogs give none. `HIDE_SHAPES` holds one flat silhouette per hide, shared by the pack icon (`ui/ingredient_icons.py`, `hide:<id>`) and the ground model (`_build_hide_drop` in `assets/combat/visuals.py`).
 
 ---
 
@@ -230,12 +232,12 @@ A background NPC trade simulation layered over the section-5 value model. Zero G
 
 ![Living Market 100-Day Price Index Baseline](diagrams/emergence/economy-price-index-baseline.svg)
 
-* **Goods:** `ore, herbs, fish` (raw; herbs/fish/meals spoil) -> `steel, tonics, elixirs, meals` -> `arms, armor, charms`. `good_for_item(item)` maps weapon/ammo -> arms, armor/shield -> armor, trinket -> charms, dish -> meals, alchemy potions and reagents -> elixirs, other consumables -> tonics, ingredients -> fish/herbs.
-* **Actors (no new entities):** `GATHERERS` (explorer handles gather raw goods virtually), `CRAFTERS` (smiths, Garrick, Toren, Vespera, Mireille, Sable, Bramwell, Tomas, baker_marta convert inputs to outputs). Producers respond to price, the population buys less when goods are dear, so the loop self-corrects.
+* **Goods (11):** `ore, herbs, fish, hides` (raw; herbs/fish/meals spoil, hides do not) -> `steel, tonics, elixirs, meals` -> `arms, armor, charms`. `good_for_item(item)` maps weapon/ammo -> arms, armor/shield -> armor, trinket -> charms, dish -> meals, alchemy potions and reagents -> elixirs, other consumables -> tonics, ingredients -> fish/herbs, `subtype="hide"` -> hides.
+* **Actors (no new entities):** `GATHERERS` (explorer handles gather raw goods virtually), `CRAFTERS` (smiths, Garrick, Toren, Vespera, Mireille, Sable, Bramwell, Tomas, baker_marta convert inputs to outputs). Hunters `taiga_tor`, `watch_garrick` and `wyrd_gideon` gather `hides`; Hobb crafts armor from hides + ore and Ysolde from hides. Producers respond to price, the population buys less when goods are dear, so the loop self-corrects.
 * **Purses:** Faire merchants' real `TownsfolkNPC.purse` is bound with `bind_purse` (main.py); everyone else uses `NPCMentalState.purse_copper`. Input costs come out of purses (a broke crafter makes less), revenue goes in, purses mean-revert toward their baseline (a merchant you drained restocks over days) and are capped at 2.5x baseline.
-* **Raw yield (PR #446):** `RAW_YIELD` (`ore 1.1`, `herbs 1.32`, `fish 1.06`) multiplies the stock each raw gather delivers (purses and ecology draw are unaffected); the two townsfolk smiths were also scaled up (`smith_toren` 2.1 steel/hr, Doran 0.82). Over 16 seeds x 100 days this gives ore 0.98, herbs 1.05, fish 0.97, steel 0.99 (previously 1.15 / 1.28 / 1.11 / 1.29).
+* **Raw yield (PR #446):** `RAW_YIELD` (`ore 1.1`, `herbs 1.32`, `fish 1.06`, `hides 1.15`) multiplies the stock each raw gather delivers (purses and ecology draw are unaffected); the two townsfolk smiths were also scaled up (`smith_toren` 2.1 steel/hr, Doran 0.82). Over 16 seeds x 100 days this gives ore 0.98, herbs 1.05, fish 0.97, steel 0.99 (previously 1.15 / 1.28 / 1.11 / 1.29).
 * **Price index:** per good `0.6x-1.9x`, chasing a scarcity target at 15%/hour. `core.economy.set_price_index_provider(market.price_multiplier_for_item)` (installed in `main.py`) multiplies both `vendor_buy_unit_price` and `vendor_sell_unit_price`, so the spread is preserved. With no provider (tests, tools, wiki export) prices are exactly the fair values.
-* **Shocks:** `EVENT_CATALOG` (rockslide, rich seam, bumper bloom, blight, fish run, squalls, steel caravan, road bandits, garrison muster, escort order, festival, harvest feast, fever scare) run 10-20 in-game hours, max 2 at once. They go to the chronicle only (`category="trade"`): never a toast, never the 25-event rumor ring.
+* **Shocks:** `EVENT_CATALOG` (rockslide, rich seam, bumper bloom, blight, fish run, squalls, steel caravan, road bandits, garrison muster, escort order, festival, harvest feast, fever scare, elixir rush, stillroom fire, spirit glut, pelt haul, deep snow) run 10-20 in-game hours, max 2 at once. They go to the chronicle only (`category="trade"`): never a toast, never the 25-event rumor ring.
 * **Player participation:** `note_player_trade` (called from `_on_merchant_item_sold/purchased`) adds/removes stock, so dumping loot depresses that good's price.
 * **Dialogue (passing mentions only):** `build_emergence_context` adds `#market_rumor#` templates and per-NPC `remark_for` lines (only while a price is >= 8% off); `MarketSim.npc_aside` lets merchants/innkeeper/librarians mention markups, cheap stock, an empty purse or ledger trends when talked to (`main._npc_talk_line`, 35% of the time). Explorer fishing/mining/herb asides use `MMOSimulator._work_line`.
 * **Persistence:** `emergence.to_dict()["market"]`; merchant purses ride along in `PlayerProfile.npc_purses`.
@@ -258,9 +260,9 @@ Owned by `ItemMarket` (`item_market.auction`), zero-GPU and hourly, turning the 
 * **Tests:** `tests/test_auction_house.py`, `tests/test_auction_house_smoke.py`, `tests/test_delve_consignment.py`.
 
 ## 5d. Background Player Economy Loops (`core/work_orders.py`, `core/inn_stations.py`, `core/caravans.py`)
-* **Crafter Work Orders & Shortage Bounties (`core/work_orders.py`):** 8 specialty vendors accept raw gathered `ore`/`herbs`/`fish` + copper fee for 8–16h commissions (bespoke Magic/Renowned gear or elixirs) and post live **Shortage Bounties** whenever a raw input hits `index >= 1.18x` in `MarketSim` (`0.85x fair * index` payout + Guild Deeds, 12h cooldown).
+* **Crafter Work Orders & Shortage Bounties (`core/work_orders.py`):** specialty vendors accept raw gathered `ore`/`herbs`/`fish`/`hides` + copper fee for 8–16h commissions (bespoke Magic/Renowned gear or elixirs) and post live **Shortage Bounties** whenever a raw input hits `index >= 1.18x` in `MarketSim` (`0.85x fair * index` payout + Guild Deeds, 12h cooldown).
 * **Pinecrest Inn Passive Stations (`core/inn_stations.py`):** Permanent room owners can unlock a Herb Drying Rack, Elixir Aging Cask, and Smelting Crucible that refine items inside `profile.inn_stash` on the hourly clock (the cask also uses up stashed herbs / Fen Dew) (performing atomic 1-for-1 in-place swaps even when `inn_stash` is `25/25` full, PR #416).
-* **Mercenary Supply Runs & Trade Caravans (`core/caravans.py`):** Captain Vane dispatches 4h ecology-scaled Supply Runs (180c) and 6h market/raider/weather-scaled Trade Caravans (350c; hired merc halves ambush risk).
+* **Mercenary Supply Runs & Trade Caravans (`core/caravans.py`):** Captain Vane dispatches 4h ecology-scaled Supply Runs (180c) and 6h market/raider/weather-scaled Trade Caravans (350c; hired merc halves ambush risk). Both include the hide route `taiga_hides` (Taiga Pelt Sled).
 
 ## 6. Manual Extension Cookbooks
 
