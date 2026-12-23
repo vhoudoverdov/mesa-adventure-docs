@@ -24,7 +24,7 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `f857d95` (`PR #480`, 2026-12-23). Elemental and support spell lines, enemy spell loadouts, learnable Wizard walls, bespoke Wiki spell scenes — **706 unit tests, 86 monsters, 98 spells, 436 catalog / 1164 all items, 14 biomes**.
+- **Last Synced `mesa-adventure` Commit:** `4f212d4` (`PR #481`, 2026-12-23). Overworld kills persist across sessions and respawn on tickets; elemental and support spell lines (#480) — **711 unit tests, 86 monsters, 98 spells, 436 catalog / 1164 all items, 14 biomes**.
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR. Replace the previous entry; git history keeps earlier syncs.
 
