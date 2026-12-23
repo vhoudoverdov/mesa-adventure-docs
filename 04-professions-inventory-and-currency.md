@@ -65,6 +65,7 @@ Separate from per-profession `ProfessionProgress.level`, the **character** has i
 Engine-agnostic quest layer, persisted as `PlayerProfile.quest_log` → `save.json["quest_log"]`:
 - `QuestObjective` (`kind`, target, `progress`, `goal`, `advance()`, `matches()`), `Quest` (`category` ∈ `gathering | hunting | delivery | dungeon | exploration | crafting | misc`, `term` `short|long|story`, `source_type` `notice_board|npc|world`, `status` `available → active → turned_in`, `xp_reward`, `reward_copper`, `reward_items`, `repeatable`, optional `condition` callback) and `QuestLog`.
 - **Flow:** the Pinecrest Notice Board offers `available` quests; `QuestLog.accept()` moves one to `active`; gameplay hooks call `record_gather()`, `record_craft()` (wired to `CookingUI.on_crafted` so Cooking and Alchemy crafts score Guild deed hooks alongside gathering), `record_monster_defeat()`, `record_delivery()` (routed through `main._try_deliver_quest_to_npc` across all indoor and overworld NPCs), and `record_dungeon_complete()`; `ready_to_turn_in(source_id)` / `turn_in()` pay out at the source. Legacy `TavernNotice` dicts upgrade through `Quest.from_legacy_notice_dict()` (`LEGACY_NOTICE_KIND_MAP`) and `EmergenceManager.ensure_notices(quest_log)` keeps the board stocked.
+- **Turn-in wording:** `story_quests.turn_in_verb()` says `Seek out` for a story NPC the player has not dealt with yet, otherwise `Return to`.
 - **Mercenary turn-in errand:** with a hired mercenary and the player outdoors, the Quest Log page's bottom button pays the merc a fee to turn in every ready quest and go away for a while; see docs ch. 02 §2.5 and `core/merc_errand.py`.
 
 #### Story Quest Chain (`core/story_quests.py`, PR #470)
@@ -117,7 +118,7 @@ Engine-agnostic quest layer, persisted as `PlayerProfile.quest_log` → `save.js
 - **`HerbSpec` frozen dataclass (24 botanical species in `HERB_CATALOG`):**
   - `id`, `name` (keep free of real-world country/state names!), `species` (Latin binomial, e.g. `"Digitalis purpurea"`), `biome`, `rarity`, `min_g`, `max_g`, `shape` (`"bloom"` \| `"fern"` \| `"herb"` \| `"berry"` \| `"lotus"`), `stem_rgb`, `petal_rgb`, `accent_rgb`, `shiny_petal_rgb`, `shiny_accent_rgb`, `lore`.
 - **`HerbNode` world instance (`L470`):**
-  - Placed sporadically (`1–2` per biome) in `WorldData.herb_nodes` (`world/overworld_data.py` L898).
+  - Placed sporadically (a few per biome; extra Redcap Toadstools grow across Lantern Fen and the Dark Forest, none by Maren's clearing) in `WorldData.herb_nodes` (`world/overworld_data.py` L898).
   - Non-colliding (you can walk over plants) and **instant-gather** on `[F]` (`gather_herb_node`, no timing bar), then regrows after `respawn_duration = 35.0s` (`tick_herbs`).
 
 ### 2.4 Cooking (`assets/professions/cooking.py`, `cooking_visuals.py`, `assets/items/cooking_items.py`, `ui/cooking_ui.py`)
