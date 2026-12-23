@@ -24,7 +24,7 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `1428390` (`PR #472`, 2026-12-22). Right-click reading view for story letters and notes (PR #471); `[Tab]` cycles the last-used window's tabs instead of the map, the Catch Book variant toggle moves to `[V]`, and the story smoke test runs on its own (PR #472) — **675 unit tests, 86 monsters, 55 spells, 436 catalog / 1121 all items, 14 biomes**.
+- **Last Synced `mesa-adventure` Commit:** `682508d` (`PR #473`, 2026-12-23). Engine-agnostic 3D item/weapon geometry builders (`assets/items/item_models_3d.py`) & full coplanar face audit across rigs/props/scenes; multi-level `resolve_collisions_3d` / `sample_ground_3d` monster & ally routing, interior prop/doorway standoff colliders, normal-aware shoreline terrain shader detail & 2D icon polish; startup/memory/test optimizations (`configure_ursina_environment`, `prop_chunks_v2` persisted prop colliders & `_build_dynamic_overworld_fx`, expanded `_ensure_built()` modal deferral, cached `_mesa_base.py` fixtures across 40 unit modules, and 13 offscreen smoke tests) — **676 unit tests, 86 monsters, 55 spells, 436 catalog / 1121 all items, 14 biomes**.
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR. Replace the previous entry; git history keeps earlier syncs.
 
