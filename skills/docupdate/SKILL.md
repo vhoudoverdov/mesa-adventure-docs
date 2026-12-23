@@ -17,7 +17,7 @@ The handbook's own `mesa-adventure-docs/AGENTS.md` is the source of truth for bo
 ```powershell
 ..\mesa-adventure\.venv\Scripts\python.exe tools\check_drift.py
 ```
-If skills drifted, re-run with `--sync-skills`. If there are no worthwhile changes and zero drift, report that the handbook is up to date and stop.
+If skills drifted, re-run with `--sync-skills`. If there are no worthwhile changes, zero drift, and nothing to prune (§3), report that the handbook is up to date and stop.
 
 ## 2. Filter for Worthwhile Changes
 Read the changed modules, not just commit messages.
@@ -29,7 +29,10 @@ Read the changed modules, not just commit messages.
 
 **Skip:** formatting tweaks, private helper renames, and micro-refactors that change no behavior, invariant, count, or extension recipe.
 
-## 3. Update, Verify, Ship
+## 3. Audit Both `AGENTS.md` Files
+Audit `..\mesa-adventure\AGENTS.md` and `mesa-adventure-docs\AGENTS.md` for unnecessary verbiage that can be pruned, even when nothing else drifted: duplicated or stale text, detail already covered by a skill, module docstring or handbook chapter, and wordy phrasing. Keep every invariant, command and the sync baseline. Changes to `mesa-adventure\AGENTS.md` ship separately, through [prm](../prm/SKILL.md) in `mesa-adventure`.
+
+## 4. Update, Verify, Ship
 1. Follow `AGENTS.md` §3 Steps 2–5 (chapters, cookbooks, `README.md`, baseline).
 2. Re-run the auditor with `--fail-on-drift` and confirm exit code `0` before committing.
 3. Ship with [prm](../prm/SKILL.md) on a `docs/<slug>` branch.
