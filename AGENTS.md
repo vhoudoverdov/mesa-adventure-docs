@@ -24,7 +24,7 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `baea259` (`PR #477`, 2026-12-23). Much slower movement/attack speed scaling with lower caps, unread item attributes removed, working dagger elemental edges, player-channeled Chain Lightning — **683 unit tests, 86 monsters, 55 spells, 436 catalog / 1121 all items, 14 biomes**.
+- **Last Synced `mesa-adventure` Commit:** `4315fb2` (`PR #479`, 2026-12-23). Candlelight and Illuminate light spells, joined Gravestepper body; story quests state their goal on offer and detail cards close on click (#478) — **687 unit tests, 86 monsters, 57 spells, 436 catalog / 1123 all items, 14 biomes**.
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR. Replace the previous entry; git history keeps earlier syncs.
 
