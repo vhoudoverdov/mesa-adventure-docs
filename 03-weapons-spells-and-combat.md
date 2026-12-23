@@ -135,7 +135,7 @@ classDiagram
     MagicBolt <|-- AdeptMagicBolt : OgreMage, Acolyte (2-3 dmg)
     MagicBolt <|-- SporeBolt : Mushroom (1-2 dmg, yellow)
     MagicAttack <|-- AdeptBolt : Seer (2-3 dmg, downward yellow sky-strike)
-    MagicAttack <|-- AdeptEnrage : OgreMage -> Ogre (+3 dmg, 1.35x spd, 7s)
+    MagicAttack <|-- AdeptEnrage : OgreMage -> Ogre (+3 dmg, 1.12x spd, 7s)
     MagicAttack <|-- AdeptFervor : Hierophant -> other monsters (60s courage, red overhead cross)
     MagicAttack <|-- RestorativeSpell
     RestorativeSpell <|-- ApprenticeHeal : UndeadCleric (3-5 HP instant)
@@ -174,6 +174,8 @@ Beneficial spells whose `target_type` is `self_or_allies`, `allies` or `any` (Bl
 
 ### 2.2b Combat Safeguards, Staff Charges & 4-Stat Scaling
 - **Room-Entry Grace Period (`0.95s`)**: Entering any dungeon room grants `room_entry_grace_timer = 0.95` so monsters never land unfair frame-1 hits on room transitions.
+- **Player channeled tether (PR #477):** a `school == "channeled"` spell cast by the player (`archmage_chain_lightning`) spawns a `ChanneledBeam` with `from_player=True` and `target_id`. While it lives, `CombatController.is_channeling` roots the player and blocks attacks and casts; `_tick_player_beam` ends it on KO, Stop, a lost or out-of-range target, or broken line of sight.
+- **Speed multipliers:** Bless 1.05x, Enrage 1.12x, Haste 1.15x, Archmage Enrage 1.18x, Archmage Haste 1.25x; speed potions 1.08–1.15x.
 - **Spell Charges & Staff Melee Fallback**: Equipped staffs, wands and charged maces cast their bound spell with Ctrl+LMB; charged Trinkets cast on right-click in the pack or equipment (`use_charge`), scaling damage & charge refresh with the player's **Magic** stat (`core/stats.py`, see [Chapter 08](08-items-randomization-and-economy.md)). At `0` charges, a Magic Staff swings as a physical melee weapon until recharged.
 - **Experience & Mercy Flags on Combat Events:** each `CombatEvent` carries `monster_xp_reward` (0 for allies, critters and chests) and `is_mercy: bool = False` (set when a monster kneels for mercy rather than substring-matching log text). `main._award_monster_kill_xp()` converts XP with `core.leveling.scaled_monster_xp(base_xp, monster_level, player_level)`: full XP until the player is `8–12` levels above the monster, then a linear 10-level fade to 0. See chapter 04 for the level curve.
 - **Spell Cooldowns & Cast GCD:** the player has a spell recovery timer (`CombatController.spell_cd_timer`, set from the spell's `cooldown` capped at `PLAYER_SPELL_CD_CAP = 3.0s`); casting while it is running is refused with a "Spell recovering" message. Hostile monsters share a per-monster global cast cooldown (`m.cast_gcd`): on first tick `_gcd_bound` stamps every `SpellSlot` on the monster with `gcd_owner`, so a monster cannot fire several spells at once. Player allies are excluded.

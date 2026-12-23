@@ -102,7 +102,7 @@ When `make_inventory_item(item_id, rng=...)` creates an `InventoryItem` instance
 2. **Doubly-Random Tattooed Affixes**:
    - **Core Stat Pool (`_CORE_STAT_POOL`)**: `Strength`, `Dexterity`, `Magic`, `Vitality`.
    - **Secondary Affix Pool (`_EXTRA_AFFIX_POOL`)**: `Fire Resistance`, `Water Resistance`, `Shadow Resistance` (internal keys remain `fire_ward` etc. so saves and market state keep working), `Coin Find %`, `Charge Refresh %`.
-   - Item tooltips carry no flavor-only attributes; older saves drop `Trait` / `Tradition` and rename gear wards on load (`InventoryItem.from_dict`, `stat_rev`).
+   - Item tooltips carry no flavor-only attributes; older saves drop `Trait` / `Tradition` and unread perks, shrink old speed and utility numbers, and rename gear wards on load (`InventoryItem.from_dict`, `stat_rev`).
    - `Magic` items roll 1 distinct core-stat affix; `Renowned` roll 3–5; `Sacred` roll 4–7.
 3. **Weighted Spell Pool Rolling (`SpellPoolEntry`)**:
    - Magic Staves and enchanted Trinkets may roll an active spell from weighted `SPELL_CATALOG` pools (`pick_weighted_spell()`), with `Archmage` spells weighted exceedingly rare and carrying high `value_bonus_copper`.
@@ -128,7 +128,7 @@ When `make_inventory_item(item_id, rng=...)` creates an `InventoryItem` instance
 | Stat | Short | Gameplay Effects |
 | :--- | :---: | :--- |
 | **Strength** | `STR` | Gear/buff STR: `+1` melee damage per `+3` above 10 (`-1` per `-4` below); spent points add `ALLOC_DAMAGE` melee damage (3.1); knockback multiplier `1.0 + delta * 0.03` (`[0.75, 1.45]`). |
-| **Dexterity** | `DEX` | **Shield block chance** `0.25 + 0.03·delta` (`[0.10, 0.85]`, `core/blocking.block_chance`); **finesse melee scaling** (`finesse_damage_bonus = max(melee_damage_bonus, ranged_damage_bonus)` on paired daggers, rapiers, estoc, seax, shamshir, PR #416); gear/buff move speed `1.0 + delta * 0.004` (`DEX_MOVE_SPEED_PER_POINT`; `[0.75, 1.50]`); attack cooldown `1.0 - delta * 0.015` (`[0.58, 1.25]`); spent points add `ALLOC_DAMAGE` ranged/finesse damage and `ALLOC_ATTACK_SPEED` cooldown reduction; glancing dodge chance `delta * 1.2%` (up to `25%`, shaving `glancing_dodge_reduction(dmg) = max(1, round(0.30·dmg) + max(0, delta // 12))`). |
+| **Dexterity** | `DEX` | **Shield block chance** `0.25 + 0.03·delta` (`[0.10, 0.85]`, `core/blocking.block_chance`); **finesse melee scaling** (`finesse_damage_bonus = max(melee_damage_bonus, ranged_damage_bonus)` on paired daggers, rapiers, estoc, seax, shamshir, PR #416); gear/buff move speed `1.0 + delta * 0.001` (`DEX_MOVE_SPEED_PER_POINT`; `[0.75, 1.20]`, `MOVE_SPEED_CAP`); attack cooldown `1.0 - delta * 0.0025` (`DEX_COOLDOWN_PER_POINT`; `[0.75, 1.25]`, `COOLDOWN_FLOOR`); spent points add `ALLOC_DAMAGE` ranged/finesse damage and `ALLOC_ATTACK_SPEED` cooldown reduction; glancing dodge chance `delta * 1.2%` (up to `25%`, shaving `glancing_dodge_reduction(dmg) = max(1, round(0.30·dmg) + max(0, delta // 12))`). |
 | **Magic** | `MAG` | Gear/buff MAG: `+1` staff spell damage per `+3` above 10 (+ Spell Focus, see 3.0), spent points add `ALLOC_DAMAGE` spell damage and `ALLOC_CHARGE_REFRESH` recharge speed; passive charge refresh `1.0 + delta * 0.03` (`[0.70, 2.20]`); flat resist against every non-physical hit `delta // 6` (+ All Resistances). |
 | **Vitality** | `VIT` | `Max HP = max(10, 20 + gear/buff VIT delta + ALLOC_MAX_HP(spent) + bonus_max_hp)`; spent points add move speed only past `MOVE_SPEED_VIT_THRESHOLD` (40) via `ALLOC_MOVE_SPEED`; regen speed multiplier `1.0 + delta * 0.025` (`[0.75, 2.00]`). |
 
@@ -137,6 +137,8 @@ When `make_inventory_item(item_id, rng=...)` creates an `InventoryItem` instance
 - **Elemental resistance:** `Fire` / `Water` / `Shadow Resistance` removes 1 damage per point from hits of that `damage_type` only (`CharacterStats.resist_against`). `All Resistances` and the Magic bonus apply to every non-physical hit. A hit always does at least 1 before ward *spells*, which stay percentage-based and element-specific. Mercenary gear resistances are not applied to mercenary damage.
 - **Spell Focus** (and `Ward Potency`) is a rating, not a percentage: `+1` spell damage per full 15 (`SPELL_FOCUS_PCT_PER_DAMAGE`), at most `+8`. It does not affect healing.
 - **Coin Find / Charge Refresh:** listed percentages apply in full, each capped at 60%. Coin Find scales monster and chest coin drops; Charge Refresh is player-only.
+- **Speed grows very slowly (PR #477):** `Stride` / `Swiftness` / `Quick-Cast` rolls are small and both totals are capped (3.). Keep new speed bonuses in the 1–5% range.
+- **No dead attributes:** an item stat must be read by `core/stats.py` or combat, or be a plain description; `Poise`, `Block Stability`, `Arcane Sight` and similar unread perks were removed.
 - Effect objects take fractions (`0.10` = 10%); Forgecraft recipes declare whole percents and `ForgeItem.build_effect` divides by 100.
 
 ### 3.1 Level-Up Point Scaling (`alloc_curve`)
@@ -147,7 +149,7 @@ Spent stat points (max 98 at level 99) are **not** worth a flat `+1` stat. Each 
 | :--- | :--- | :---: | :---: | :---: |
 | **STR** | melee damage (`ALLOC_DAMAGE` `(12, 60)`) | +2 | +5 | +10 |
 | **DEX** | ranged damage (`ALLOC_DAMAGE`) | +2 | +5 | +10 |
-| **DEX** | attack cooldown (`ALLOC_ATTACK_SPEED` `(0.12, 55)`) | -2% | -5% | -10% |
+| **DEX** | attack cooldown (`ALLOC_ATTACK_SPEED` `(0.06, 55)`) | -1% | -3% | -5% |
 | **VIT** | max HP (`ALLOC_MAX_HP` `(120, 100)`) | +11 | +31 | +75 |
 | **VIT** | move speed (`ALLOC_MOVE_SPEED` `(0.06, 60)`, only points above 40) | 0% | 0% | +3.7% |
 | **MAG** | spell damage (`ALLOC_DAMAGE`) | +2 | +5 | +10 |
@@ -295,4 +297,5 @@ Owned by `ItemMarket` (`item_market.auction`), zero-GPU and hourly, turning the 
 - **Requirements:** Common L2-5, Magic L5-8, Renowned L10-14, Sacred L20-24; Strength for blades, Dexterity for light/thrusting ones, a little Magic on vigil/moon blades. `get_item_requirements` consults `CatalogSwordItem.requirements` after `EXPLICIT_REQUIREMENTS`.
 - **Pricing:** raw `base_copper` through `core/economy.py` (Common x6, Magic x15, Renowned x24, Sacred x42) plus rolled-damage, bonus-stat and edge extras (`EDGE_VALUE_PER_POINT`). Typical ladder: Common ~170-620c, Magic ~4-7k, Renowned ~22-38k, Sacred ~70-90k.
 - **Elemental edge:** only specs with an `EdgeSpec` (3 Magic, 5 Renowned, 4 Sacred) can roll one, with `chance` < 1 (Magic 30%, Renowned 45-50%, Sacred 70%) and a `dual_chance` for a second element. Result is stored as `stats["<Element> Damage"] = "+lo-hi"` (e.g. `Fire Damage: +3-5`); the sword stays physical (Slashing/Piercing). Catalog stats show `Possible Edge` only on the catalog entry.
+- **Dagger edges:** `DaggerSpec.elemental_edge` always applies and is written under the same `"<Element> Damage"` key (only `core.elements.Element` names are read; there is no Ice).
 - **Combat:** `parse_elemental_edges` (`core/elements.py`) feeds `InventorySwordWeapon.elemental_edges`; each player melee hit rolls every edge and passes it through `CombatController._elemental_scale` (weakness/resistance, Turn Undead / Banish) before summing into the hit.
