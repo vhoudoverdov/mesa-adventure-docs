@@ -79,6 +79,8 @@ classDiagram
 
 > **Hands / Feet armor:** `armor:hands` and `armor:feet` join head/chest/legs as paper-doll slots (`core/inventory.py` `ARMOR_SLOT_NAMES`; `equip_slot_key` accepts Slot stat `hands`/`feet` or subtype keywords glove/gauntlet/mitt and boot/sabaton/shoe/sandal/slipper). Subtypes are `caster_gloves|caster_boots|leather_gloves|leather_boots|fighter_gauntlets|fighter_sabatons`; requirements derive from the class keyword (magic/dexterity/strength). They are `category == "armor"` entries in `ITEM_CATALOG`, so loot, vendors, `core/market.py`, `core/item_market.py`, stat/affix rolls and tattooed affixes need no extra wiring. Balance numbers (armor, price, stat ranges) are first-pass values scaled from leg armor.
 
+> **Shared 3D Item & Weapon Builders (`assets/items/item_models_3d.py`, PR #473):** Engine-agnostic `PartEmitter` builders (`emit_bow_3d`, `emit_dagger_3d`, `emit_arcane_focus_3d`, `emit_profession_tool_3d`, `emit_trinket_3d`, `emit_gem_3d`, `emit_familiar_for_wiki`) emit single-component connected primitive trees with `>= 0.010u` coplanar face separation for both in-game rigs (`orientation="held"`, extending `+Z` from grip in `assets/monsters/visuals/equipment.py`) and the 3D Explorer's Guide (`orientation="wiki"`, standing upright along `+Y` in `wiki/export.py`).
+
 ### `ItemRarity` Tiers
 | Tier | Enum | Color RGB | Roll Behavior |
 | :--- | :--- | :--- | :--- |
