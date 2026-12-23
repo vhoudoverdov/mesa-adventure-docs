@@ -55,7 +55,7 @@ classDiagram
     Item <|-- ProfessionToolItem
 ```
 
-### Live Catalog Breakdown (`436` `ITEM_CATALOG` items / `1103` `all_items_catalog()` total)
+### Live Catalog Breakdown (`436` `ITEM_CATALOG` items / `1121` `all_items_catalog()` total)
 | Module | Contents | Count |
 | :--- | :--- | :---: |
 | `assets/items/catalog.py` | Historical 1H/2H Swords (Short Sword, Estoc, Falchion, Tulwar, Shamshir, Longsword, Claymore, Zweihander), Tundra Gothic Axe, **Paired Finesse Daggers** (`TwinDaggersItem` + Renowned `Whispersteel Twin Dirks` & Sacred `Eclipse-Fang Twin Daggers`), **1H Crossbows & Slingshot + 50-round Ammo bundles** (`ExplorerCrossbowItem`, Renowned `Gilded Windlass Crossbow`, Sacred `Catacomb Siege Arbalest`, `HedgerowSlingshotItem`, `CrossbowBoltsItem`, `SlingshotPelletsItem`), Simple Wooden Staff, Cantor's Apprentice Stave, Profession Tools (Pickaxe, Fishing Rod), `FragmentOfDeadStarItem` | 23 |
@@ -71,8 +71,9 @@ classDiagram
 | `assets/items/forgecraft_items.py` | 94 stashable minerals & forged consumables (`forgecraft_item_catalog()`; `min_*`, `forge_*`) merged lazily into `all_items_catalog()`; excluded from `ITEM_CATALOG` | *(lazy: 94)* |
 | `assets/items/spell_pages.py` | 48 Spell Pages (`SpellPageItem`, `page_<spell_id>`, raw value 20 / 45 / 90c by rank), merged lazily into `all_items_catalog()`; disenchant-only, never in shops, chests or loot | *(lazy: 48)* |
 | `assets/items/hide_items.py` | 3 animal hides (`HideItem`, `hide_small_pelt` / `hide_wolf_pelt` / `hide_bear`, `category="material"`, `subtype="hide"`, raw value 16 / 40 / 60c), merged lazily into `all_items_catalog()`; from beast kills, leather salvage, supply runs and explorer barter, never in shops or chests | *(lazy: 3)* |
+| `assets/items/quest_items.py` | 17 story quest items (`QuestItem`, `quest_*`, `category="quest"`, no coin value) plus the **Charm of the Last Light** quest reward (Renowned charm, never vendor-sold), merged lazily into `all_items_catalog()`; never in shops, chests or loot (chapter 04) | *(lazy: 18)* |
 | `assets/items/handfoot_catalog.py` | **56 hands/feet armor pieces** (28 gloves + 28 boots; per slot 16 Common, 6 Magic, 3 Renowned, 3 Sacred across Caster/Leather/Fighter) as `ArmorSpec`/`MagicArmorSpec` data with pinned icon variant + RGB tint | 56 |
-| **`ITEM_CATALOG` total** (`all_items_catalog()` = **`1103`**) | | **436** |
+| **`ITEM_CATALOG` total** (`all_items_catalog()` = **`1121`**) | | **436** |
 
 > **Icon variants:** armor class/slot, staves, necklaces and charms each pick one of 20 2D icon variants from a stable hash of the item id (`core/icon_variants.py`). Items may instead **pin** a variant and carry an RGB tint: `with_icon_pinned_variant(icon_key, variant, tint)` emits `<base>@<n>!<rrggbb><rrggbb>` (primary + accent, 12 hex digits; `split_icon_tint()` / `split_icon_variant()` parse it). The hands/feet catalog uses this (`icon_variant = 1 + (idx*7+2) % 19`, `icon_tint = (primary_rgb, accent_rgb)`) so 50 items get distinct 2D art from the 20 `armor_<class>_<hands|feet>` silhouettes.
 

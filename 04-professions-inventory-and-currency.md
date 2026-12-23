@@ -63,9 +63,19 @@ Separate from per-profession `ProfessionProgress.level`, the **character** has i
 
 ### Quests (`core/quests.py`)
 Engine-agnostic quest layer, persisted as `PlayerProfile.quest_log` → `save.json["quest_log"]`:
-- `QuestObjective` (`kind`, target, `progress`, `goal`, `advance()`, `matches()`), `Quest` (`category` ∈ `gathering | hunting | delivery | dungeon | exploration | crafting | misc`, `term` `short|long`, `source_type` `notice_board|npc|world`, `status` `available → active → turned_in`, `xp_reward`, `reward_copper`, `reward_items`, `repeatable`, optional `condition` callback) and `QuestLog`.
+- `QuestObjective` (`kind`, target, `progress`, `goal`, `advance()`, `matches()`), `Quest` (`category` ∈ `gathering | hunting | delivery | dungeon | exploration | crafting | misc`, `term` `short|long|story`, `source_type` `notice_board|npc|world`, `status` `available → active → turned_in`, `xp_reward`, `reward_copper`, `reward_items`, `repeatable`, optional `condition` callback) and `QuestLog`.
 - **Flow:** the Pinecrest Notice Board offers `available` quests; `QuestLog.accept()` moves one to `active`; gameplay hooks call `record_gather()`, `record_craft()` (wired to `CookingUI.on_crafted` so Cooking and Alchemy crafts score Guild deed hooks alongside gathering), `record_monster_defeat()`, `record_delivery()` (routed through `main._try_deliver_quest_to_npc` across all indoor and overworld NPCs), and `record_dungeon_complete()`; `ready_to_turn_in(source_id)` / `turn_in()` pay out at the source. Legacy `TavernNotice` dicts upgrade through `Quest.from_legacy_notice_dict()` (`LEGACY_NOTICE_KIND_MAP`) and `EmergenceManager.ensure_notices(quest_log)` keeps the board stocked.
 - **Mercenary turn-in errand:** with a hired mercenary and the player outdoors, the Quest Log page's bottom button pays the merc a fee to turn in every ready quest and go away for a while; see docs ch. 02 §2.5 and `core/merc_errand.py`.
+
+#### Story Quest Chain (`core/story_quests.py`, PR #470)
+"The Letter That Never Arrived" is a one-time chain of 15 quests in five acts, engine-agnostic (design: `mesa-adventure/docs/story_quest_plan.md`).
+- **Data:** `STORY_QUESTS` holds `StoryQuestSpec`s (`giver_npc`, `turn_in_npc`, `objectives` of `Goal(text, item, count, step)`, `consumes`, `grants`, `xp`, `copper`, an optional `Trade` and `hints`). `SITES` places the pickups (`overworld`, `tavern` guest room, or a dungeon `sanctum` once its guardians are dead or kneeling) and `ITEM_SITES` maps item ids to them.
+- **One at a time:** `next_spec()` reads `QuestLog.completed_counts` (never the trimmed `completed_ids`). `build_quest()` turns a spec into a `Quest` with `term="story"`.
+- **Objectives:** `have_item` counts only the **pack** (`QuestLog.pack` / `.stash`, set by `main` and never persisted; `count_items()` also counts shiny ingredients; `sync_items()` marks stashed items `(stashed)`). `story_step` objectives (ask Old Wick, ring the bell) are marked by `record_step()`.
+- **No stranding:** a pickup exists while its item is in neither pack nor stash, and a full pack leaves it in place. `turn_in()` changes nothing unless it fully succeeds.
+- **App flow:** `[F]` on a person with story business opens `StoryNoteUI` first (**Talk** runs their normal action). The mercenary errand and the Notice Board skip story quests.
+- **Items:** `assets/items/quest_items.py` (`category="quest"`, lazy, no coin value). `is_quest_item()` blocks discarding, selling, explorer trade and mercenary transfer; the Inn stash is the one place they may be left. The final reward, **Charm of the Last Light**, is an ordinary Renowned charm that can be sold.
+- **Testing:** `tools/sim_story_quests.py` plays the chain headlessly. It is not part of any suite, so run it after changing quests.
 
 ---
 
@@ -154,7 +164,7 @@ Alchemy shares the campfire window with Cooking: `[F]` at a campfire opens it, `
 ## 3. Inventory & Currency (`core/inventory.py`, `core/currency.py`)
 
 ### Inventory (`core/inventory.py`)
-- **`InventoryItem` fields:** `item_id`, `name`, `category` (`"weapon"` \| `"tool"` \| `"consumable"` \| `"material"` \| `"misc"`), `icon_key` (`"short_sword"` \| `"pickaxe"` \| `"fishing_rod"` \| `"generic"`), `description`, `quantity`, `stackable`, `stats: dict[str, str]`.
+- **`InventoryItem` fields:** `item_id`, `name`, `category` (`"weapon"` \| `"tool"` \| `"consumable"` \| `"material"` \| `"quest"` \| `"misc"`), `icon_key` (`"short_sword"` \| `"pickaxe"` \| `"fishing_rod"` \| `"generic"`), `description`, `quantity`, `stackable`, `stats: dict[str, str]`.
 - **`InventoryBag`**: Default `25` slots (`5×5`). Supports `add_item` (stacks if `stackable=True`), `move_or_swap(src, dst)`, sparse JSON serialization (`slots` dict keyed by string slot index), and persists `paper_doll: True` (`to_dict`/`from_dict`, PR #416) so off-grid equipped gear (`capacity > 25`) never overcounts `used_slots` after reload (`QuestLog.completed_ids` likewise trims `<= 200` in-memory on every `complete()`/`turn_in()`).
 - **`Inventory`**: Holds `bags: list[InventoryBag]` (ready for multi-bag expansion) and `ensure_starter_items()` so older saves automatically receive starter tools (`Short Sword`, `Pickaxe`, `Fishing Rod`).
 - **Paper-doll vs. grid:** equipped gear stays in its bag slot with `item.equipped = True`, but equipped paper-doll gear is **hidden from the grid** (`off-grid` slots hold only equipped items; unequipping returns an item to the grid, failing with *No room in your pack* when full). Equipping a 2H weapon unequips the shield and vice-versa (`is_two_handed_item()`). Armor occupies five slots, `armor:head|chest|legs|hands|feet` (`ARMOR_SLOT_NAMES`, `PAPER_DOLL_SLOT_KEYS`); `get_equipped` iterates all five.
