@@ -16,7 +16,7 @@ The overworld spans `[-230, +230] × [-230, +230]` (`+X` East, `+Z` North). Unli
 | `"alpine"` | Alpine Peaks | `(118.0, 108.0)` | `-0.35` | — |
 | `"taiga"` | Boreal Taiga | `(126.0, 18.0)` | `-0.36` | — |
 | `"dwarven"` | Dwarven Mountains | `(-76.0, -72.0)` | `-1.15` | **Echoing Caverns** (`theme="echoing_caverns"`) |
-| `"fen"` | Lantern Fen | `(-118.0, 114.0)` | `-0.18` | **Sunken Bell-Shrine** (`current_zone="bell_shrine"`) → 20s Shaft Elevator → Sunken Undercroft → **Desecrated Fane** (`theme="desecrated_fane"`), plus Old Wick & Bog-Witch Maren |
+| `"fen"` | Lantern Fen | `(-118.0, 114.0)` | `-0.18` | **Sunken Bell-Shrine** (`current_zone="bell_shrine"`) → 20s Shaft Elevator → Sunken Undercroft → **Desecrated Fane** (`theme="desecrated_fane"`), plus Old Wick, Bog-Witch Maren & **Gallowmere Cemetery** |
 | `"badlands"` | Petrified Badlands | `(-126.0, 8.0)` | `-0.95` | **The Ossuary** (`theme="the_ossuary"`, guarded by Ogres) |
 | `"coast"` | Coral Cove | `(12.0, -118.0)` | `-0.22` | **Smuggler's Grotto** (`theme="smugglers_grotto"`, tidewater) |
 | `"hollow"` | Mushroom Hollow | `(122.0, -104.0)` | `-0.58` | **Astral Realm** (`theme="astral_realm"`, floating glyph monoliths) |
@@ -127,11 +127,19 @@ To avoid one-off blocky geometry and keep draw calls batched at zero runtime cos
 - **`world/fog_gate.py`** & **`world/tomb_exteriors.py`**: Shared swirling fog-gate / glyph-monolith Panda3D textures and reusable dungeon portal exteriors shared between `overworld_scene.py` and `wiki/export.py`.
 - **`world/fountain_props.py`**: reusable two-half stone fountain: `emit_fountain_stone(box, ...)` bakes the static basin into the scene's batched chunks, while a small animated water rig (unlit shader, cheap bobbing/ripple Entities) is spawned and culled separately. Authored at scale 1.0 (~2.8u basin) and scaled uniformly; variants include two-tier, single-tier and a wall-mounted lion-mask fountain.
 - **`world/castle_garden.py`**: Crownwatch's sealed, purely scenic Royal Garden behind the castle's rear (+X) facade (gravel terrace, topiary, rose arbour, fountain plaza, parterres with pink-blossom trees, yew hedges, lion-mask wall fountain, iron-grille side windows; updated in PR #375). `emit_castle_garden(box, ...)` emits static geometry through a `box()` callback and returns the fountain specs for `fountain_props`; one solid `BoxCollider` (`garden_collider`, with `garden_core_collider`) keeps the player out. The keep's oak postern door is a placeholder; there is no interior access yet.
-- **Badlands Bone Props (`world/overworld_scene.py`):** Blocky mesa/badlands spires were replaced with scattered fossilized **bone props** (PR #373, #376) and mirrored in `wiki/export.py`.
+- **Badlands Bone Props (`world/overworld_scene.py`):** Blocky mesa/badlands spires were replaced with scattered fossilized **bone props** (PR #373, #376) and mirrored in `wiki/export.py`. PR #470 removed the fallen fossilized logs; their loop still draws from the shared `rng` so later biomes keep their placement.
 - **Caldera Lava Crags (PR #460):** the purple obsidian spires are now stepped basalt crags with molten craters, every third one an Orc lookout (mirrored in `wiki/export.py`). `FAST_TRAVEL_SPOTS["caldera"]` lands at `(-140, -122)`, and no crag is built within 6u of it.
 - **`world/door_props.py`** & **`world/window_props.py`**: Shared planked-door builder (`emit_planked_door`) and Pinecrest leaded-casement window builder (`emit_pinecrest_window`, stepped `>= 0.012u` along wall normal with side shutters `0.015u` clear of casing) reused across `tavern_scene.py`, `auction_hall_scene.py`, and `shop_hall_scene.py`.
 - **`world/book_rows.py`**: Crownwatch Library shelves use ONE textured quad per row of books instead of per-volume entities (was ~7.8k Entities and a multi-second `combine()`). `get_book_atlas()` caches a process-wide procedurally painted spine atlas (`ROW_VARIANTS` = 16 rows), `pick_row_window()` deterministically picks a variant/window snapped to a book boundary, and `BookRowMeshBuilder` accumulates all rows into a single static `Mesh` (calling `release_static_mesh_buffers()`). Valid because the camera is isometric-only.
+- **`world/story_props.py`**: `build_story_prop(kind, rgb)` builds the story-chain pickups (satchel, journal, chart, shard, page, reliquary, heart). `main._update_story_props()` creates and destroys them as the quest log, pack, stash and zone change.
 - **`world/indoor_cutaway.py`** (pure math, engine-free): cutaway camera for tomb rooms. When `world.camera_cutaway` is true `CameraRig` uses `CUTAWAY_FOV` (34°) / `CUTAWAY_DIST` and may sit up to `CUTAWAY_MARGIN` outside the room box. `classify_box` tags static boxes at build time (`"C"` ceiling, `"N"/"S"/"E"/"W"` wall, `"P<i>"` pillar, `None` always visible), the scene batches one mesh per tag, and at runtime only `.hide()/.show()` flip (camera-facing walls drop to `WALL_LOW_SCALE` rims, ceiling hidden, pillars between camera and player hidden), throttled to visible-set changes.
+
+---
+
+### Gallowmere Cemetery (`world/cemetery_data.py`, `cemetery_props.py`, PR #469)
+A fenced graveyard on a raised plot in the far-west Lantern Fen (`CEMETERY_CENTER = (-178, 90)`), with varied headstones, a mausoleum, a ritual altar, dead trees and three exiled necromancers (dialogue only, apart from their story-quest parts).
+- **One layout source:** `cemetery_data.py` feeds terrain (`cemetery_blend` levels the plot to `CEMETERY_GROUND_Y` and tints the ground), colliders (`add_cemetery_colliders`) and geometry (`build_cemetery`). It must not import `world.overworld_data`, which imports it.
+- **Gate:** `[F]` toggles it (`WorldData.set_cemetery_gate`, which swaps box colliders through `add_box_collider` / `remove_box_collider`); `CemeteryGateVisual` eases the two live leaves. It will not close on someone inside the swing, and it is not saved (it stands open on load).
 
 ---
 

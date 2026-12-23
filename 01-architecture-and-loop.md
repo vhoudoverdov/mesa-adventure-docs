@@ -30,7 +30,8 @@ mesa-adventure/
 │   │   ├── magic_catalog.py         # 92 Magic/Renowned/Sacred staves, wands/distaves/rods, armor, trinkets & swords with rolled affixes
 │   │   ├── cooking_items.py         # IngredientItem + dish items (COOKING_ITEM_CATALOG, looked up lazily — NOT in ITEM_CATALOG)
 │   │   ├── alchemy_items.py         # ReagentItem + PotionBrewItem (pot_*/rg_* ids, lazy like cooking items; vendor reagents added to the apothecary stock)
-│   │   └── hide_items.py            # HideItem + HIDE_DROPS / HIDE_SHAPES (hide_* ids, lazy)
+│   │   ├── hide_items.py            # HideItem + HIDE_DROPS / HIDE_SHAPES (hide_* ids, lazy)
+│   │   └── quest_items.py           # QuestItem story items (quest_* ids, lazy) + the Charm of the Last Light reward; is_quest_item()
 │   ├── weapons/
 │   │   ├── base.py                  # Weapon ABC -> MeleeWeapon / RangedWeapon / MagicWeapon + Shield + WEAPON_CATALOG
 │   │   └── __init__.py
@@ -61,7 +62,7 @@ mesa-adventure/
 │   ├── npcs/
 │   │   ├── mmo_sim.py               # WandererProfile (24), SimulatedPlayer, MMOSimulator, ChatMessage
 │   │   ├── mmo_visuals.py           # 3D explorer rigs, overhead speech bubbles, scrollable draggable Chat panel
-│   │   ├── townsfolk.py             # TownsfolkNPC (Librarians, Cleric, 6 Faire Merchants, Old Halvar, Old Wick, Bog-Witch Maren)
+│   │   ├── townsfolk.py             # TownsfolkNPC (Librarians, Cleric, 6 Faire Merchants, Old Halvar, Old Wick, Bog-Witch Maren, Gallowmere necromancers)
 │   │   └── townsfolk_visual.py      # Robed & swamp-hag 3D Townsfolk rigs (books, scepter, lantern, toadstool stave)
 │   ├── tavern_dice.py               # Pure-Python 5-die Poker Dice state machine & AI
 │   └── tavern_darts.py              # Pure-Python 301/high-score Darts physics & scoring
@@ -71,6 +72,7 @@ mesa-adventure/
 │   ├── stats.py                     # 4-stat CharacterStats (Strength, Dexterity, Magic, Vitality), allocated points & innate perk resolver
 │   ├── leveling.py                  # Levels 1-99 XP curve, MONSTER_LEVEL_XP table & scaled_monster_xp() fade-out
 │   ├── quests.py                    # Quest, QuestObjective & QuestLog (accept → progress → turn in; persisted)
+│   ├── story_quests.py              # One-time 15-quest chain: specs, pickup sites, NPC story notes, trade / step / turn-in rules
 │   ├── elements.py                  # Spell elements, FAMILY_AFFINITY / SPECIES_AFFINITY weaknesses & resistances, apply_elemental_hit() (Turn Undead / Banish Fiends)
 │   ├── merc_wages.py                # Weekly mercenary wage amounts, countdown settlement & departure lines
 │   ├── ko_pose.py                   # Procedural KO collapse poses ("kneel" / "fallback") shared by the player and mercenary rigs
@@ -96,6 +98,8 @@ mesa-adventure/
 │
 ├── world/                           # Overworld math, dungeons, interiors, lighting & modular prop libraries
 │   ├── overworld_data.py            # 14 biomes, heightfields, bridges, colliders, landmarks, ore/herb/monster spawns
+│   ├── cemetery_data.py / cemetery_props.py      # Gallowmere Cemetery layout, terrain blend, colliders & gate / static geometry
+│   ├── story_props.py               # Small 3D story pickups with a bobbing glint
 │   ├── overworld_scene.py           # 6x6 terrain chunks, 34u prop batching, distance culling, Faire, camps, clouds
 │   ├── atmosphere.py                # SkyState keyframe & biome-weighted sky/fog/sun/campfire light controller
 │   ├── tomb_dungeon.py              # 25-room Roguelike graph generator, 9 dungeon themes, TombRoomWorldData & interactives
@@ -138,6 +142,7 @@ mesa-adventure/
 │   ├── world_plate.py               # Depth-tested world-space nameplates (hidden behind buildings/tents)
 │   ├── spell_fx_shapes.py          # SINGLE SOURCE OF TRUTH for spell FX geometry/animation shared by player auras & monster auras (fervor cross, arrows, rising rings, orbit motes, frozen clock)
 │   ├── map_ui.py                    # FullMapOverlay, OverworldMiniMap (draggable), TombBlockMiniMap (draggable)
+│   ├── story_note_ui.py             # StoryNoteUI: story offer / turn-in / trade window
 │   ├── inventory_ui.py              # InventoryUI (draggable 5x5 grid, equip slots, rarity borders, Ctrl-to-Compare)
 │   ├── catch_book.py                # CatchBookUI (underground studio stage at Y=-240 + 3-row Gathering [1-3] / Crafting [4-6] / Collection [7 Pets] tabs)
 │   ├── tavern_lodging_ui.py         # InnLodgingUI, PersonalStashUI, TavernNoticeBoardUI
@@ -150,13 +155,14 @@ mesa-adventure/
 │   ├── sim_economy.py / sim_emergent_systems.py  # Multi-run market & full-year living-world emergence simulators
 │   ├── sim_combat.py / sim_loot_crafting.py      # 10,000-fight 20 Hz arena meta simulator & L1-L99 loot/crafting Monte Carlo
 │   ├── sim_emergence_10yr.py / fuzz_state_persistence.py  # 1,000-day adversarial emergence & 50,000-op save/load state fuzzer
+│   ├── sim_story_quests.py          # Headless story-chain playthrough with random misbehaviour (run by hand)
 │   └── profile_3d_scenes.py         # Offscreen OpenGL 33-zone GeomNode draw-call & 5-cycle teardown leak profiler
 ├── wiki/                            # Auto-generated GitHub Pages 3D Explorer's Guide
 │   ├── export.py                    # Headless exporter (via core/ursina_headless_shim.py) -> wiki/data.json
 │   ├── data.json                    # Serialized 3D primitive trees, palettes, stats for all content
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
-    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 652 unit tests
+    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 669 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner also running every `test_*_smoke.py` suite in one shared app instance
 ```
 
@@ -294,7 +300,7 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `R` | Pinecrest Inn (`tavern`) | Opens `InnLodgingUI` near Innkeeper Bramwell, or starts `TavernDiceSession` with a downstairs patron. |
 | `B` | Overworld | `try_pitch_camp()` — validates dry, flat, non-colliding land (`validate_camp_spot`) and spawns a persistent Explorer Camp. |
 | `U` | Overworld / Safe Zones | `toggle_fast_travel()` — opens modal 2-column biome picker (`WASD`/Arrows + `Enter` or mouse click). |
-| `M` / `Tab` | Overworld / Safe Zones | `cycle_map_mode()` — cycles `Full Map` → `Top-Left Minimap` → `Off`. (`Tab` toggles Shiny preview when `CatchBookUI` is open.) |
+| `M` / `Tab` | Overworld / Safe Zones | `cycle_map_mode()` — cycles `Top-Left Minimap` → `Full Map` → `Off`. (`Tab` toggles Shiny preview when `CatchBookUI` is open.) |
 | `I` | Anywhere | `toggle_inventory()` — toggles draggable 25-slot `InventoryUI` (`Right-Click` clears selection). |
 | `L` | Anywhere | `toggle_spellbook()` — opens the spellbook (calls `_close_all_windows()` first and re-shows a closed action bar). While open: wheel / arrows / `A` `D` turn pages, `1`–`5` put the hovered spell in that slot. |
 | `1`–`5` | Gameplay | `_use_action_slot(n)` — casts the slot's spell at the pointer (heals and buffs fall back to the player; Dispel does so only when there is an affliction to remove) or consumes the slot's item. Empty slots and used-up items do nothing. Popups that read number keys consume them first. |
