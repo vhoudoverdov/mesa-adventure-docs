@@ -76,7 +76,7 @@ mesa-adventure/
 │   ├── blocking.py                  # Active shield blocking: raise timing, 75° arc & Dexterity-scaled block_chance()
 │   ├── spellbook.py                 # Spellbook: learned spells, charges, refill, Spell Page odds & bad-luck protection
 │   ├── action_bar.py                # ActionBar: five hotkey slots holding "spell:<id>" or "item:<id>"
-│   ├── spell_targeting.py           # PendingSpellTarget & beneficial-spell ally target selection (right-click casting)
+│   ├── spell_targeting.py           # PendingSpellTarget & spell target selection (Ctrl+LMB staffs, action-bar right-click, pack items)
 │   ├── chat_commands.py             # Slash command registry (/sit, /bow, /wave, /worldevent) parsed from the chat input
 │   ├── icon_variants.py             # 20 stable per-item 2D icon variants (`<base>@<n>` keys)
 │   ├── player_effects.py            # ActiveSpellEffect & PlayerEffectManager (player buffs/wards/debuffs/regen)
@@ -155,7 +155,7 @@ mesa-adventure/
 │   ├── data.json                    # Serialized 3D primitive trees, palettes, stats for all content
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
-    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 630 unit tests
+    ├── test_mesa.py                 # Auto-discovers all headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 641 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner also running every `test_*_smoke.py` suite in one shared app instance
 ```
 
@@ -287,6 +287,7 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `+` / `-` / `Mouse Wheel` | Gameplay (or Scrollable UI) | Adjusts `CameraRig` zoom (`1.12x` steps) or scrolls `CatchBookUI` / `HistoryBookUI`. |
 | `Space` | Gameplay / Professions | Reels fish during `BITE`, strikes vein during `STRIKE`, or jumps (`vy = 6.9`) when grounded. |
 | `Left-Click` / `J` | Gameplay | `_handle_attack_button()` — swings equipped weapon (`CombatController.try_attack`), ignored if cursor is over any HUD pane. A press on the action bar is taken by `SpellBarUI.press()` first. |
+| `Ctrl` + `Left-Click` | Gameplay | With an equipped staff, wand or charged mace, casts its spell at the clicked target (`try_cast_staff_spell`). |
 | `Z` | Gameplay | `combat.toggle_sheath()` — draws or sheaths the player's 3D sword. |
 | `F` | Contextual Interact | `_handle_contextual_action()` (`main.py` L1121) — enters/exits tombs & buildings, opens Chronicle book, talks to Cleric/Librarians/Tavern NPCs, toggles inn doors/curtains, opens stash/notice board, starts Darts, sleeps in owned/rented bed, gathers herbs, mines ore, packs up camp, or casts fishing line. |
 | `R` | Pinecrest Inn (`tavern`) | Opens `InnLodgingUI` near Innkeeper Bramwell, or starts `TavernDiceSession` with a downstairs patron. |
@@ -295,14 +296,15 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `M` / `Tab` | Overworld / Safe Zones | `cycle_map_mode()` — cycles `Full Map` → `Top-Left Minimap` → `Off`. (`Tab` toggles Shiny preview when `CatchBookUI` is open.) |
 | `I` | Anywhere | `toggle_inventory()` — toggles draggable 25-slot `InventoryUI` (`Right-Click` clears selection). |
 | `L` | Anywhere | `toggle_spellbook()` — opens the spellbook (calls `_close_all_windows()` first and re-shows a closed action bar). While open: wheel / arrows / `A` `D` turn pages, `1`–`5` put the hovered spell in that slot. |
-| `1`–`5` | Gameplay | `_use_action_slot(n)` — casts the slot's spell at the pointer (heals fall back to the player) or consumes the slot's item. Empty slots and used-up items do nothing. Popups that read number keys consume them first. |
+| `1`–`5` | Gameplay | `_use_action_slot(n)` — casts the slot's spell at the pointer (heals and buffs fall back to the player; Dispel does so only when there is an affliction to remove) or consumes the slot's item. Empty slots and used-up items do nothing. Popups that read number keys consume them first. |
 | `C` | Anywhere | `toggle_catch_book()` — toggles 3D `CatchBookUI` (`1`-`7` switch Fish/Mine/Herb/Cook/Brew/Forge/Pets tabs). Opening it first calls `_close_all_windows()`, closes fast-travel and hides `buff_bar_ui` / `summon_buff_bars_ui` (their `update()` is skipped while the book is open, so they would otherwise bleed through the full-screen stage). |
 | `G` / `K` | Anywhere | `mmo_vis.cycle_chat_mode()` (`Compact` → `Expanded` → `Off`) / `mmo_vis.cycle_chat_tab()` (`All` → `Dialogue` → `Combat`). |
 | `Y` | Anywhere | Waves to nearby simulated explorers or tavern patrons (triggers reactive wave + speech bubble). |
 | `V` | Gameplay | `cam_rig.reframe(player)` — smooth re-frame of the isometric camera. The camera is **isometric-only** (`CameraRig.MODES = ("isometric",)`); indoors it uses raised ceilings and `indoor_isometric_pose()` room-entry framing. |
 | `O` | Anywhere | `toggle_mercenary_inventory()` — opens the hired mercenary's equipment/inventory window (drag items between pack and merc). |
-| `Right-Click` (hold) | Gameplay | With a shield equipped, raises it (`core/blocking.py`; Dexterity-scaled block chance). A quick **tap** (`<0.35s`, `<0.018` cursor drift) instead casts an equipped charged mace's beneficial spell (`_handle_mace_right_click_spell()`) and may enter target-selection mode. |
-| `Right-Click` (UI) | Inventory / Equipment | On a charged non-weapon item or beneficial-spell staff, invokes 1 spell charge; on a campfire cooking slot returns 1 ingredient. |
+| `Right-Click` (hold) | Gameplay | With a shield equipped, raises it (`core/blocking.py`; Dexterity-scaled block chance). Weapons never cast on right-click. |
+| `Right-Click` (action bar spell) | Gameplay | `_aim_action_slot()` enters target-selection mode for that spell (**Left-Click** a target, **Right-Click**/`Esc` cancels) without raising the shield. |
+| `Right-Click` (UI) | Inventory / Equipment | On a charged non-weapon item or beneficial-spell staff or mace, invokes 1 spell charge; on a campfire cooking slot returns 1 ingredient. |
 | Chat `/sit` `/bow` `/wave` | Chat input | Parsed by `core/chat_commands.py` into emote submissions (`/bow` sheathes the drawn weapon/shield, bows, then restores). |
 | Chat `/worldevent` (`/we`) | Chat input | Dev/testing command (`spawn \| party \| status \| skip \| win \| wipe \| clear`) routed to `WorldEventSim.debug_command()` in `main.py`. |
 | `N` / `T` | Gameplay | Jumps `time_of_day` to next preset (`Dawn`/`Noon`/`Sunset`/`Night`) / cycles clock speed (`Normal`, `Fast`, `Paused`). |
