@@ -37,11 +37,13 @@ mesa-adventure/
 │   │   ├── base.py                  # Weapon ABC -> MeleeWeapon / RangedWeapon / MagicWeapon + Shield + WEAPON_CATALOG
 │   │   └── __init__.py
 │   ├── magic/
-│   │   ├── spells.py                # SpellRank (Apprentice→Wizard), MagicProjectile, GroundHazard, ChanneledBeam, Summon/Lock/Affliction/Song spells, 57 spells, SpellSlot
+│   │   ├── spells.py                # SpellRank (Apprentice→Wizard), MagicProjectile, GroundHazard, ChanneledBeam, Summon/Lock/Affliction/Song spells, 98 spells, SpellSlot
+│   │   ├── arsenal.py               # Frost/Earth/Shadow/Arcane lines, heals, support spells, extra wards
 │   │   └── __init__.py
 │   ├── monsters/
 │   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Fiend / Ooze / Aquatic / Critter
 │   │   ├── __init__.py              # MONSTER_TYPES registry (74 species) & spawn_monster() factory
+│   │   ├── loadouts.py              # Extra spell charges per species (enemy casters)
 │   │   ├── <species>.py             # Pure-Python monster/fiend/ooze/critter/chest subclasses
 │   │   ├── mercenary.py             # Hireable Mercenary base + Torvald (Barbarian), Vex (Rogue), Fennick (Hedge-Mage)
 │   │   └── visuals/                 # Articulated 3D Ursina rigs split by family (+ mercenaries.py) & MONSTER_VISUAL_TYPES registry
@@ -166,7 +168,7 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 40 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 683 unit tests
+    ├── test_mesa.py                 # Auto-discovers 43 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 706 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (13 smoke tests; excludes `test_story_quests_smoke.py`)
 ```
 
