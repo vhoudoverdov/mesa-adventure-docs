@@ -52,7 +52,7 @@ mesa-adventure/
 │   │   └── visuals.py               # CombatVisualManager (equipped 3D weapons/staves, slash arc, ground drops, tethered stat panes)
 │   ├── professions/
 │   │   ├── core.py                  # ProfessionProgress, SpecimenRecord, PlayerProfile, rarity/XP tables
-│   │   ├── fishing.py               # FishSpecies, FISH_CATALOG (24), FishingSession state machine
+│   │   ├── fishing.py               # FishSpecies, FISH_CATALOG (24) + POND_CATALOG (6 hybrids), FishingSession state machine
 │   │   ├── fishing_visuals.py       # create_fish_entity() + FishingVisuals (rod, line, bobber, splash)
 │   │   ├── mining.py                # DepositTypeInfo, MineralSpec, MINERAL_CATALOG (24), OreDeposit, MiningSession
 │   │   ├── mining_visuals.py        # create_mineral_entity() + OreDepositNodeVisual + MiningVisuals
@@ -94,8 +94,11 @@ mesa-adventure/
 │   ├── dialogue_grammar.py          # Recursive #slot# context-free grammar dialogue generator
 │   ├── history.py                   # WorldCalendar (100d/yr, 24h/d) & WorldHistory Chronicle
 │   ├── save_data.py                 # Atomic JSON load_profile() / save_profile() (~/.mesa-adventure/save.json)
-│   ├── interactions.py              # Unified priority-ordered contextual [F] interaction resolver (frame-cached; includes `garden_gate` / `garden` kinds; DUNGEON_EXIT_BIOME_LABELS derived from DUNGEON_SPECS)
+│   ├── interactions.py              # Unified priority-ordered contextual [F] interaction resolver (frame-cached; includes `garden_gate` / `garden` / `pond` kinds; DUNGEON_EXIT_BIOME_LABELS derived from DUNGEON_SPECS)
 │   ├── garden_plot.py               # GardenPlot: rented herb bed beside the inn (growth, season rent)
+│   ├── season_lease.py              # Season rent shared by the inn's player plots (garden bed, fish pond)
+│   ├── fish_pond.py                 # FishPond: stock wild fish, wait, fish out the bred batch (pure logic)
+│   ├── pond_site.py                 # Dependency-free fish pond footprint & reach
 │   ├── zone_manager.py              # ZoneSpec (scene_factory, loading_label, no_map_toast, on_enter/on_exit, sun_rgb/ambient_rgb) & ZoneRegistry
 │   ├── ursina_headless_shim.py      # Standalone headless Ursina/Panda3D shim (ShimEntity, install_ursina_shim, patch_ursina) shared by wiki/export.py & headless tests
 │   └── updater.py                   # ManualUpdater ([F5] git fetch/pull) & spawn_restarted_game() ([F8])
@@ -112,6 +115,9 @@ mesa-adventure/
 │   ├── tomb_exteriors.py            # Shared 3D dungeon portal exterior emitters (overworld + wiki)
 │   ├── mesh_utils.py                # Zero-copy O(subtree) static combiner (batch_static_bucket), per-bone rig batching (batch_rig_static_bones), packed buffers & light/entity pruning
 │   ├── terrain_shader.py            # Soft-tonal procedural ground shader + animated water shader (replaces checkerboards)
+│   ├── season_palette.py            # Season recolouring of baked prop & ground vertex colours; winter critter shelter
+│   ├── mushroom_props.py            # Faceted Mushroom Hollow toadstools & ground mushrooms
+│   ├── fish_pond_visuals.py         # Stone-ringed inn fish pond & ripe-fish shadows
 │   ├── painted_art.py               # Vectorized oil-painting & Roman-mosaic renderers with zlib disk cache (~/.mesa-adventure/cache/art_*/)
 │   ├── door_props.py / window_props.py / elevator.py  # Shared planked-door, Pinecrest leaded-casement window & shaft-elevator builders
 │   ├── castle_data.py / _scene.py / _royals.py   # Crownwatch Castle exterior + split-level interior; _royals = King, Queen, guards, dais, braziers
@@ -170,8 +176,8 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 44 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 723 unit tests
-    └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (13 smoke tests; excludes `test_story_quests_smoke.py`)
+    ├── test_mesa.py                 # Auto-discovers 46 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 739 unit tests
+    └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (16 smoke tests; excludes `test_story_quests_smoke.py`)
 ```
 
 ---
