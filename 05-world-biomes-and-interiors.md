@@ -141,6 +141,12 @@ A fenced graveyard on a raised plot in the far-west Lantern Fen (`CEMETERY_CENTE
 - **One layout source:** `cemetery_data.py` feeds terrain (`cemetery_blend` levels the plot to `CEMETERY_GROUND_Y` and tints the ground), colliders (`add_cemetery_colliders`) and geometry (`build_cemetery`). It must not import `world.overworld_data`, which imports it.
 - **Gate:** `[F]` toggles it (`WorldData.set_cemetery_gate`, which swaps box colliders through `add_box_collider` / `remove_box_collider`); `CemeteryGateVisual` eases the two live leaves. It will not close on someone inside the swing, and it is not saved (it stands open on load).
 
+### Herb Garden (`world/garden_fence.py`, `garden_plot_visuals.py`)
+A split-rail fenced bed in a sandy Emerald Valley clearing southeast of the inn (`BED_SITES[0] = (18, 122)`).
+- **One layout source:** `garden_fence.py` (pure Python) feeds colliders (`add_fence_colliders`), the `GardenFenceVisual` geometry and `in_clearing`, which keeps scattered valley trees off the plot (checked after the scale draw so other trees do not move).
+- **Gate:** the cemetery's mechanic turned to face west (`WorldData.set_garden_gate`, `gate_leaf_yaw`). It starts shut, is not saved and will not close on someone inside the swing.
+- **Crop:** `WorldScene.sync_garden` rebuilds the plant only when the herb or growth stage changes.
+
 ---
 
 ## 5. Recipes

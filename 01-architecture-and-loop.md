@@ -94,7 +94,8 @@ mesa-adventure/
 │   ├── dialogue_grammar.py          # Recursive #slot# context-free grammar dialogue generator
 │   ├── history.py                   # WorldCalendar (100d/yr, 24h/d) & WorldHistory Chronicle
 │   ├── save_data.py                 # Atomic JSON load_profile() / save_profile() (~/.mesa-adventure/save.json)
-│   ├── interactions.py              # Unified priority-ordered contextual [F] interaction resolver (frame-cached; DUNGEON_EXIT_BIOME_LABELS derived from DUNGEON_SPECS)
+│   ├── interactions.py              # Unified priority-ordered contextual [F] interaction resolver (frame-cached; includes `garden_gate` / `garden` kinds; DUNGEON_EXIT_BIOME_LABELS derived from DUNGEON_SPECS)
+│   ├── garden_plot.py               # GardenPlot: rented herb bed beside the inn (growth, season rent)
 │   ├── zone_manager.py              # ZoneSpec (scene_factory, loading_label, no_map_toast, on_enter/on_exit, sun_rgb/ambient_rgb) & ZoneRegistry
 │   ├── ursina_headless_shim.py      # Standalone headless Ursina/Panda3D shim (ShimEntity, install_ursina_shim, patch_ursina) shared by wiki/export.py & headless tests
 │   └── updater.py                   # ManualUpdater ([F5] git fetch/pull) & spawn_restarted_game() ([F8])
@@ -168,7 +169,7 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 43 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 711 unit tests
+    ├── test_mesa.py                 # Auto-discovers 44 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 721 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (13 smoke tests; excludes `test_story_quests_smoke.py`)
 ```
 
