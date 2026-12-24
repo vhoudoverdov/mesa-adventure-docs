@@ -159,6 +159,7 @@ mesa-adventure/
 │
 ├── tools/                           # Headless diagnostic simulators & stress-test profilers
 │   ├── sim_economy.py / sim_emergent_systems.py  # Multi-run market & full-year living-world emergence simulators
+│   ├── audit_spells.py                           # Ad hoc spell directionality & damage-ladder audit
 │   ├── sim_combat.py / sim_loot_crafting.py      # 10,000-fight 20 Hz arena meta simulator & L1-L99 loot/crafting Monte Carlo
 │   ├── sim_emergence_10yr.py / fuzz_state_persistence.py  # 1,000-day adversarial emergence & 50,000-op save/load state fuzzer
 │   ├── sim_story_quests.py          # Headless story-chain playthrough with random misbehaviour (run by hand)
@@ -169,7 +170,7 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 44 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 721 unit tests
+    ├── test_mesa.py                 # Auto-discovers 44 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 723 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (13 smoke tests; excludes `test_story_quests_smoke.py`)
 ```
 

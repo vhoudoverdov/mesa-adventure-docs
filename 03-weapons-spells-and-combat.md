@@ -164,7 +164,7 @@ classDiagram
 - **`MAGIC_CATALOG`:** Superset containing generic `magic_bolt`, creature-specific `spore_bolt`, plus `**SPELL_CATALOG`.
 
 ### 2.2a Beneficial Spell Targeting (`core/spell_targeting.py`)
-Beneficial spells whose `target_type` is `self_or_allies`, `allies` or `any` (Bless, Heal, Regen, Haste, Enrage, Fervor, Wards) can be aimed at companions. Right-clicking a charged item (Inventory/Equipment) or a spell on the action bar builds a `PendingSpellTarget(source_kind="inventory_slot" | "action_bar", ...)` and enters target-selection mode (target-reticle cursor from `ui/game_cursor.py`; **Left-Click** a target, **Right-Click/Esc** cancels, `cast_range = 16u`). `spell_requires_target_selection(spell)` decides whether an item use enters that mode (the action bar aims any spell); candidate picking is screen-space and effect application to `Monster`/companions is pure and headless-testable.
+Beneficial spells whose `target_type` is `self_or_allies`, `allies` or `any` (Bless, Heal, Regen, Haste, Enrage, Fervor, Wards) can be aimed at companions. Only Dispel may also be aimed at a foe: `is_valid_beneficial_target` limits wards and every other `any` spell to yourself and allies. Right-clicking a charged item (Inventory/Equipment) or a spell on the action bar builds a `PendingSpellTarget(source_kind="inventory_slot" | "action_bar", ...)` and enters target-selection mode (target-reticle cursor from `ui/game_cursor.py`; **Left-Click** a target, **Right-Click/Esc** cancels, `cast_range = 16u`). `spell_requires_target_selection(spell)` decides whether an item use enters that mode (the action bar aims any spell); candidate picking is screen-space and effect application to `Monster`/companions is pure and headless-testable.
 
 ### 2.2c Elements & Monster Affinities (`core/elements.py`)
 - **Spell element:** every spell exposes `.element`, derived from `damage_type` (`"water"`, `"holy"`, `"lightning"`, `"shadow"`, `"nature"`, ...). `SPELL_ELEMENT_OVERRIDES` (`assets/magic/spells.py`) covers buffs, wards, summons and time magic. `fire`, `frost` and `earth` are elements too. Plain `"magic"` is the neutral **Arcane** element and is never weak/resisted; physical damage types have no element. Mapping examples: Tidal = water; Holy Bolt/Smite = holy; Void/Entropic Decay = shadow; Chain Lightning/Nova/Adept's Bolt = lightning; Spore Bolt = nature.
@@ -214,7 +214,10 @@ Beneficial spells whose `target_type` is `self_or_allies`, `allies` or `any` (Bl
 - **`can_cast_on(caster_faction, target_faction, is_manual_player=False)` (`spells.py` L217):**
   - AI monsters (`caster_faction="monster"`) only cast restorative/buff spells on `"monster"` targets—never on players or explorers.
   - Friendly NPCs (`Town Cleric`, explorers) never cast restorative spells on monsters.
-  - Manual player casts (`is_manual_player=True`) can target anyone.
+  - Manual player casts (`is_manual_player=True`) can target anyone for harm and Dispel; wards and utility (`SupportSpell`) spells no longer override this rule, so they never cross sides.
+  - AI buffers (`Quicksilver` Haste, `Tesseract` ward) skip `never_engages` creatures.
+- **Entropic Decay (HP-fraction orb):** `ArchmageEntropicDecay.arm()` sets `current_hp_pct = 0.5`. A monster's orb chases the party member it was cast at (`MagicProjectile.homing_target_id`, `""` = the player) and takes half a companion's current HP; player and mercenary casts take half a foe's HP, capped at `FOE_DAMAGE_CAP = 40`.
+- **Damage ladder audit (`tools/audit_spells.py`):** ad hoc check that every spell hurts only foes and helps only friends, that damage scales by rank (outliers warn), and that no song is learnable. Run it after adding or retuning a spell (chapter 07).
 - **Multi-Buff Aura Cycling & Right-Click Removal (`ui/buff_bar_ui.py`):**
   - When the player has multiple active buffs, `PlayerSpellAuraVisual` cycles cleanly through each buff's aura in cast order (`2.2s` per buff) so rings and bars never overlap into visual clutter.
   - Right-clicking a beneficial buff icon in `ActiveBuffBarUI` dismisses it immediately (with a debuff guard preventing dismissal of negative effects).
@@ -267,7 +270,7 @@ A golden orb floats above the caster's right shoulder for **300s** and lights th
 The player can learn spells and cast them with no staff, wand or charged item.
 
 - **Learning:** disenchanting gear that carries a spell can drop a **Spell Page** (`page_<spell_id>`, chapter 04 §2.6). Using the page from the pack teaches the spell (`main._read_spell_page`); a known spell is refused before the page is consumed, so spares can be sold.
-- **Learnable set (`LEARNABLE_SPELL_IDS`, 91):** every `SPELL_CATALOG` entry except `MONSTER_ONLY_SPELL_IDS` and the `Wizard` rank, of which only the five walls (`LEARNABLE_WIZARD_SPELL_IDS`) are learnable.
+- **Learnable set (`LEARNABLE_SPELL_IDS`, 88):** every `SPELL_CATALOG` entry except `MONSTER_ONLY_SPELL_IDS` and the `Wizard` rank, of which only the five walls (`LEARNABLE_WIZARD_SPELL_IDS`) are learnable. Bard songs (`is_song`) are excluded too: only a Bard holding an instrument can sustain one.
 
 | Rank | Max charges | Magic required | Seconds per charge | Page odds (base + per miss) |
 | :--- | :---: | :---: | :---: | :---: |
