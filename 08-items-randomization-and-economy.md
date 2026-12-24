@@ -274,7 +274,7 @@ Owned by `ItemMarket` (`item_market.auction`), zero-GPU and hourly, turning the 
 
 ## 5d. Background Player Economy Loops (`core/work_orders.py`, `core/inn_stations.py`, `core/caravans.py`)
 * **Crafter Work Orders & Shortage Bounties (`core/work_orders.py`):** specialty vendors accept raw gathered `ore`/`herbs`/`fish`/`hides` + copper fee for 8–16h commissions (bespoke Magic/Renowned gear or elixirs) and post live **Shortage Bounties** whenever a raw input hits `index >= 1.18x` in `MarketSim` (`0.85x fair * index` payout + Guild Deeds, 12h cooldown).
-* **Pinecrest Inn Passive Stations (`core/inn_stations.py`):** Permanent room owners can unlock a Herb Drying Rack, Elixir Aging Cask, and Smelting Crucible that refine items inside `profile.inn_stash` on the hourly clock (the cask also uses up stashed herbs / Fen Dew) (performing atomic 1-for-1 in-place swaps even when `inn_stash` is `25/25` full, PR #416).
+* **Pinecrest Inn Passive Stations (`core/inn_stations.py`):** Permanent room owners can unlock an Elixir Aging Cask and a Smelting Crucible that refine items inside `profile.inn_stash` on the hourly clock (the cask also uses up stashed herbs / Fen Dew) (performing atomic 1-for-1 in-place swaps even when `inn_stash` is `25/25` full, PR #416).
 * **Mercenary Supply Runs & Trade Caravans (`core/caravans.py`):** Captain Vane dispatches 4h ecology-scaled Supply Runs (180c) and 6h market/raider/weather-scaled Trade Caravans (350c; hired merc halves ambush risk). Both include the hide route `taiga_hides` (Taiga Pelt Sled).
 
 ## 6. Manual Extension Cookbooks

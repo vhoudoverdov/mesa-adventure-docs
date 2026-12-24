@@ -85,6 +85,7 @@ All five share the exact same UX pattern via `PadlockToggleButton`:
     "npc_purses": { "merchant_vane": 12000 },
     "mercenary_data": { "species_id": "merc_rogue", "level": 5, "xp": 0, "unspent_stat_points": 0, "allocated_stats": { "dexterity": 2, "vitality": 2, "strength": 0, "magic": 0 }, "...": "..." },
     "merc_wage_hours_left": 168.0,
+    "garden": { "unlocked": true, "paid_season": 0, "welcomed": true, "beds": [ { "herb_id": "orange_milkweed", "planted_at": 41.5 } ] },
     "level": 12,
     "xp": 340,
     "unspent_stat_points": 2,
