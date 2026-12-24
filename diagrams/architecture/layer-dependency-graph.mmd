@@ -1,16 +1,16 @@
-%% Auto-generated from mesa-adventure@04cc276 (2026-12-23) via tools/generate_diagrams.py
+%% Auto-generated from mesa-adventure@5e60309 (2026-12-24) via tools/generate_diagrams.py
 flowchart TB
   subgraph URSINA["Ursina 3D & UI Layer (GPU / Offscreen OpenGL)"]
     main["main.py (2 mod)"]
     ui["ui/ (37 mods)"]
-    world_scene["world/*_scene & *_props (35 mods)"]
+    world_scene["world/*_scene & *_props (38 mods)"]
     assets_vis["assets/*/visuals (22 mods)"]
   end
   subgraph PURE["Pure-Python Engine-Agnostic Layer (0 ursina/panda3d imports)"]
-    core["core/ (54 mods)"]
+    core["core/ (57 mods)"]
     world_data["world/*_data & tomb_dungeon (14 mods)"]
     a_combat["assets/combat (2 mods)"]
-    a_monsters["assets/monsters (87 mods)"]
+    a_monsters["assets/monsters (88 mods)"]
     a_magic["assets/magic (3 mods)"]
     a_weapons["assets/weapons (2 mods)"]
     a_items["assets/items (22 mods)"]
@@ -18,10 +18,10 @@ flowchart TB
     a_npcs["assets/npcs (5 mods)"]
     wiki["wiki/ headless exporter (2 mods)"]
   end
-  a_monsters -->|32| a_magic
+  a_monsters -->|33| a_magic
   core -->|16| a_items
+  ui -->|16| core
   world_scene -->|16| world_data
-  ui -->|15| core
   a_monsters -->|13| a_weapons
   assets_vis -->|12| a_monsters
   ui -->|10| a_items
@@ -29,12 +29,12 @@ flowchart TB
   world_scene -->|9| assets_vis
   world_data -->|8| a_npcs
   assets_vis -->|7| world_scene
+  core -->|7| a_prof
+  world_scene -->|7| core
   a_prof -->|6| core
   assets_vis -->|6| a_prof
   core -->|6| a_npcs
-  core -->|6| a_prof
   ui -->|6| a_prof
-  world_scene -->|6| core
   assets_vis -->|5| core
   a_npcs -->|4| core
   assets_vis -->|4| ui
@@ -46,6 +46,7 @@ flowchart TB
   assets_vis -->|3| a_items
   ui -->|3| world_data
   world_data -->|3| a_monsters
+  world_data -->|3| core
   world_data -->|3| world_scene
   world_scene -->|3| a_npcs
   world_scene -->|3| a_prof
@@ -64,7 +65,6 @@ flowchart TB
   ui -->|2| assets_vis
   ui -->|2| world_scene
   world_data -->|2| a_prof
-  world_data -->|2| core
   a_combat -->|1| a_items
   a_combat -->|1| a_magic
   a_combat -->|1| a_monsters

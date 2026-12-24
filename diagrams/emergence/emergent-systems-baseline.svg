@@ -4,7 +4,7 @@
 <rect x="0" y="0" width="1200" height="680" fill="#FAF6EE" rx="10" />
 <rect x="1" y="1" width="1198" height="678" fill="none" stroke="#C9B99F" stroke-width="1.5" rx="10" />
 <text x="28.0" y="36.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">Emergent Systems Multi-Run Baseline (16 Runs x 100 Days)</text>
-<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Guild renown, World Boss outcomes, Auction House ratios &amp; seasonal world events  |  Source: tools/emergent_output/emergent_sim_summary.json  |  mesa-adventure@04cc276</text>
+<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Guild renown, World Boss outcomes, Auction House ratios &amp; seasonal world events  |  Source: tools/emergent_output/emergent_sim_summary.json  |  mesa-adventure@5e60309</text>
 <rect x="34.0" y="96.0" width="555.0" height="255.0" fill="#FFFDF8" stroke="#C9B99F" stroke-width="1.4" rx="8" />
 <text x="50.0" y="122.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">1. Guild Standings (Mean Renown &amp; Titles per Year)</text>
 <text x="144.0" y="166.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.5" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="end">greenhand</text>
@@ -79,5 +79,5 @@
 <rect x="778.0" y="577.0" width="168.0" height="16.0" fill="#2B649E" stroke="none" stroke-width="1.4" rx="4" />
 <text x="954.0" y="589.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">25.2 pantry stress events / yr</text>
 <line x1="24.0" y1="650.0" x2="1176.0" y2="650.0" stroke="#E6DDD0" stroke-width="1.0" />
-<text x="28.0" y="668.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@04cc276 (2026-12-23) | Data: tools/emergent_output/emergent_sim_summary.json (16 seeds x 100 days)</text>
+<text x="28.0" y="668.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@5e60309 (2026-12-24) | Data: tools/emergent_output/emergent_sim_summary.json (16 seeds x 100 days)</text>
 </svg>

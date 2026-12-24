@@ -165,6 +165,7 @@ mesa-adventure/
 │
 ├── tools/                           # Headless diagnostic simulators & stress-test profilers
 │   ├── sim_economy.py / sim_emergent_systems.py  # Multi-run market & full-year living-world emergence simulators
+│   ├── render_world_map.py                       # Draws the wiki World Atlas voxel diorama (run by hand)
 │   ├── audit_spells.py                           # Ad hoc spell directionality & damage-ladder audit
 │   ├── sim_combat.py / sim_loot_crafting.py      # 10,000-fight 20 Hz arena meta simulator & L1-L99 loot/crafting Monte Carlo
 │   ├── sim_emergence_10yr.py / fuzz_state_persistence.py  # 1,000-day adversarial emergence & 50,000-op save/load state fuzzer
@@ -173,10 +174,10 @@ mesa-adventure/
 ├── wiki/                            # Auto-generated GitHub Pages 3D Explorer's Guide
 │   ├── export.py                    # Headless exporter (via core/ursina_headless_shim.py) -> wiki/data.json
 │   ├── data.json                    # Serialized 3D primitive trees, palettes, stats for all content
-│   ├── index.html / app.js / styles.css / world-map.jpg
+│   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 46 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 739 unit tests
+    ├── test_mesa.py                 # Auto-discovers 47 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 745 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (16 smoke tests; excludes `test_story_quests_smoke.py`)
 ```
 
