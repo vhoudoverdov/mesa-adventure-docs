@@ -124,11 +124,20 @@ Engine-agnostic quest layer, persisted as `PlayerProfile.quest_log` → `save.js
 #### 2.3.1 Bramwell's herb garden (`core/garden_plot.py`)
 One fenced bed beside The Pinecrest Inn, saved as `PlayerProfile.garden` (`save.json` key `"garden"`). Nothing ticks: growth and rent are derived from `WorldCalendar.total_hours`, and ripening never toasts.
 - **Renting:** Bramwell's "Ask about the garden" states the terms and asks Yes / No. The first season is free. **Return the plot** (Yes / No) stops the rent and discards the crop. Renting again costs a season up front unless the current season is already paid (`entry_fee`), so returning never buys free seasons.
-- **Rent:** `SEASON_RENT_COPPER = 300` per 25-day season, paid to Bramwell or by mercenary errand. While due, planting is blocked but harvesting still works; missed seasons do not stack.
+- **Rent:** `SeasonLease` (`core/season_lease.py`), shared with the fish pond: `SEASON_RENT_COPPER = 300` per 25-day season, paid to Bramwell or by mercenary errand. While due, planting is blocked but harvesting still works; missed seasons do not stack.
 - **Planting:** a non-shiny herb from the pack is the seed. `GROW_HOURS`: common 24, uncommon 48, rare 72; mythic cannot be planted.
 - **Harvest:** 2-3 herbs and half the foraging XP, with the same sickle tier rule as wild herbs. It updates neither the Catch Book nor quest gather counts.
 - **Adding beds:** `BED_SITES` lists positions and `GardenPlot.beds` holds state. Only one site exists; the fence, clearing and bed visuals are built around the first, so more beds need layout work.
 - Tests: `tests/test_garden_plot.py`.
+
+#### 2.3.2 The Pinecrest Inn fish pond (`core/fish_pond.py`)
+A man-made pool at `POND_CENTER = (-21, 124)` (`core/pond_site.py`), rented from Bramwell and saved as `PlayerProfile.pond` (`"pond"` in the save).
+- **Stocking:** release `MIN_STOCK`–`MAX_STOCK` (2–4) different non-shiny wild fish. They are used up and the batch (at most `MAX_BATCH = 4`) is fixed at once by a `crc32` seed, so reloading never rerolls it.
+- **Ripening:** 48 calendar hours, or 72 when rare stock is involved. Nothing ticks or toasts.
+- **Fishing it out:** cast with a rod as usual (`FishingSession.cast_pond`); the batch decides what bites, and the rod tier still gates rarity. Pond fish never thin wild waters.
+- **Hybrids:** six species in `POND_CATALOG` (`assets/professions/fishing.py`), possible only when all their parents were released (`HYBRID_RECIPES`). They stay out of `FISH_CATALOG`, so wild casts, caravans, NPC chatter and explorer trades never see them; `FISH_BY_ID` covers both. No stew takes them yet.
+- **Rent:** shared `SeasonLease` rules; rent due only blocks stocking.
+- Tests: `tests/test_fish_pond.py`.
 
 ### 2.4 Cooking (`assets/professions/cooking.py`, `cooking_visuals.py`, `assets/items/cooking_items.py`, `ui/cooking_ui.py`)
 Cooking gathers nothing from the world; at a **campfire** (`[F]`) the player opens the `CookingUI` window (`MAX_COOK_SLOTS = 5` inventory-style slots) and combines fish + herbs from the pack.
