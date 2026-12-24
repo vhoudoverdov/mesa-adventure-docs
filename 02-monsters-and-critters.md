@@ -134,7 +134,7 @@ Every monster registered in `MONSTER_TYPES` **must** accept these standard keywo
 | `move_speed` | `float` | `2.75` | Chase speed (`u/s`) when `engaged == True`. (Compare player walk `4.5 u/s`, sprint `7.2 u/s`.) Multiply by `self.bless_speed_multiplier` if supporting Bless! |
 | `wander_speed` | `float` | `1.25` | Relaxed patrol speed (`u/s`) when unengaged. |
 | `sight_range` | `float` | `11.5` | Aggro detection radius (`u`) for `"aggressive"` monsters. |
-| `leash_range` | `float` | `20.0` | Monster disengages (`engaged = False`) if player exceeds `leash_range` from monster OR monster exceeds `leash_range * 1.4` from `(home_x, home_z)`. |
+| `leash_range` | `float` | `20.0` | Monster disengages (`engaged = False`) if player exceeds `leash_range` from monster OR monster exceeds `leash_range * 1.4` from `(home_x, home_z)`. A species that overrides `update_ai` without calling `super()` must do the same check itself (`CandelabraWraith`, `DreadSkull`). |
 | `attack_range` | `float` | `1.85` | Melee strike reach (`u`). Monster stops advancing at `attack_range * 0.86` so it doesn't overlap inside the player. |
 | `attack_damage` | `int` | `1` | Damage dealt per melee swing. If holding `self.weapon`, return `self.weapon.roll_damage(self._rng)`. |
 | `attack_cooldown` | `float` | `1.35` | Seconds between consecutive melee attacks. |
@@ -199,6 +199,14 @@ Every monster registered in `MONSTER_TYPES` **must** accept these standard keywo
 - **Locked & trapped chests:** `LootChest(is_locked=True)` cannot be broken; it carries a `ChestTrap` (default `chrono_nova_trap`: `archmage_stop` then `archmage_nova` after `0.65s`). Vex (75%) and Fennick (55%) pick locks automatically out of combat; the player uses `Adept's Fiddle` / `Wizard's Disengage` (see chapter 03).
 
 ---
+
+### 2.6 Cover & Line of Sight (PR #500)
+Scene colliders (walls, rocks, trees, furniture) block blows as well as walking, and monsters work round them:
+- A monster inside its reach but without sight keeps approaching (`Monster._has_sight`).
+- An engaged fighter whose view stays blocked is stepped toward its target, sliding round the obstacle (`CombatController._seek_sight`; planted snipers move at `RETREAT_SPEED`).
+- Summons that would land beyond a wall appear at the summoner.
+
+A species with its own movement or ranged attack should test `has_line_of_sight` (`assets/combat/controller.py`); `tools/qa/audit_walls.py` and `audit_behaviour.py` sweep every species.
 
 ## 3. How 3D Monster Visuals Work (`assets/monsters/visuals/<family>.py`)
 
@@ -470,6 +478,8 @@ If subclassing `Critter` instead of `Beast`:
 - Optionally add predator-flee or nocturnal speed rules in `EmergenceManager.tick_local_ecosystem` (`core/emergence.py` L1000+).
 
 ### Step 6 — Export Wiki & Run Unit Tests
+Also run `tools\qa\run_all.py` (chapter 07): it sweeps the new species for walls, sides, immunities, leashing, getting stuck and never being placed.
+
 ```powershell
 python wiki/export.py --out wiki/data.json
 python -m unittest tests/test_mesa.py
