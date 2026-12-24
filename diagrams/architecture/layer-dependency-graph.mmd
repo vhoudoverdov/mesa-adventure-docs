@@ -1,4 +1,4 @@
-%% Auto-generated from mesa-adventure@5e60309 (2026-12-24) via tools/generate_diagrams.py
+%% Auto-generated from mesa-adventure@cca9c59 (2026-12-24) via tools/generate_diagrams.py
 flowchart TB
   subgraph URSINA["Ursina 3D & UI Layer (GPU / Offscreen OpenGL)"]
     main["main.py (2 mod)"]
@@ -27,9 +27,9 @@ flowchart TB
   ui -->|10| a_items
   a_items -->|9| core
   world_scene -->|9| assets_vis
+  core -->|8| a_prof
   world_data -->|8| a_npcs
   assets_vis -->|7| world_scene
-  core -->|7| a_prof
   world_scene -->|7| core
   a_prof -->|6| core
   assets_vis -->|6| a_prof
@@ -42,6 +42,7 @@ flowchart TB
   world_scene -->|4| ui
   a_items -->|3| a_magic
   a_items -->|3| a_prof
+  a_monsters -->|3| a_combat
   a_prof -->|3| a_items
   assets_vis -->|3| a_items
   ui -->|3| world_data
@@ -50,7 +51,6 @@ flowchart TB
   world_data -->|3| world_scene
   world_scene -->|3| a_npcs
   world_scene -->|3| a_prof
-  a_monsters -->|2| a_combat
   a_monsters -->|2| core
   a_npcs -->|2| a_items
   a_npcs -->|2| a_prof

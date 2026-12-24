@@ -169,6 +169,7 @@ mesa-adventure/
 │   ├── audit_spells.py                           # Ad hoc spell directionality & damage-ladder audit
 │   ├── sim_combat.py / sim_loot_crafting.py      # 10,000-fight 20 Hz arena meta simulator & L1-L99 loot/crafting Monte Carlo
 │   ├── sim_emergence_10yr.py / fuzz_state_persistence.py  # 1,000-day adversarial emergence & 50,000-op save/load state fuzzer
+│   ├── qa/                                       # Game-mechanics audits (run_all.py); quick forms run in the unit suite
 │   ├── sim_story_quests.py          # Headless story-chain playthrough with random misbehaviour (run by hand)
 │   └── profile_3d_scenes.py         # Offscreen OpenGL 33-zone GeomNode draw-call & 5-cycle teardown leak profiler
 ├── wiki/                            # Auto-generated GitHub Pages 3D Explorer's Guide
@@ -177,7 +178,7 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 47 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 745 unit tests
+    ├── test_mesa.py                 # Auto-discovers 49 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 754 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (16 smoke tests; excludes `test_story_quests_smoke.py`)
 ```
 

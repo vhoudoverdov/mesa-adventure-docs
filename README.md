@@ -61,10 +61,13 @@ python main.py --no-save     # Sandbox run without touching ~/.mesa-adventure/sa
 
 # 4. While in-game: press [F8] after saving a .py edit in VS Code to hot-relaunch immediately!
 
-# 5. Syntax-check edited files & run the 745-test headless suite
+# 5. Syntax-check edited files & run the 754-test headless suite
 python -m py_compile main.py
 python -m unittest -q -b tests/test_mesa.py
 #    ...or iterate on one subsystem: python -m unittest -q -f -b tests/test_combat_spells.py
+
+#    ...and after content changes, run the game-mechanics audits
+python tools/qa/run_all.py
 
 # 6. Run every offscreen Ursina startup, scene-batching & gameplay smoke suite
 python -m unittest -q -b tests/test_smoke.py

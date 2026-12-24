@@ -1,8 +1,8 @@
-%% Auto-generated from mesa-adventure@5e60309 (2026-12-24)
+%% Auto-generated from mesa-adventure@cca9c59 (2026-12-24)
 flowchart LR
   Cast["Player / Merc / Monster Action<br/>(98 spells, melee, ranged)"]
   Target["spell_targeting.py & threat.py<br/>choose_party_target / choose_enemy"]
-  Defense["Mitigation & Guards<br/>blocking.py Shield / elements.py / reflects_magic"]
+  Defense["Mitigation & Guards<br/>line of sight / blocking.py Shield / elements.py / reflects_magic"]
   Status["status_effects.py (8 afflictions)<br/>Undead: immune poison/sleep/dread<br/>Boss/Merc/Critter: no charm"]
   Apply["Apply Damage / Heal<br/>_damage_party_ally & friendly-fire guards"]
   KO["KO & Resolution<br/>ko_pose.py / Loot / XP"]

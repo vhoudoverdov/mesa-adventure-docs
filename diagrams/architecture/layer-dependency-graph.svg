@@ -4,7 +4,7 @@
 <rect x="0" y="0" width="1220" height="790" fill="#FAF6EE" rx="10" />
 <rect x="1" y="1" width="1218" height="788" fill="none" stroke="#C9B99F" stroke-width="1.5" rx="10" />
 <text x="28.0" y="36.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">mesa-adventure — Package Dependency &amp; Layer-Boundary UML</text>
-<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">AST-extracted from mesa-adventure@5e60309 (2026-12-24)  |  Golden Rule violations in pure-Python layer: 0</text>
+<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">AST-extracted from mesa-adventure@cca9c59 (2026-12-24)  |  Golden Rule violations in pure-Python layer: 0</text>
 <rect x="28.0" y="86.0" width="1164.0" height="215.0" fill="#EEF2FA" stroke="#3B5F9E" stroke-width="1.5" rx="10" stroke-dasharray="6,4" />
 <rect x="40.0" y="75.0" width="470.4" height="22.0" fill="#3B5F9E" stroke="none" stroke-width="1.4" rx="11" />
 <text x="52.0" y="90.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="start">Ursina 3D Scene, Visuals &amp; UI Layer (imports Panda3D / Ursina)</text>
@@ -167,5 +167,5 @@
 <rect x="379.4" y="311.8" width="461.3" height="18.5" fill="#FFFDF8" stroke="#2E7D32" stroke-width="1.0" rx="9.25" />
 <text x="610.0" y="324.7" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#2E7D32" text-anchor="middle">VERIFIED: 0 unauthorized ursina/panda3d imports in pure-Python packages</text>
 <line x1="24.0" y1="760.0" x2="1196.0" y2="760.0" stroke="#E6DDD0" stroke-width="1.0" />
-<text x="28.0" y="778.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@5e60309 (2026-12-24) | Total scanned modules: 308 | Cross-package edges: 89</text>
+<text x="28.0" y="778.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@cca9c59 (2026-12-24) | Total scanned modules: 308 | Cross-package edges: 89</text>
 </svg>

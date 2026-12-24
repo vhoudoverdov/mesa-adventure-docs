@@ -4,7 +4,7 @@
 <rect x="0" y="0" width="1200" height="660" fill="#FAF6EE" rx="10" />
 <rect x="1" y="1" width="1198" height="658" fill="none" stroke="#C9B99F" stroke-width="1.5" rx="10" />
 <text x="28.0" y="36.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">Economy Price-Index Baseline (20 Runs x 100 Days)</text>
-<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Median &amp; p10-p90 envelope across 5 Chronicle price groups + per-good mean index  |  Source: tools/economy_output/results.json  |  mesa-adventure@5e60309</text>
+<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Median &amp; p10-p90 envelope across 5 Chronicle price groups + per-good mean index  |  Source: tools/economy_output/results.json  |  mesa-adventure@cca9c59</text>
 <rect x="66.0" y="108.0" width="760.0" height="455.0" fill="#FFFDF8" stroke="#C9B99F" stroke-width="1.4" rx="6" />
 <rect x="66.3" y="109.0" width="183.5" height="453.0" fill="#E8F5E4" stroke="none" stroke-width="1.4" rx="0" fill-opacity="0.72" />
 <text x="158.1" y="126.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#8A7763" text-anchor="middle">SPRING</text>
@@ -128,5 +128,5 @@
 <circle cx="994.0" cy="510.2" r="4.5" fill="#2B649E" stroke="#FFFDF8" stroke-width="1.2" />
 <text x="1021.0" y="513.7" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="9.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">0.90x</text>
 <line x1="24.0" y1="630.0" x2="1176.0" y2="630.0" stroke="#E6DDD0" stroke-width="1.0" />
-<text x="28.0" y="648.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@5e60309 (2026-12-24) | Data: tools/economy_output/results.json (20 seeds x 100 days)</text>
+<text x="28.0" y="648.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@cca9c59 (2026-12-24) | Data: tools/economy_output/results.json (20 seeds x 100 days)</text>
 </svg>

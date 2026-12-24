@@ -586,7 +586,7 @@ def emit_combat_pipeline(
         "flowchart LR",
         f'  Cast["Player / Merc / Monster Action<br/>({metrics["spells"]} spells, melee, ranged)"]',
         '  Target["spell_targeting.py & threat.py<br/>choose_party_target / choose_enemy"]',
-        '  Defense["Mitigation & Guards<br/>blocking.py Shield / elements.py / reflects_magic"]',
+        '  Defense["Mitigation & Guards<br/>line of sight / blocking.py Shield / elements.py / reflects_magic"]',
         f'  Status["status_effects.py ({metrics["afflictions"]} afflictions)<br/>Undead: immune poison/sleep/dread<br/>Boss/Merc/Critter: no charm"]',
         '  Apply["Apply Damage / Heal<br/>_damage_party_ally & friendly-fire guards"]',
         '  KO["KO & Resolution<br/>ko_pose.py / Loot / XP"]',
@@ -627,8 +627,8 @@ def emit_combat_pipeline(
         "core/blocking.py (Shield math)",
         "core/elements.py (resist/weak)",
         "Cobalt Demon reflects_magic",
-        "Room-entry grace invuln",
-        "Ally friendly-fire exclusion",
+        "Walls block: line of sight",
+        "Grace invuln & ally exclusion",
     ], fill=PALETTE["panel_gold"], stroke=PALETTE["panel_gold_stroke"])
 
     svg.box(798, 110, 210, 140, "4. Afflictions", [

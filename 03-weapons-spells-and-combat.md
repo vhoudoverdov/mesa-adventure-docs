@@ -286,6 +286,8 @@ The player can learn spells and cast them with no staff, wand or charged item.
 
 ## 3. Player Combat & Currency Drops (`assets/combat/controller.py`)
 
+**Nothing hurts through a wall (PR #500).** `has_line_of_sight(world, x0, z0, x1, z1)` gates player, companion and monster melee, aimed hostile spells (a blocked cast fizzles before spending a charge), novas, splash damage and ground hazards. Projectiles advance in hops of at most `0.30u`, so they cannot tunnel. New damage paths must use the same check. Heights and floors are not tested.
+
 ![Combat, Threat & Affliction Pipeline](diagrams/architecture/combat-threat-affliction-pipeline.svg)
 
 1. **Attacking (`CombatController.try_attack` L101):**
