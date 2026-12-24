@@ -4,27 +4,27 @@
 <rect x="0" y="0" width="1200" height="680" fill="#FAF6EE" rx="10" />
 <rect x="1" y="1" width="1198" height="678" fill="none" stroke="#C9B99F" stroke-width="1.5" rx="10" />
 <text x="28.0" y="36.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">Emergent Systems Multi-Run Baseline (16 Runs x 100 Days)</text>
-<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Guild renown, World Boss outcomes, Auction House ratios &amp; seasonal world events  |  Source: tools/emergent_output/emergent_sim_summary.json  |  mesa-adventure@dd95685</text>
+<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Guild renown, World Boss outcomes, Auction House ratios &amp; seasonal world events  |  Source: tools/emergent_output/emergent_sim_summary.json  |  mesa-adventure@04cc276</text>
 <rect x="34.0" y="96.0" width="555.0" height="255.0" fill="#FFFDF8" stroke="#C9B99F" stroke-width="1.4" rx="8" />
 <text x="50.0" y="122.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">1. Guild Standings (Mean Renown &amp; Titles per Year)</text>
 <text x="144.0" y="166.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.5" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="end">greenhand</text>
 <rect x="154.0" y="154.0" width="248.0" height="17.0" fill="#3A7C34" stroke="none" stroke-width="1.4" rx="4" />
-<text x="410.0" y="166.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">25.4 renown  (5.4 titles)</text>
+<text x="410.0" y="166.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">24.3 renown  (5.2 titles)</text>
 <text x="144.0" y="197.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.5" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="end">lanternreed</text>
-<rect x="154.0" y="185.0" width="202.3" height="17.0" fill="#34927A" stroke="none" stroke-width="1.4" rx="4" />
-<text x="364.3" y="197.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">20.8 renown  (3.6 titles)</text>
-<text x="144.0" y="228.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.5" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="end">tidecallers</text>
-<rect x="154.0" y="216.0" width="190.1" height="17.0" fill="#28669A" stroke="none" stroke-width="1.4" rx="4" />
-<text x="352.1" y="228.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">19.5 renown  (2.8 titles)</text>
-<text x="144.0" y="259.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.5" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="end">wayfarers</text>
-<rect x="154.0" y="247.0" width="184.0" height="17.0" fill="#B87A28" stroke="none" stroke-width="1.4" rx="4" />
-<text x="346.0" y="259.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">18.9 renown  (2.8 titles)</text>
+<rect x="154.0" y="185.0" width="209.7" height="17.0" fill="#34927A" stroke="none" stroke-width="1.4" rx="4" />
+<text x="371.7" y="197.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">20.6 renown  (3.5 titles)</text>
+<text x="144.0" y="228.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.5" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="end">wayfarers</text>
+<rect x="154.0" y="216.0" width="207.8" height="17.0" fill="#B87A28" stroke="none" stroke-width="1.4" rx="4" />
+<text x="369.8" y="228.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">20.4 renown  (3.0 titles)</text>
+<text x="144.0" y="259.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.5" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="end">tidecallers</text>
+<rect x="154.0" y="247.0" width="202.7" height="17.0" fill="#28669A" stroke="none" stroke-width="1.4" rx="4" />
+<text x="364.7" y="259.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">19.9 renown  (3.3 titles)</text>
 <text x="144.0" y="290.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.5" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="end">deepdelvers</text>
-<rect x="154.0" y="278.0" width="176.1" height="17.0" fill="#964836" stroke="none" stroke-width="1.4" rx="4" />
-<text x="338.1" y="290.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">18.1 renown  (2.4 titles)</text>
+<rect x="154.0" y="278.0" width="194.4" height="17.0" fill="#964836" stroke="none" stroke-width="1.4" rx="4" />
+<text x="356.4" y="290.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">19.1 renown  (3.2 titles)</text>
 <text x="144.0" y="321.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.5" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="end">ironvein</text>
-<rect x="154.0" y="309.0" width="169.4" height="17.0" fill="#626A7E" stroke="none" stroke-width="1.4" rx="4" />
-<text x="331.4" y="321.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">17.4 renown  (2.9 titles)</text>
+<rect x="154.0" y="309.0" width="161.3" height="17.0" fill="#626A7E" stroke="none" stroke-width="1.4" rx="4" />
+<text x="323.3" y="321.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">15.8 renown  (1.8 titles)</text>
 <rect x="612.0" y="96.0" width="554.0" height="255.0" fill="#FFFDF8" stroke="#C9B99F" stroke-width="1.4" rx="8" />
 <text x="628.0" y="122.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">2. Weekly World Boss (Ogre Warlord) Outcomes</text>
 <text x="628.0" y="144.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Mean events per 100-day year: 12.6  (total across 16 runs: 202)</text>
@@ -44,40 +44,40 @@
 <rect x="52.0" y="430.0" width="519.0" height="34.0" fill="#F3EFE8" stroke="#E6DDD0" stroke-width="1.4" rx="6" />
 <text x="64.0" y="451.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="start">Sales / year</text>
 <rect x="301.0" y="437.8" width="36.0" height="18.5" fill="#FFFDF8" stroke="#2B649E" stroke-width="1.0" rx="9.25" />
-<text x="319.0" y="450.7" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#2B649E" text-anchor="middle">815</text>
-<text x="389.0" y="451.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">p10-p90: 796 - 837</text>
+<text x="319.0" y="450.7" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#2B649E" text-anchor="middle">818</text>
+<text x="389.0" y="451.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">p10-p90: 810 - 831</text>
 <rect x="52.0" y="474.0" width="519.0" height="34.0" fill="#F3EFE8" stroke="#E6DDD0" stroke-width="1.4" rx="6" />
 <text x="64.0" y="495.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="start">Mean hammer / base</text>
 <rect x="296.2" y="481.8" width="45.5" height="18.5" fill="#FFFDF8" stroke="#B56A1B" stroke-width="1.0" rx="9.25" />
-<text x="319.0" y="494.7" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#B56A1B" text-anchor="middle">1.10x</text>
-<text x="389.0" y="495.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">p90 hammer ratio: 1.56x</text>
+<text x="319.0" y="494.7" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#B56A1B" text-anchor="middle">1.09x</text>
+<text x="389.0" y="495.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">p90 hammer ratio: 1.53x</text>
 <rect x="52.0" y="518.0" width="519.0" height="34.0" fill="#F3EFE8" stroke="#E6DDD0" stroke-width="1.4" rx="6" />
 <text x="64.0" y="539.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="start">Explorer bidder wins</text>
 <rect x="286.8" y="525.8" width="64.4" height="18.5" fill="#FFFDF8" stroke="#257E78" stroke-width="1.0" rx="9.25" />
-<text x="319.0" y="538.7" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#257E78" text-anchor="middle">392 / yr</text>
-<text x="389.0" y="539.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">(48% of auctions)</text>
+<text x="319.0" y="538.7" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#257E78" text-anchor="middle">405 / yr</text>
+<text x="389.0" y="539.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">(49% of auctions)</text>
 <rect x="52.0" y="562.0" width="519.0" height="34.0" fill="#F3EFE8" stroke="#E6DDD0" stroke-width="1.4" rx="6" />
 <text x="64.0" y="583.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="start">Gallery patron wins</text>
 <rect x="286.8" y="569.8" width="64.4" height="18.5" fill="#FFFDF8" stroke="#733D9E" stroke-width="1.0" rx="9.25" />
-<text x="319.0" y="582.7" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#733D9E" text-anchor="middle">423 / yr</text>
-<text x="389.0" y="583.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">(52% of auctions)</text>
+<text x="319.0" y="582.7" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#733D9E" text-anchor="middle">413 / yr</text>
+<text x="389.0" y="583.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">(51% of auctions)</text>
 <rect x="612.0" y="376.0" width="554.0" height="250.0" fill="#FFFDF8" stroke="#C9B99F" stroke-width="1.4" rx="8" />
 <text x="628.0" y="402.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">4. World Cycles &amp; Tavern Micro-Economy Cadence</text>
 <text x="767.0" y="445.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="end">Blood Moon nights</text>
-<rect x="778.0" y="433.0" width="64.7" height="16.0" fill="#B73A2C" stroke="none" stroke-width="1.4" rx="4" />
-<text x="850.7" y="445.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">9.3 red-sky nights / yr</text>
+<rect x="778.0" y="433.0" width="62.0" height="16.0" fill="#B73A2C" stroke="none" stroke-width="1.4" rx="4" />
+<text x="848.0" y="445.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">9.3 red-sky nights / yr</text>
 <text x="767.0" y="481.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="end">Astral conjunctions</text>
-<rect x="778.0" y="469.0" width="34.7" height="16.0" fill="#733D9E" stroke="none" stroke-width="1.4" rx="4" />
-<text x="820.7" y="481.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">5.0 multi-tide peaks / yr</text>
+<rect x="778.0" y="469.0" width="33.3" height="16.0" fill="#733D9E" stroke="none" stroke-width="1.4" rx="4" />
+<text x="819.3" y="481.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">5.0 multi-tide peaks / yr</text>
 <text x="767.0" y="517.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="end">Darts record breaks</text>
-<rect x="778.0" y="505.0" width="34.3" height="16.0" fill="#257E78" stroke="none" stroke-width="1.4" rx="4" />
-<text x="820.3" y="517.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">4.9 champion changes / yr</text>
+<rect x="778.0" y="505.0" width="34.9" height="16.0" fill="#257E78" stroke="none" stroke-width="1.4" rx="4" />
+<text x="820.9" y="517.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">5.2 champion changes / yr</text>
 <text x="767.0" y="553.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="end">Dice record breaks</text>
 <rect x="778.0" y="541.0" width="39.1" height="16.0" fill="#B56A1B" stroke="none" stroke-width="1.4" rx="4" />
-<text x="825.1" y="553.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">5.6 champion changes / yr</text>
+<text x="825.1" y="553.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">5.9 champion changes / yr</text>
 <text x="767.0" y="589.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="end">Tavern bust notices</text>
 <rect x="778.0" y="577.0" width="168.0" height="16.0" fill="#2B649E" stroke="none" stroke-width="1.4" rx="4" />
-<text x="954.0" y="589.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">24.2 pantry stress events / yr</text>
+<text x="954.0" y="589.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">25.2 pantry stress events / yr</text>
 <line x1="24.0" y1="650.0" x2="1176.0" y2="650.0" stroke="#E6DDD0" stroke-width="1.0" />
-<text x="28.0" y="668.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@dd95685 (2026-12-22) | Data: tools/emergent_output/emergent_sim_summary.json (16 seeds x 100 days)</text>
+<text x="28.0" y="668.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@04cc276 (2026-12-23) | Data: tools/emergent_output/emergent_sim_summary.json (16 seeds x 100 days)</text>
 </svg>
