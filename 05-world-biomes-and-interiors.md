@@ -29,6 +29,7 @@ The overworld spans `[-230, +230] × [-230, +230]` (`+X` East, `+Z` North). Unli
 - **`biome_weight_map(x, z) -> dict[str, float]`**: Computes normalized `[0..1]` weights summing to `1.0` for all 14 biomes at `(x, z)`.
 - **`dominant_biome(x, z) -> str`**: Returns the `biome_id` with highest weight at `(x, z)`.
 - **`sample_terrain_height(x, z)` / `sample_water_level(x, z)`**: Exact procedural math functions baked once at startup into a fast bilinear numpy grid (`sample_ground_fast(x, z)`) so runtime `world.sample_ground(x, z)` is **`O(1)`**!
+- **Stray-puddle fill (PR #499):** `sample_terrain_height` returns the raw biome landforms (`_landform_height`) with tiny bodies of water filled in. On first use `_get_puddle_mask()` flood-fills the world's water on a `0.5u` grid (about half a second), and any body under `PUDDLE_MAX_AREA` (`25` sq units) is raised `0.06` above the water level, along with a `1u` strip of shore that never overlaps a larger body. An intended pool must therefore be bigger than that; `StrayPuddleTests` (`tests/test_world_biomes.py`) enforces it.
 - **Water chunk meshing (`_build_single_water_chunk`, `world/overworld_scene.py`):** the translucent, static water plane (only the fragment colour ripples; there is no vertex bobbing) is emitted for a lattice cell only when its lowest terrain corner is at least `0.03` *below* the cell's water level (`cell_min_y < cell_wy - 0.03`). The old `+ 0.08` slack meshed land up to 8 cm above the surface and left a quad ~1 cm under the grass that z-fought with the terrain (a puddle flickering in and out, e.g. at `-86, 194`); real pools and shorelines keep their quads, pools shallower than 3 cm no longer render.
 - **Spatial Hash Collider Grid (`_col_grid`, `L1142`):** All `CircleCollider(x, z, radius)` instances are bucketed into `16×16` cells so `resolve_collisions` only checks the `3×3` neighboring cells (`O(1)` regardless of world size). When dynamically adding/removing colliders at runtime (like player camps), use `world_data.add_collider(x, z, r)` and `world_data.remove_collider(col)`.
 
@@ -59,6 +60,7 @@ The overworld follows `WorldCalendar.season`; `--season` previews a look without
 ### Atmosphere & Lighting (`world/atmosphere.py`)
 - `_SKY_KEYS` (`L32`) defines 9 keyframed hours across `0.0..24.0` for zenith, mid-sky, horizon, sun RGB, ambient RGB, fog RGB, star alpha, and night amount.
 - `_BIOME_MODS` (`L48`) multiplies sky/sun/ambient/fog RGBs and interpolates `(fog_near, fog_far)` smoothly using `biome_weight_map(px, pz)`—so walking from sunny Golden Prairie into shaded Dark Forest (`fog_range = (24, 82)`) gradually dims the canopy and pulls in woodland mist without any pop!
+- **Sun shadows (PRs #496–#498):** a `44u` frustum (`SHADOW_FILM_SIZE`) over a `512px` map (`SHADOW_MAP_SIZE`) follows the player. To keep edges from crawling, `snap_to_shadow_texels` moves it in whole light-space texels and `quantize_light_dir` turns the light in `SHADOW_SUN_STEP_DEG` (`1°`) steps; the lit shader offsets its lookup along the normal against striped self-shadowing. `sun_light` is a `_SunLight`, which ignores Ursina's delayed `.shadows` write.
 
 ---
 
@@ -174,7 +176,7 @@ Touch these 6 files in order:
 1. **`world/overworld_data.py`**:
    - Define `NEWBIOME_CENTER = (x, z)` (pick coordinates within `[-200, +200]²` with ~60–80u spacing from neighbors) and `WATER_LEVEL_NEWBIOME`.
    - Append `"newbiome"` to `BIOME_IDS` (`L56`), `BIOME_DISPLAY_NAMES` (`L238`), and `FAST_TRAVEL_SPOTS` (`L118`).
-   - Add its Gaussian weight lobe in `biome_weight_map(x, z)`, its terrain elevation term in `sample_terrain_height(x, z)`, and its water height blend in `sample_water_level(x, z)`.
+   - Add its Gaussian weight lobe in `biome_weight_map(x, z)`, its terrain elevation term in `_landform_height(x, z)`, and its water height blend in `sample_water_level(x, z)`.
    - Add landmarks, colliders, `overworld_nodes` (ores), `overworld_herbs`, and `overworld_monsters` in `WorldData._populate_world()`.
 2. **`world/overworld_scene.py`**:
    - Add terrain vertex color blending for `w["newbiome"]` inside `_build_terrain_chunks()`.
