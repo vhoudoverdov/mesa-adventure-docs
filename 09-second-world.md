@@ -1,6 +1,6 @@
 # 09 — The Far Shore (Expansion)
 
-> **Status:** the first slice (the voyage, the landing and its savannah) is built. **The approach changed:** instead of a second world that loads and unloads, the Far Shore is a distant **region** of the existing world. §A and §B below are current. The numbered sections that follow are the earlier separate-world sketch, kept for reference.
+> **Status:** the first slice (the voyage, the landing and its savannah) is built, and §D adds the first settlement. **The approach changed:** instead of a second world that loads and unloads, the Far Shore is a distant **region** of the existing world. §A and §B below are current. The numbered sections that follow are the earlier separate-world sketch, kept for reference.
 
 ## A. The Region Approach
 
@@ -41,7 +41,45 @@ State: `PlayerProfile.far_shore` (`core/far_shore.py`): `chart_owed`, `chart_fou
 
 **Not saved:** position. Loading a save always starts in the realm.
 
-**Later slices:** what lies past the savannah, more species, loot worthy of the level, settlements and quests.
+**Later slices:** what lies past the savannah, more species, loot worthy of the level and quests. The first settlement is §D.
+
+## D. The Hearthwind Camp and the Waterholes
+
+The first people of the Far Shore live on the north-east edge of the Ember Savannah, as far from the landing as the grass goes. Arriving should feel like reaching a second world's first shelter: giants on the plain behind you, then smoke, felt and fur.
+
+```
+ z=+150  ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+         ▲                                                ▲
+         ▲     ○        ░░ tall grass ░░     ○   ⛺ ⛺     ▲  ⛺ Hearthwind Camp
+         ▲          ○                            ⛺ ♨ ⛺   ▲
+         ▲                      ○                         ▲
+         ▲    ○                                   ○       ▲  ○  waterholes
+         ▲              🐉      🐉    🐉                   ▲
+         . . . . . . . . . . . . . ★ landing . . . . . . . .
+```
+
+**The people.** The Hearthwind clans are hunters and herders who never built in stone, because the herds move and they move with them. Round felt yurts, hide lean-tos, one great fire, racks of drying meat, stretched pelts, and horn-and-bone posts. Everyone wears animal pelts, bare-headed and bare-armed in the savannah heat. It is deliberately far less developed than Crownwatch: no paving, no shop fronts, no library.
+
+| Resident | Who they are | What they point the player to |
+| :--- | :--- | :--- |
+| Hearthmother Tavra | Keeps the fire and speaks for the camp | The camp, the dragons, the manners of guests |
+| Korrun Longstride | Spear hunter | Ironhorns, scavenger packs, the grass snakes |
+| Nim Reedfoot | Young angler | The three waterhole fish and the rod they take |
+| Old Peshka | Hide-worker and gatherer | The tools needed for herbs and stone out here |
+
+**Waterholes.** Water is scarce, so each pond matters: a sunken bowl with a damp rim and reeds. Animals nearby walk down to drink, which makes a pond both a fishing spot and a place to be careful.
+
+**Masterwork gathering.** Everything gathered on the Far Shore needs the fourth and highest tool tier.
+
+| Fish | Rarity | Needs |
+| :--- | :--- | :--- |
+| Dustwallow Lungfish | Uncommon | Starweave Deep-Water Rod |
+| Redtusk Tigerfish | Rare | Starweave Deep-Water Rod |
+| Sunwell Sovereign | Mythic | Starweave Deep-Water Rod |
+
+Ore veins take the Sunstone Masterwork Pickaxe and herbs the Sunstone Botanist's Sickle. The plants and minerals are realm species for now; species native to the Far Shore are a later slice.
+
+**Not in this slice:** vendors, quests, a clan reputation, hides and fur armour, a place to rest, and fast travel to the camp. Each is a natural next step.
 
 ---
 
