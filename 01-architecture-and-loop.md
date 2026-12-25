@@ -42,7 +42,7 @@ mesa-adventure/
 │   │   └── __init__.py
 │   ├── monsters/
 │   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Fiend / Ooze / Aquatic / Critter
-│   │   ├── __init__.py              # MONSTER_TYPES registry (74 species) & spawn_monster() factory
+│   │   ├── __init__.py              # MONSTER_TYPES registry (95 species) & spawn_monster() factory
 │   │   ├── loadouts.py              # Extra spell charges per species (enemy casters)
 │   │   ├── <species>.py             # Pure-Python monster/fiend/ooze/critter/chest subclasses
 │   │   ├── mercenary.py             # Hireable Mercenary base + Torvald (Barbarian), Vex (Rogue), Fennick (Hedge-Mage)
@@ -181,7 +181,7 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 49 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 755 unit tests
+    ├── test_mesa.py                 # Auto-discovers 49 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 756 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (16 smoke tests; excludes `test_story_quests_smoke.py`)
 ```
 

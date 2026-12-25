@@ -24,7 +24,7 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `dfbfb6f` (`PR #503`, 2026-12-24). Codebase cleanup (split update/input, combat, prop and dungeon builders; unreadable-save backup; direct `Monster` attribute access), F2 sun-shadow toggle (#502), dagger model fix (#501) — **755 unit tests, 87 monsters, 98 spells, 436 catalog / 1173 all items, 14 biomes**.
+- **Last Synced `mesa-adventure` Commit:** `b268900` (`PR #504`, 2026-12-24). A boss in every tomb sanctum (`assets/monsters/tomb_bosses.py`), each with its own rig and second phase — **756 unit tests, 95 monsters, 98 spells, 436 catalog / 1173 all items, 14 biomes**.
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR. Replace the previous entry; git history keeps earlier syncs.
 
