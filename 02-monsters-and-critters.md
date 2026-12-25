@@ -144,7 +144,7 @@ Every monster registered in `MONSTER_TYPES` **must** accept these standard keywo
 
 | Member | Where | What It Does |
 | :--- | :--- | :--- |
-| `level` / `xp_reward` *(properties)* | `base.py` → `core/leveling.monster_level_and_xp()` | Looked up in the authoritative `MONSTER_LEVEL_XP` table (`species_id → (level, base_xp)`; e.g. Skeleton L2/10 XP, Ogre L10/20 XP). Unknown/custom species fall back to an HP/damage estimate; critters, loot chests and mercenaries grant **0 XP**. `CombatEvent.monster_xp_reward` carries it (forced to `0` for `is_player_ally`) and `main._award_monster_kill_xp()` applies `scaled_monster_xp()`. |
+| `level` / `xp_reward` *(properties)* | `base.py` → `core/leveling.monster_taxonomy_for()` | Looked up in the authoritative `MONSTER_LEVEL_XP` table (`species_id → (level, base_xp)`; e.g. Skeleton L2/10 XP, Ogre L10/20 XP). Unknown/custom species fall back to an HP/damage estimate; critters, loot chests and mercenaries grant **0 XP**. `CombatEvent.monster_xp_reward` carries it (forced to `0` for `is_player_ally`) and `main._award_monster_kill_xp()` applies `scaled_monster_xp()`. |
 | `slow_timer`, `slow_speed_multiplier`, `is_slowed`, `slow_factor`, `apply_slow(duration=5.0, speed_multiplier=0.5)` | `base.py` | Timed **Adept's Slow**: halves ground speed for 5s, folded into the shared ground-speed factor (a stronger slow wins, duration refreshes — never stacks). Works from player staffs, allies and monster casters on anyone but the caster. |
 | `shield_raise` (0..1), `guard_wants_up`, `tick_shield_guard()` | `base.py` + `core/blocking.py` | Shield-bearers (Forestman, Crownwatch Escort, mercenaries) raise their shield ~`75%` of the time, re-rolling every `1.5–3.0s`. A raised shield blocks frontal blows within `BLOCK_ARC_DEG = 75°` with `block_chance(dex) = 0.25 + 0.03 × (DEX − 10)` clamped to `0.10–0.85`. |
 | `reflects_magic` | `base.py` / `cobalt_demon.py` | See Cobalt Demon above. |
@@ -160,7 +160,7 @@ Every monster registered in `MONSTER_TYPES` **must** accept these standard keywo
   - `death_timer: float` — counts up once `hp <= 0`; at `1.25s`, `self.removed = True` (unless a subclass like overworld monsters or chests overrides behavior).
   - `heal_fx_timer`, `bless_timer`, `regen_timer`, `shadow_ward_timer`, `fervor_timer`, `flee_timer` — ticked by `CombatController` via `m.tick_restorative_effects(dt)` / `update_ai(dt)` and rendered as orbiting aura bars, rising ward rings, or hovering overhead red crosses by `CombatVisualManager` (all aura geometry/animation comes from the shared `ui/spell_fx_shapes.py`, also used by the player aura).
   - **Afflictions (`core/status_effects.py`):** `Monster.apply_poison/frailty/silence/sleep/dread/charm` (ticked by `tick_status_effects`; sleep reuses `is_stopped`, Charm flips `is_player_ally`, undead are immune to poison/sleep/dread, bosses/mercs/critters cannot be charmed). Hostile casters hold affliction slots in `Monster.status_slots` and dispatch via `try_cast_status`.
-- **Optional Special AI Methods Checked by `CombatController.update` (`assets/combat/controller.py`):**
+- **Optional Special AI Methods Checked by `CombatController._update_monster` (`assets/combat/controller.py`):**
   1. **Ranged Projectiles:** Queue `MagicProjectile` instances into `self._pending_projectiles` inside `update_ai(...)` (see `mage.py`, `mushroom.py`, `brimstone_imp.py`, or `seer.py` for vertical sky-strikes). `CombatController` drains them every frame via `m.pop_projectiles()`.
   - **Status-effect hooks (PR #466):** a species that overrides `move_speed` multiplies by `self.enrage_factor`. Silence mutes every `SpellSlot` the monster owns (`_bind_silence`), never thrown or physical attacks; custom support casting must check `is_silenced`. A dreading monster runs `step_dread` instead of its species AI, and `WORLD_BOSS` monsters cannot be charmed.
   2. **Ally Enrage Buffs:** Implement `try_cast_ally_buff(self, dt: float, monsters: list[Monster]) -> list[Monster]` (see `assets/monsters/ogre_mage.py`).
@@ -237,6 +237,8 @@ class MyMonsterVisual:
 ---
 
 ## 4. Complete Recipe: Creating a New Monster Manually
+
+> Code holding a `Monster` reads its attributes directly (`m.alive`, `m.is_player_ally`), so a test stand-in must be a real monster or define every field the path reads. Visual rigs that build boxes through `self._part` inherit `_PartBuilder` (`assets/monsters/visuals/_common.py`).
 
 Let's walk through adding a brand-new Beast monster called **`SandWolf`** (`species_id = "sand_wolf"`) armed with a bite melee attack, roaming the **Red-Rock Mesa** (and optionally spawning inside a dungeon).
 

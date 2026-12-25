@@ -93,7 +93,9 @@ mesa-adventure/
 │   ├── world_events.py              # Reusable hourly WorldEventSim & WorldEventSpec registry (rotating weekly world bosses: Ogre Warlord, Yeti Patriarch)
 │   ├── dialogue_grammar.py          # Recursive #slot# context-free grammar dialogue generator
 │   ├── history.py                   # WorldCalendar (100d/yr, 24h/d) & WorldHistory Chronicle
-│   ├── save_data.py                 # Atomic JSON load_profile() / save_profile() (~/.mesa-adventure/save.json)
+│   ├── save_data.py                 # Atomic compact-JSON load_profile() / save_profile(); copies an unreadable save aside (~/.mesa-adventure/save.json)
+│   ├── diagnostics.py               # note_swallowed(): print the traceback of a deliberately ignored exception once per call site
+│   ├── entity_updates.py            # run_entity_updates(): per-frame entity pass that skips script-less entities before walking parents
 │   ├── interactions.py              # Unified priority-ordered contextual [F] interaction resolver (frame-cached; includes `garden_gate` / `garden` / `pond` kinds; DUNGEON_EXIT_BIOME_LABELS derived from DUNGEON_SPECS)
 │   ├── garden_plot.py               # GardenPlot: rented herb bed beside the inn (growth, season rent)
 │   ├── season_lease.py              # Season rent shared by the inn's player plots (garden bed, fish pond)
@@ -114,6 +116,7 @@ mesa-adventure/
 │   ├── tomb_scene.py                # Batched 3D tomb room builder, doors/boss arches, braziers/sconces, ruin dressing, floor zones, return portal
 │   ├── tomb_exteriors.py            # Shared 3D dungeon portal exterior emitters (overworld + wiki)
 │   ├── mesh_utils.py                # Zero-copy O(subtree) static combiner (batch_static_bucket), per-bone rig batching (batch_rig_static_bones), packed buffers & light/entity pruning
+│   ├── hall_collision.py            # resolve_hall_collisions(): shared walls/AABB/NPC push-out for the hall interiors
 │   ├── terrain_shader.py            # Soft-tonal procedural ground shader + animated water shader (replaces checkerboards)
 │   ├── season_palette.py            # Season recolouring of baked prop & ground vertex colours; winter critter shelter
 │   ├── mushroom_props.py            # Faceted Mushroom Hollow toadstools & ground mushrooms
@@ -178,7 +181,7 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 49 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 754 unit tests
+    ├── test_mesa.py                 # Auto-discovers 49 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 755 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (16 smoke tests; excludes `test_story_quests_smoke.py`)
 ```
 
@@ -269,7 +272,7 @@ When transitioning zones (`enter_tomb`, `enter_tavern`, `enter_library`, `enter_
 
 ## 4. Per-Frame Execution Order (`MesaUrsinaApp.update`)
 
-Every frame Ursina calls `update()` in `main.py` (L2341), which delegates to `app.update()` (L1866). Notice how `dt` is clamped (`dt = max(1e-4, min(0.05, utime.dt))`) so window drags or alt-tabs never tunnel physics through walls:
+Every frame Ursina calls `update()` in `main.py`, which delegates to `app.update()`. `dt` is clamped (`dt = max(1e-4, min(0.05, utime.dt))`) so window drags or alt-tabs never tunnel physics through walls. `update()` itself only dispatches to `_tick_world_clock`, `_tick_gameplay` (combat results go to `_handle_combat_events`), `_tick_player_effects`, `_tick_zone` (one `_tick_zone_<zone>` method per zone) and `_tick_hud`:
 
 ![Per-Frame & Multi-Rate Tick Sequence](diagrams/architecture/frame-and-tick-sequence.svg)
 
@@ -299,7 +302,7 @@ flowchart TD
 
 ## 5. Complete Keybinding → Handler Reference
 
-All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py` L1351). Modal overlays intercept keys at the top of `handle_input` before gameplay keys run:
+All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py`). It offers the key to the `_input_*` handlers in priority order; each returns `True` once it has consumed it. Modal overlays (`_input_modals`), tavern games, screens, windows and targeting come before the gameplay keys in `_input_world`:
 
 | Key(s) | Context | Handler / Effect in `main.py` |
 | :--- | :--- | :--- |
@@ -336,6 +339,7 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `H` / `?` / `/` | Anywhere | Toggles Controls Help modal (`self.help_root`). |
 | `F1` | Anywhere | Toggles `self.hud_root` visibility for clean cinematic views. |
 | `P` | Anywhere | `save_screenshot()` — saves timestamped PNG to `screenshots/mesa-YYYYMMDD-HHMMSS.png`. |
+| `F2` | Anywhere | Toggles sun and moon shadows (`profile.sun_shadows`, saved); off skips the shadow-map pass and raises the frame rate. |
 | `F5` | Anywhere | `trigger_manual_update()` — checks `origin/main`, fast-forwards if clean, and restarts if updated. |
 
 ---
@@ -349,18 +353,22 @@ Panda3D/Python's main bottleneck is **CPU per-Entity draw-call submission and Py
 1. **Batch Static Props & Articulated Limb Pivots (`world/mesh_utils.py`, PR #388/#389):**
    - Never leave hundreds of static cubes (trees, flowers, bricks, pews, multi-cube limb details) as separate `Entity` instances, and **never call Ursina's stock `entity.combine()`** (which scans global `scene.entities` in quadratic $O(|\text{scene.entities}|)$ time).
    - Use `batch_static_bucket(bucket, ...)` / `extract_bucket_packed_buffer(bucket)` (`world/mesh_utils.py`), which walks only `bucket.getChildren()` in $O(\text{subtree})$ via NumPy `4×4` transforms, writes directly into a zero-copy packed `(N, 10)` float32 Panda3D `GeomVertexData`, bulk-destroys subtree leaves, and calls `prune_scene_entities()`.
-   - In the overworld, parent static props to `self._static_parent(x, z, emissive=...)` (`world/overworld_scene.py`), which merges every `34×34` chunk into **1 lit mesh + 1 unlit mesh** and persists packed chunk buffers **plus static prop colliders** (`manifest.json` `{"chunks", "colliders"}`) to a SHA-256 content-addressed disk cache under `~/.mesa-adventure/cache/prop_chunks_<hash[:16]>/` (`prop_chunks_v2`). Permanent world campfire stone/log rings bake directly into those spatial chunks while live dynamic FX build separately in `_build_dynamic_overworld_fx()`, so warm boots skip `_populate_props()` completely (~`3.05 s` warm boot). `world/painted_art.py` likewise caches zlib-compressed procedural canvases under `~/.mesa-adventure/cache/art_<hash[:14]>/`.
+   - In the overworld, parent static props to `self._static_parent(x, z, emissive=...)` (`world/overworld_scene.py`), which merges every `34×34` chunk into **1 lit mesh + 1 unlit mesh** and persists packed chunk buffers **plus static prop colliders** (`manifest.json` `{"chunks", "colliders"}`) to a SHA-256 content-addressed disk cache under `~/.mesa-adventure/cache/prop_chunks_<hash[:16]>/` (`prop_chunks_v2`). Permanent world campfire stone/log rings bake directly into those spatial chunks while live dynamic FX build separately in `_build_dynamic_overworld_fx()`, so warm boots skip `_populate_props()` (and its per-biome `_props_<biome>` methods) completely (~`3.05 s` warm boot). `world/painted_art.py` likewise caches zlib-compressed procedural canvases under `~/.mesa-adventure/cache/art_<hash[:14]>/`.
    - For articulated character, townsfolk, wanderer, and opaque monster rigs, `batch_rig_static_bones(rig)` (plus `_BoneBatchTintProxy` for monster hit-flash/enrage tinting and `batch_entity_group_by_parent` / `batch_part_tuples_by_parent` for dynamic armor/weapon overlays) merges unreferenced static leaf cubes per bone pivot into 1 `GeomNode` (auto-no-oping in headless `ShimEntity` mode so Wiki exports and Z-fighting tests inspect individual unbatched boxes).
-2. **Guard `.enabled` & Hardware Cursor Mutations (`_set_enabled`):**
-   - Setting `entity.enabled = True` or `False` unconditionally in Ursina invokes Panda3D `NodePath.show()` / `stash()` even when unchanged. Always guard with `if ent.enabled != vis: ent.enabled = vis` (used across `ActiveBuffBarUI`, `WandererVisual`, `MMOVisuals`, `TownsfolkVisual`, and `GameCursorManager`).
+2. **Guard Hardware Cursor Mutations; `.enabled` Is Guarded For You:**
+   - Stock Ursina runs Panda3D `show()` / `stash()` on every `enabled` assignment, even an unchanged one. `install_unchanged_enabled_skip()` (`world/mesh_utils.py`) patches the setter at startup to return early when nothing changes, so new code can assign `ent.enabled` directly (existing `_set_enabled` helpers are harmless). Cursor mutations still need their own guard (`GameCursorManager`).
 3. **Dirty-Check `Text.text` Assignments:**
    - Setting `text_entity.text = same_string` every frame rebuilds Panda3D's text glyph geom and tanks FPS. Cache `self._last_label` and only assign `text_entity.text` when the string actually changes, or throttle HUD refreshes (e.g. `5 Hz` for status text, `10 Hz` for proximity hints).
 4. **Never Add Raw `PointLight`s Directly to Props:**
    - Ursina's `lit_with_shadows_shader` binds a strict light budget (`AtmosphereController` manages `sun_light`, `ambient_light`, and a pooled nearest-campfire/shrine light). Use `shader=unlit_shader, unlit=True` with warm emissive colors `(255, 214, 96)` for candles, lanterns, gems, and spell cores—they look bright at zero shader cost!
 5. **Respect Distance Culling Radii:**
-   - Monster AI skips unengaged off-screen movement beyond **`68u`** (`CombatController.update` L242).
+   - Monster AI skips unengaged off-screen movement beyond **`68u`** (`CombatController._update_monster`).
    - Monster 3D rigs hide beyond **`56u`**, and overhead monster UI hides beyond **`22u–30u`**.
    - Overworld prop chunks cull beyond **`58u`** (`CHUNK_VIEW_RADIUS`), terrain chunks beyond **`96u`**.
+
+- **Skip idle entities:** `install_idle_entity_skip_fix()` (`world/mesh_utils.py`) swaps in `core/entity_updates.run_entity_updates`, which asks whether an entity has anything to run before walking its parent chain.
+- **Line of sight is asked last:** `Monster.try_cast_loadout` and the Overseer's channel take a `has_sight` callback and only call it once a spell is ready and in range. Cooldowns keep ticking while the target is occluded.
+- **Disk writes are throttled:** `MesaUrsinaApp.persist()` syncs the profile immediately but writes `save.json` at most once per `SAVE_MIN_INTERVAL_S` (1 s). Quit, restart and update paths pass `flush=True`.
 
 6. **Keep Memory Flat (~197 MB RSS / ~1,933 Post-Boot Entities): Asset-Folder Scope, Lazy Interiors, Lazy Modal UIs & Font/State GC (PR #260/#275/#389/#390/#453/#473):**
    - Before instantiating `Ursina()`, `configure_ursina_environment()` (`main.py`) points `application.asset_folder` at `assets/` (so uncached primitive/texture lookups never recursively glob `.venv/`), while `_get_model_triangles()` (`world/mesh_utils.py`) checks `application.internal_models_compressed_folder` first and `install_texture_del_fix()` initializes `Texture._cached_image = None` on `Texture(PandaTexture)` wrappers for clean GC teardown.
@@ -373,11 +381,13 @@ Panda3D/Python's main bottleneck is **CPU per-Entity draw-call submission and Py
 
 ---
 
+- **Never swallow an exception silently:** a deliberately ignored error in an `except Exception:` block calls `core/diagnostics.note_swallowed()`, which prints the traceback once per call site.
+
 ## 7. Recipes
 
 ### Recipe A: Adding a New Hotkey
 1. Pick an unused key (check the table in Section 5 above).
-2. Open `main.py` and locate `MesaUrsinaApp.handle_input(self, key: str)` (around L1590 for gameplay keys, or above L1587 if it should work while the Help overlay is open).
+2. Open `main.py` and locate `MesaUrsinaApp._input_world(self, key)` for gameplay keys. A key that must work while a window or modal is open belongs in the matching earlier handler (`_input_screens`, `_input_windows`, `_input_modals`).
 3. Add an `elif key == "<your_key>":` branch:
    ```python
    elif key == "l":

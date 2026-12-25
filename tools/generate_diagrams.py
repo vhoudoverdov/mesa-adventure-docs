@@ -81,7 +81,7 @@ def classify_module(rel_path: Path) -> tuple[str, str] | None:
     if top == "world":
         pure_world = (
             name.endswith("_data")
-            or name in ("tomb_dungeon", "tomb_layouts", "shop_sites", "__init__")
+            or name in ("tomb_dungeon", "tomb_layouts", "shop_sites", "hall_collision", "__init__")
         )
         return ("world.data" if pure_world else "world.scene", "pure" if pure_world else "ursina")
     if top == "assets":
