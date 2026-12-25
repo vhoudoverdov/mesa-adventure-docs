@@ -123,6 +123,16 @@ The web wiki (`wiki/index.html` + `wiki/app.js` using Three.js/WebGL) renders th
 
 > **Shim Compatibility Rule:** Inside `__init__` of any Monster, Fish, Mineral, or Herb visual builder, stick to standard Ursina `Entity(parent=..., model=..., position=..., rotation=..., scale=..., color=..., shader=..., unlit=...)` primitives and `Mesh(vertices=..., normals=...)`. Avoid calling live window/OpenGL methods inside `__init__` so headless export always succeeds!
 
+### 4.1 The Live Realm (`tools/live_realm/run_realm.py`, `wiki/realm.html`, PR #505)
+A hosted spectator world with no player. It runs the game's own `EmergenceManager`, `WorldHistory` and explorer chat (`MMOSimulator`) with no rendering, and is separate from any local save. `wiki/realm.html` shows its chat, chronicle, prices and standings.
+
+- **Hourly job** (`.github/workflows/live-realm.yml`, at :17 or on demand): restore the save from the `realm-data` branch, catch up to now (54 game hours per real hour, the game's LIVE clock; at most 90 game days), write `state.json` + `feed.json`, and force-push them as a single commit. Only a missing branch may start a new world; any other restore failure stops the job.
+- **Backups:** `backups/state-YYYY-MM-DD.json` on `realm-data`, one per real day, newest 7 kept.
+- **Local run:** `..\mesa-adventure\.venv\Scripts\python.exe ..\mesa-adventure\tools\live_realm\run_realm.py --serve` serves the page at `http://127.0.0.1:8765` (`--fresh` starts over, `--hours N` advances exactly, `--rate` changes the pace). Output goes to the gitignored `tools/live_realm/out/`.
+- **When you change the simulation:** the realm runs whatever is on `main`. The runner also saves what the game does not (chronicle entries, price series, chat and every `random.Random` reachable from `EmergenceManager`), and uses `MMOSimulator._generate_explorer_chat`, `_recent_idle` and `WorldHistory._price_accum`, so renaming any of these breaks it. Bump `STATE_VERSION` for an incompatible save; the job then fails until the realm is restarted with `--fresh`.
+- A reloaded realm is not bit-identical to an unbroken one, because `to_dict` rounds some floats.
+- GitHub disables scheduled workflows after 60 days without repository activity.
+
 ---
 
 ## 5. Recipes
