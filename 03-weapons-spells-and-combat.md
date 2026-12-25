@@ -288,6 +288,8 @@ The player can learn spells and cast them with no staff, wand or charged item.
 
 **Nothing hurts through a wall (PR #500).** `has_line_of_sight(world, x0, z0, x1, z1)` gates player, companion and monster melee, aimed hostile spells (a blocked cast fizzles before spending a charge), novas, splash damage and ground hazards. Projectiles advance in hops of at most `0.30u`, so they cannot tunnel. New damage paths must use the same check. Heights and floors are not tested.
 
+**Giants (PR #507).** Species in `_GIANTS` (`assets/combat/visuals.py`) are culled at `100u` and evicted at `130u`, so they read from far off. A monster breath is a stream of ordinary hostile projectiles; `dragon_fire` has its own flame visual.
+
 ![Combat, Threat & Affliction Pipeline](diagrams/architecture/combat-threat-affliction-pipeline.svg)
 
 1. **Attacking (`CombatController.try_attack` L101):**
@@ -305,7 +307,7 @@ The player can learn spells and cast them with no staff, wand or charged item.
    - **Ward & Over-Heal Absorb Shield (`PlayerEffectManager.mitigate_damage`):** After gear resistances (chapter 08 §3.0), elemental Ward spells, Alchemy resist potions, Frailty, and Lullaby wake bonuses, any active temporary absorb barrier (`ActiveSpellEffect.ward_shield_hp > 0`, such as the 10s Vitality Ward granted by excess Tier 3 / Quintessence restorative elixir healing) absorbs remaining damage point-for-point and expires once depleted.
    - **Tomb sanctum bosses (PR #504):** `TOMB_BOSS_SPECIES` joins `CombatController`'s `apex_ids`, so a kill always drops gear. Their extra charges are in `assets/monsters/loadouts.py` (the spell's `casters` must list them), and each copies its parent species' `SPECIES_AFFINITY` in `core/elements.py`. `main` records the kill in the Chronicle and as an emergence event, toasts it and saves.
    - **Sacred Monster & Sanctum Chest Drops (`spawn_monster_item_drop` / `spawn_tomb_chest_items`):** Apex bosses (`8%` weight), L75+ / Crownwatch Catacombs horrors (`24%` drop rate, `4%` Sacred weight), and elite monsters (`1.5%` Sacred weight, incl. `runeforge_sentinel`) can drop `ItemRarity.SACRED` gear directly; lead chest rolls in `crownwatch_catacombs` (`45%`) and `astral_realm`/`desecrated_fane` (`25%`) bias toward `Renowned`/`Sacred` equipment.
-   - If player `hp` reaches `0`, the player is **knocked out** (never permadeath): HP restores to `max_hp` (`20`), all monsters disengage, and `main.py` teleports the player to Room 01 (if in a tomb) or Red-Rock Mesa (if outdoors).
+   - If player `hp` reaches `0`, the player is **knocked out** (never permadeath): HP restores to `max_hp` (`20`), all monsters disengage, and `main.py` teleports the player to Room 01 (if in a tomb) to Crownwatch Temple (if outdoors), or to the landing beach (on the Far Shore).
    - Out of combat (no `engaged` monsters), the player passively regenerates `+1 HP` every `3.5s` (`L386–L390`).
 
 ---

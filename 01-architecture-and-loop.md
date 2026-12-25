@@ -42,7 +42,7 @@ mesa-adventure/
 │   │   └── __init__.py
 │   ├── monsters/
 │   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Fiend / Ooze / Aquatic / Critter
-│   │   ├── __init__.py              # MONSTER_TYPES registry (95 species) & spawn_monster() factory
+│   │   ├── __init__.py              # MONSTER_TYPES registry (96 species) & spawn_monster() factory
 │   │   ├── loadouts.py              # Extra spell charges per species (enemy casters)
 │   │   ├── <species>.py             # Pure-Python monster/fiend/ooze/critter/chest subclasses
 │   │   ├── mercenary.py             # Hireable Mercenary base + Torvald (Barbarian), Vex (Rogue), Fennick (Hedge-Mage)
@@ -75,6 +75,7 @@ mesa-adventure/
 │   ├── stats.py                     # 4-stat CharacterStats (Strength, Dexterity, Magic, Vitality), allocated points & innate perk resolver
 │   ├── leveling.py                  # Levels 1-99 XP curve, MONSTER_LEVEL_XP table & scaled_monster_xp() fade-out
 │   ├── quests.py                    # Quest, QuestObjective & QuestLog (accept → progress → turn in; persisted)
+│   ├── far_shore.py                 # Southern Chart state: owed / found / voyage unlocked
 │   ├── story_quests.py              # One-time 15-quest chain: specs, pickup sites, NPC story notes, trade / step / turn-in rules
 │   ├── elements.py                  # Spell elements, FAMILY_AFFINITY / SPECIES_AFFINITY weaknesses & resistances, apply_elemental_hit() (Turn Undead / Banish Fiends)
 │   ├── merc_wages.py                # Weekly mercenary wage amounts, countdown settlement & departure lines
@@ -107,6 +108,7 @@ mesa-adventure/
 │
 ├── world/                           # Overworld math, dungeons, interiors, lighting & modular prop libraries
 │   ├── overworld_data.py            # 14 biomes, heightfields, bridges, colliders, landmarks, ore/herb/monster spawns
+│   ├── farshore_data.py / farshore_props.py  # The Far Shore region (chapter 09): heightfield, ground colours, scenery, jetty, sailboats
 │   ├── cemetery_data.py / cemetery_props.py      # Gallowmere Cemetery layout, terrain blend, colliders & gate / static geometry
 │   ├── story_props.py               # Small 3D story pickups with a bobbing glint
 │   ├── overworld_scene.py           # 6x6 terrain chunks, 34u prop batching, distance culling, Faire, camps, clouds
@@ -181,7 +183,7 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 49 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 756 unit tests
+    ├── test_mesa.py                 # Auto-discovers 50 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 761 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (16 smoke tests; excludes `test_story_quests_smoke.py`)
 ```
 
@@ -253,6 +255,7 @@ stateDiagram-v2
 ### Fast-Travel Unwind & Deep-Underground Restriction
 - `fast_travel(biome_key)` (`main.py`) cleanly unwinds **any** active zone before teleporting to `FAST_TRAVEL_SPOTS[biome_key]`: it first exits `"tomb"` if active, then exits `"tavern"` or any registered interior (`self.zones.get(self.current_zone) is not None`, resetting the bell-shrine elevator to `"upper"` if needed).
 - `fast_travel_blocked_reason()` disallows fast travel (both opening `[U]` and calling `fast_travel()`) while deep underground in the **Sunken Undercroft** (`bell_shrine` with `level == "lower"` or while riding the shaft elevator) or inside the **Desecrated Fane** (`active_dungeon_theme == "desecrated_fane"`).
+- It also refuses on the **Far Shore** (only Orlan's ship crosses, so Wizard's Portal is blocked too). `[--biome farshore]` starts there for testing; `START_SPOTS` (`world/overworld_data.py`) is the list of launch points, and `VOYAGE_SPOTS` the ship arrivals.
 
 ### The `World` Duck-Typed Interface
 `ExplorerController`, `CameraRig`, `Monster.update_ai`, and `CombatController` do **not** hardcode `WorldData`. Instead, `MesaUrsinaApp.active_world` returns whichever zone data object is active (`WorldData`, `TombRoomWorldData`, `TavernWorldData`, `LibraryWorldData`, `TempleWorldData`, `FortressWorldData`, or `BellShrineWorldData`). Every zone data class implements the same minimal contract:

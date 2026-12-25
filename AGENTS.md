@@ -24,7 +24,7 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `bed3b42` (`PR #505`, 2026-12-24). The hourly-hosted Live Realm spectator world (`tools/live_realm/`, `wiki/realm.html`) — **756 unit tests, 95 monsters, 98 spells, 436 catalog / 1173 all items, 14 biomes**.
+- **Last Synced `mesa-adventure` Commit:** `a20bbba` (`PR #507`, 2026-12-25). The Far Shore expansion region and Orlan's passage (also #506, the Live Realm price chart) — **761 unit tests, 96 monsters, 98 spells, 436 catalog / 1174 all items, 14 biomes**.
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR. Replace the previous entry; git history keeps earlier syncs.
 
@@ -62,7 +62,7 @@ Use the `diff --stat` output and the matrix below to identify every chapter affe
 | `assets/items/*.py` (incl. `shield_catalog`, `mace_catalog`, `sword_catalog`, `handfoot_catalog`, `cooking_items`, `alchemy_items`), `assets/npcs/vendors.py`, `core/stats.py`, `core/item_requirements.py`, `core/item_sets.py`, `core/economy.py`, `core/market.py`, `core/item_market.py`, `core/auction_house.py`, `ui/merchant_shop_ui.py` | `08-items-randomization-and-economy.md` | `Item` subclasses & catalog breakdown, `ItemRarity` (`Common` → `Sacred`), Diablo-style stat/affix/spell rolling (`rolls.py`), 4-stat character sheet (`Strength`, `Dexterity`, `Magic`, `Vitality`), innate perks, vendor profiles & per-vendor pricing, living market & Treasure Ledger, Crownwatch Auction House, vendor bartering & recharging, 3D tomb floor loot |
 | `core/far_shore.py`, `world/farshore_data.py`, `world/farshore_props.py` | `09-second-world.md` | Far Shore region terrain & scenery, Orlan's voyage, the Southern Chart quest and save state |
 
-**When to create a new chapter (`09-<topic>.md`):** Only split out a new numbered chapter when an entirely new top-level domain lands (as `08-items-randomization-and-economy.md` did for the RPG economy & stat engine). Otherwise, expand the existing `01`–`08` chapters and update `README.md` navigation.
+**When to create a new chapter (`10-<topic>.md`):** Only split out a new numbered chapter when an entirely new top-level domain lands (as `08-items-randomization-and-economy.md` did for the RPG economy & stat engine). Otherwise, expand the existing `01`–`09` chapters and update `README.md` navigation.
 
 ### Step 3 — Read Actual Source Definitions & Query Live Counts
 Never rely on commit messages alone. Read the changed Python modules in `../mesa-adventure` (`git -C ..\mesa-adventure show <sha>` or direct file reads) to verify exact field names, types, defaults, and method signatures.

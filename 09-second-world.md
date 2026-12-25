@@ -7,7 +7,7 @@
 - One world, one save, one economy. The Far Shore is a 300×300u rectangle centred on `x = 2000`; the realm spans `x = -230..230`. Nothing is computed between them and nobody can walk or swim across.
 - Navigator Orlan sails the player both ways, once the lost chart is returned (§C). There is no level lock; the content is tuned for 60+. Fast travel and Wizard's Portal do not cross, camps offer no teleport, and the Blood Moon raises nothing there. A KO on the far side wakes you on the beach.
 - The region has its own heightfield, water and ground colours (`world/farshore_data.py`). `overworld_data` terrain queries hand off to it by `x`, so existing callers are unchanged.
-- Scenery, terrain and monster rigs already stream by distance, so nothing needs unloading.
+- Scenery, terrain and monster rigs already stream by distance, so nothing needs unloading. None of the region's scenery (grass, bones) is solid.
 
 ## B. Landscape: First Slice
 
