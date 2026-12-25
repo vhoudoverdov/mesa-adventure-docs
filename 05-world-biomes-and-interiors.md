@@ -60,7 +60,7 @@ The overworld follows `WorldCalendar.season`; `--season` previews a look without
 ### Atmosphere & Lighting (`world/atmosphere.py`)
 - `_SKY_KEYS` (`L32`) defines 9 keyframed hours across `0.0..24.0` for zenith, mid-sky, horizon, sun RGB, ambient RGB, fog RGB, star alpha, and night amount.
 - `_BIOME_MODS` (`L48`) multiplies sky/sun/ambient/fog RGBs and interpolates `(fog_near, fog_far)` smoothly using `biome_weight_map(px, pz)`—so walking from sunny Golden Prairie into shaded Dark Forest (`fog_range = (24, 82)`) gradually dims the canopy and pulls in woodland mist without any pop!
-- **Sun shadows (PRs #496–#498):** a `44u` frustum (`SHADOW_FILM_SIZE`) over a `512px` map (`SHADOW_MAP_SIZE`) follows the player. To keep edges from crawling, `snap_to_shadow_texels` moves it in whole light-space texels and `quantize_light_dir` turns the light in `SHADOW_SUN_STEP_DEG` (`1°`) steps; the lit shader offsets its lookup along the normal against striped self-shadowing. `sun_light` is a `_SunLight`, which ignores Ursina's delayed `.shadows` write.
+- **Sun shadows (PRs #496–#498, `[F2]` toggle #502):** `AtmosphereController.set_shadows()` applies the saved `PlayerProfile.sun_shadows` setting; indoor zones have no shadow caster either way. When on, a `44u` frustum (`SHADOW_FILM_SIZE`) over a `512px` map (`SHADOW_MAP_SIZE`) follows the player. To keep edges from crawling, `snap_to_shadow_texels` moves it in whole light-space texels and `quantize_light_dir` turns the light in `SHADOW_SUN_STEP_DEG` (`1°`) steps; the lit shader offsets its lookup along the normal against striped self-shadowing. `sun_light` is a `_SunLight`, which ignores Ursina's delayed `.shadows` write.
 
 ---
 
@@ -135,7 +135,7 @@ To avoid one-off blocky geometry and keep draw calls batched at zero runtime cos
 - **`world/candle_props.py`**: 5 compact 2–4 taper votive cluster variants (`duo_lean`, `trio_huddle`, `trio_stub`, `quartet_altar`, `duo_tall`), shared upright flickering flames (`spawn_candle_flames`, `animate_candle_flames`), and **The Waxen Monolith** (`add_waxen_monolith`, 8-hue amalgamated wax pillar with 22 fused ribs & 28 tapers).
 - **`world/bottle_props.py`**: 10 stoppered glass vessel styles (`round_elixir`, `tall_wine`, `squat_jug`, `slender_vial`, `broad_flask`, `teardrop_draught`, `crystal_decanter`, `gourd_pot`, `apothecary_jar`, `tall_flagon`) deployed to the Grand Merchant Faire & Pinecrest Inn back-bar.
 - **`world/statue_props.py`**: 5 Orthodox polychrome sanctuary statue varieties (`hierarch_blessing`, `monk_scroll`, `martyr_cross`, `seraph_orans`, `censer_deacon`) × 4 stained-glass church palettes (`crimson`, `sapphire`, `emerald`, `ochre`), ~`1.5u` tall with gilded halos.
-- **`world/cross_stitch_art.py`**: 6 procedural woven-Aida-linen + raised `X`-stitch country samplers (`fruit_bowl`, `country_cottage`, `woodland_birds`, `meadow_pasture`, `orchard_harvest`, `songbird_wreath`) mounted on single quads inside 4-rail carved oak frames (`mount_cross_stitch_frame`) for zero Z-fighting.
+- **`world/cross_stitch_art.py`**: 6 procedural woven-Aida-linen + raised `X`-stitch country samplers (`fruit_bowl`, `country_cottage`, `woodland_birds`, `meadow_pasture`, `orchard_harvest`, `songbird_wreath`) mounted on single quads inside 4-rail carved oak frames for zero Z-fighting.
 - **`world/fog_gate.py`** & **`world/tomb_exteriors.py`**: Shared swirling fog-gate / glyph-monolith Panda3D textures and reusable dungeon portal exteriors shared between `overworld_scene.py` and `wiki/export.py`.
 - **`world/fountain_props.py`**: reusable two-half stone fountain: `emit_fountain_stone(box, ...)` bakes the static basin into the scene's batched chunks, while a small animated water rig (unlit shader, cheap bobbing/ripple Entities) is spawned and culled separately. Authored at scale 1.0 (~2.8u basin) and scaled uniformly; variants include two-tier, single-tier and a wall-mounted lion-mask fountain.
 - **`world/castle_garden.py`**: Crownwatch's sealed, purely scenic Royal Garden behind the castle's rear (+X) facade (gravel terrace, topiary, rose arbour, fountain plaza, parterres with pink-blossom trees, yew hedges, lion-mask wall fountain, iron-grille side windows; updated in PR #375). `emit_castle_garden(box, ...)` emits static geometry through a `box()` callback and returns the fountain specs for `fountain_props`; one solid `BoxCollider` (`garden_collider`, with `garden_core_collider`) keeps the player out. The keep's oak postern door is a placeholder; there is no interior access yet.
@@ -165,7 +165,7 @@ A split-rail fenced bed in a sandy Emerald Valley clearing southeast of the inn 
 ## 5. Recipes
 
 ### Recipe A: Adding Static Props or a Landmark to an Existing Biome
-1. **Visual Geometry (`world/overworld_scene.py`):** Inside `WorldScene._populate_props()`, fetch the chunk batch parent via `lit = self._static_parent(px, pz, emissive=False)` (and `unlit = self._static_parent(px, pz, emissive=True)` for glowing lanterns/windows) and spawn `Entity(parent=lit, model="cube", position=..., scale=..., color=color.rgb32(...))`. It will automatically bake into 1 GPU draw call!
+1. **Visual Geometry (`world/overworld_scene.py`):** Inside the matching `WorldScene._props_<biome>()` method (called in order by `_populate_props()`), fetch the chunk batch parent via `lit = self._static_parent(px, pz, emissive=False)` (and `unlit = self._static_parent(px, pz, emissive=True)` for glowing lanterns/windows) and spawn `Entity(parent=lit, model="cube", position=..., scale=..., color=color.rgb32(...))`. It will automatically bake into 1 GPU draw call!
 2. **Solid Collision (`world/overworld_data.py`):** If the player shouldn't walk through the prop, append `self.colliders.append(CircleCollider(px, pz, radius))` in `WorldData._populate_world()` **before** `self._rebuild_collider_grid()` runs.
 3. **Discovery Banner & Map Pin (`world/overworld_data.py`):** Append `self.landmarks.append(Landmark("unique_id", "Display Name", "biome_id", px, pz, trigger_radius))` so approaching it awards landmark discovery and shows it on the map and Explorer's Guide!
 
@@ -180,7 +180,7 @@ Touch these 6 files in order:
    - Add landmarks, colliders, `overworld_nodes` (ores), `overworld_herbs`, and `overworld_monsters` in `WorldData._populate_world()`.
 2. **`world/overworld_scene.py`**:
    - Add terrain vertex color blending for `w["newbiome"]` inside `_build_terrain_chunks()`.
-   - Populate signature trees/structures around `NEWBIOME_CENTER` inside `_populate_props()`.
+   - Populate signature trees/structures around `NEWBIOME_CENTER` in a new `_props_<biome>()` method called from `_populate_props()`.
 3. **`world/atmosphere.py`**:
    - Add `"newbiome": {"sky": ..., "sun": ..., "amb": ..., "fog": ..., "fog_range": (40.0, 135.0)}` to `_BIOME_MODS` (`L48`).
 4. **`ui/map_ui.py`**:
@@ -195,11 +195,11 @@ Touch these 6 files in order:
 
 ### Recipe C: Creating a New Peaceful Enterable Building (Modeled on `Temple`)
  Crownwatch Temple (`world/temple_data.py` + `world/temple_scene.py`) is the cleanest reference (~290 lines total):
-1. **Create `world/<building>_data.py`:** Implement `<Building>WorldData` with `sample_ground(x, z)`, `resolve_collisions(x, z, player_radius)`, `is_near_exit(x, z)`, `find_nearby_npc(x, z)`, and `camera_bounds_for_pos(x, y, z)`.
+1. **Create `world/<building>_data.py`:** Implement `<Building>WorldData` with `sample_ground(x, z)`, `resolve_collisions(x, z, player_radius)` (rectangular halls call `resolve_hall_collisions` in `world/hall_collision.py`), `is_near_exit(x, z)`, `find_nearby_npc(x, z)`, and `camera_bounds_for_pos(x, y, z)`.
 2. **Create `world/<building>_scene.py`:** Build static walls/floor/roof into `lit_b` and `unlit_b`, call `_batch_bucket(...)` (2 draw calls total!), implement `update(time_s, time_of_day, show_ui)` and `set_active(active: bool)`.
 3. **Place Exterior & Door Trigger in `world/overworld_data.py` & `overworld_scene.py`:** Add `<BUILDING>_EXTERIOR_CENTER`, exterior colliders + landmark, `is_near_<building>_entrance(px, pz)`, `<building>_exit_pos()`, and build the exterior façade in `WorldScene._populate_props()`.
 4. **Wire into `main.py`:**
    - Instantiate `self.<building>_data` and `self.<building>_scene` in `MesaUrsinaApp.__init__`.
    - Add `"<building>"` to `is_indoor_safe_zone` (`L281`) and `active_world` (`L284`).
    - Add `enter_<building>()` and `exit_<building>()` (copy `enter_temple` / `exit_temple` at `L683–L731`).
-   - Add `[F]` door checks in `_handle_contextual_action()` and `_compute_contextual_hint()`, plus an `elif self.current_zone == "<building>":` render branch in `update()` (`L2102`).
+   - Add `[F]` door checks in `_handle_contextual_action()` and `_compute_contextual_hint()`, plus a `_tick_zone_<building>` method dispatched from `_tick_zone()`.

@@ -56,7 +56,9 @@ All five share the exact same UX pattern via `PadlockToggleButton`:
 ## 2. Save File Persistence (`core/save_data.py` & `PlayerProfile`)
 
 - **Save Path:** `~/.mesa-adventure/save.json` (`C:\Users\<user>\.mesa-adventure\save.json` on Windows). Pass `--no-save` on the CLI to run without reading or writing `save.json`.
-- **Atomic Crash-Safe Write (`save_profile`, `L26`):** Writes pretty-printed JSON to `save.tmp` first, then calls `tmp.replace(path)` so a power loss or crash mid-write can never corrupt `save.json`.
+- **Atomic Crash-Safe Write (`save_profile`, `L26`):** Writes compact JSON to `save.tmp` first, then calls `tmp.replace(path)` so a power loss or crash mid-write can never corrupt `save.json`.
+- **Unreadable saves are never overwritten silently:** if `load_profile` fails, the file is copied to `save.unreadable-YYYYmmdd-HHMMSS.json` and the player is told (`PlayerProfile.load_warning`). If the copy also fails, `save_blocked` stops `save_profile` from writing.
+- **Write cadence:** `persist()` throttles disk writes to once per second; `persist(flush=True)` writes at once.
 - **Current Top-Level JSON Schema (`PlayerProfile.to_dict`, `assets/professions/core.py` L202):**
   ```json
   {
@@ -74,6 +76,7 @@ All five share the exact same UX pattern via `PadlockToggleButton`:
     "inventory": { "active_bag_idx": 0, "bags": [ ... ] },
     "currency": { "total_copper": 142 },
     "show_enemy_health_bars": false,
+    "sun_shadows": true,
     "owned_tavern_room": null,
     "inn_stash": { "active_bag_idx": 0, "bags": [ ... ] },
     "no_vacancy_hours_remaining": 0.0,
