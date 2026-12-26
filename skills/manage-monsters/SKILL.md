@@ -30,6 +30,10 @@ Monster 3D rigs are organized by runtime `Monster.family` inside `assets/monster
 4. **Spawning:**
    - **Overworld:** Add spawns in `WorldData._register_layout()` (`world/overworld_data.py`) and set `native_biomes = ("<biome_id>",)` on the class.
    - **Dungeons:** Wire into theme room rosters in `world/tomb_dungeon.py` (ensure `indoor_allowed = True` if subclassing `Beast`/`Critter`).
+5. **Bestiary Card & Holographic Edition (Card Ecosystem):**
+   - Every new creature/boss/mercenary species (anything in `MONSTER_TYPES` other than `loot_chest`) MUST have an associated **Bestiary Card** and **Holographic** version integrated into the card ecosystem:
+     - Add its `(Element, power 1..9, rarity, base_value_copper, short_name, region_hint)` entry to `_SPECIES_DATA` in `core/card_catalog.py`. Its ultra-rare Holographic edition (`25×` trade value, real-life ink-over-foil shimmer), lazy tradeable `MonsterCardItem`s (`card_<species_id>` / `card_<species_id>_holo`), monster drop rolls, Explorer trade stashes, and hourly `CardMarket` emergence supply/demand integrate automatically from `CARD_CATALOG`.
+     - Add a matching **20×20 Style C2 woodblock pixel sprite** in the appropriate family module under `core/card_sprites/` (`undead.py`, `fiends_oozes.py`, `beasts_critters.py`, or `humanoids.py`) using `PALETTE` tokens from `core/card_sprites/palette.py`.
 
 ## Modifying an Existing Monster & Key Invariants
 - **`Monster.alive` is read-only (`self.hp > 0`).** To kill/despawn, set `m.hp = 0` and `m.removed = True` — never assign `m.alive = False`.
@@ -42,9 +46,9 @@ Monster 3D rigs are organized by runtime `Monster.family` inside `assets/monster
    ```powershell
    .venv\Scripts\python.exe -m wiki.export
    ```
-2. Add/update unit tests in `tests/test_monsters_companions.py` and run targeted checks:
+2. Add/update unit tests in `tests/test_monsters_companions.py` and run targeted checks (including `tests/test_card_game.py` to verify card catalog, Holo valuation, and 20×20 sprite coverage):
    ```powershell
-   .venv\Scripts\python.exe -m unittest -q -f -b tests/test_monsters_companions.py
+   .venv\Scripts\python.exe -m unittest -q -f -b tests/test_monsters_companions.py tests/test_card_game.py
    .venv\Scripts\python.exe -m unittest -q -f -b -k undefined_names tests/test_living_world_tooling.py
    ```
    *(If modifying existing spawn counts, check `Select-String -Path tests\*.py -Pattern '<species_id>'`.)*
