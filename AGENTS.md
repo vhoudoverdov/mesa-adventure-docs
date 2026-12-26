@@ -24,7 +24,7 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 To ensure incremental updates capture **every** architectural and content change without re-auditing the entire codebase from scratch, this file tracks the exact `../mesa-adventure` commit currently reflected by the handbook.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `a20bbba` (`PR #507`, 2026-12-25). The Far Shore expansion region and Orlan's passage (also #506, the Live Realm price chart) — **761 unit tests, 96 monsters, 98 spells, 436 catalog / 1174 all items, 14 biomes**.
+- **Last Synced `mesa-adventure` Commit:** `af3ea2f` (`PR #516`, 2026-12-25). Old Cinderstead outdoor cursed-city dungeon (`cinder_city`), Cultist demon-summoner, Leap/Blink tomb vaults (#513), Vermilion Knight Regalia set & Mercenary Errands tab (#512), Hearthwind Camp & Ember Savannah wildlife (#509–#510), Live Realm chronicle tabs (#508), Chain Lightning multi-target & Umbral Field rework (#514–#515) — **791 unit tests, 101 monsters, 98 spells, 441 catalog / 1185 all items, 14 biomes**.
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR. Replace the previous entry; git history keeps earlier syncs.
 

@@ -4,7 +4,7 @@ This chapter documents the RPG item taxonomy (`assets/items/`), Diablo II-inspir
 
 ---
 
-## 1. Item Taxonomy & 436-Item Catalog
+## 1. Item Taxonomy & 441-Item Catalog
 
 All items inherit from `Item` (`assets/items/base.py`) and are aggregated into `ITEM_CATALOG` (`assets/items/catalog.py`):
 
@@ -55,14 +55,14 @@ classDiagram
     Item <|-- ProfessionToolItem
 ```
 
-### Live Catalog Breakdown (`436` `ITEM_CATALOG` items / `1174` `all_items_catalog()` total)
+### Live Catalog Breakdown (`441` `ITEM_CATALOG` items / `1185` `all_items_catalog()` total)
 | Module | Contents | Count |
 | :--- | :--- | :---: |
 | `assets/items/catalog.py` | Historical 1H/2H Swords (Short Sword, Estoc, Falchion, Tulwar, Shamshir, Longsword, Claymore, Zweihander), Tundra Gothic Axe, **Paired Finesse Daggers** (`TwinDaggersItem` + Renowned `Whispersteel Twin Dirks` & Sacred `Eclipse-Fang Twin Daggers`), **1H Crossbows & Slingshot + 50-round Ammo bundles** (`ExplorerCrossbowItem`, Renowned `Gilded Windlass Crossbow`, Sacred `Catacomb Siege Arbalest`, `HedgerowSlingshotItem`, `CrossbowBoltsItem`, `SlingshotPelletsItem`), Simple Wooden Staff, Cantor's Apprentice Stave, Profession Tools (Pickaxe, Fishing Rod), `FragmentOfDeadStarItem` | 23 |
 | `assets/items/shield_catalog.py` | **22 medieval shields** across Common/Magic/Renowned/Sacred incl. signature Forestman's Shield & 2 Sacred endgame bulwarks (`Item > Armor > Shield`; off-hand armor, not weapons); 5 vendor-stocked by Toren | 22 |
 | `assets/items/sword_catalog.py` | 30 spec-driven swords from medieval forms (10 Common, 10 Magic, 6 Renowned, 4 Sacred); each pins level + stat requirements (`CatalogSwordItem.requirements`) and a parametric `SwordVisual` (icon, held mesh and Wiki diorama are generated, no per-sword art). Common + Magic are vendor-sold; Renowned/Sacred are drop-only. A minority can roll an **elemental edge** (see below) | 30 |
 | `assets/items/mace_catalog.py` | **32 maces** (Common/Magic/Renowned/Sacred) from 17 historical forms + 2 Sacred clerical/bastion relics; 12 vendor-eligible (Garrick stocks 5 at a time); magic+ maces roll **beneficial or holy** (Holy Bolts, Smite) spell charges | 32 |
-| `assets/items/armor_catalog.py` | 80 foundational Common medieval armor pieces across 8 categories (Caster/Leather/Fighter × Head/Chest/Legs) | 80 |
+| `assets/items/armor_catalog.py` | 85 foundational Common medieval armor pieces across 8 categories (Caster/Leather/Fighter × Head/Chest/Legs) plus the 5-piece **Vermilion Knight Regalia** set (PR #512) | 85 |
 | `assets/items/trinket_catalog.py` | 10 necklaces + 10 charms inspired by historical amulets | 20 |
 | `assets/items/pet_catalog.py` | **6 cosmetic familiar charms** (`PetCharmItem`, `subtype="pet"`): two Common vendor charms, Truffle Piglet Figurine (60c) and Pocket Dragonling Scale (220c). Click-to-summon, never equipped (`equip_slot_key` returns `None`, so they never take a charm slot, roll affixes or sockets). Merchant Vespera keeps both on the shelf (`always=`); Quill Marrowmere's `subtypes` include `"pet"`; the Cinderstead Fence can roll them. The third, the **Azure Whelp Scale** (Sacred as prestige only: no affix or socket rolls), is `drop_only` and lives in `DROP_ONLY_PET_CATALOG`, outside `ITEM_CATALOG` (in `all_items_catalog()`, so `get_item` resolves it). Its only sources are a kill drop (`core.pets.roll_familiar_drop`, 1 in `FAMILIAR_DROP_ODDS = 2000` XP-awarding kills, never chests) and a rare Auction House listing (`AuctionHouse._maybe_list_familiar`, 1 in `FAMILIAR_LIST_ODDS = 400` per hour, one at a time, buyout 1.5x value). It never becomes a ledger treasure, reaches the Fence or a vendor's finds. Three **rare vendor familiars** (`PetSpec.vendor_odds > 0`, `RARE_PET_CATALOG`, also outside `ITEM_CATALOG`): Snowbell Charm (1 in 8), Inkfeather Quill (1 in 10) and Wyrdstone Sliver (1 in 25, Sacred). Behaviour lives in `core/pets.py` (chapter 02) | 2 vendor + 1 drop-only + 3 rare vendor |
 | `assets/items/magic_catalog.py` | **107 Magic, Renowned & Sacred items** (`59` Magic + `34` Renowned + `14` Sacred, spanning up to `L80`): **38 magic staves** (incl. 25 wands/distaves/divining & blasting rods + Tier V–VIII Renowned/Sacred staves), **50 magic/renowned/sacred armors** (incl. 4 Bard-themed leather pieces: *Feathered Minstrel Cap*, *Troubadour's Brigandine*, *Merry Outlaw's Hose*, *Silver-Tongued Doublet*), **16 magic/renowned/sacred trinkets** (incl. 5 Bard-only **Musical Instruments** — *Traveler's Lyre*, *Woodland Panpipes*, *Minstrel's Lute*, *Silver-Strung Cittern*, *Gilded Court Harp* — occupying the `trinket:charm` slot, rolling Song spells exclusively, and sold sparingly at Merchant Vespera with a 1-per-rotation cap), and **3 Arcane Edge swords** (vendor-sold Magic & Tier V–VI Renowned Masterwork gold sinks; Sacred relics are drop & Auction House exclusive) | 107 |
@@ -73,7 +73,7 @@ classDiagram
 | `assets/items/hide_items.py` | 3 animal hides (`HideItem`, `hide_small_pelt` / `hide_wolf_pelt` / `hide_bear`, `category="material"`, `subtype="hide"`, raw value 16 / 40 / 60c), merged lazily into `all_items_catalog()`; from beast kills, leather salvage, supply runs and explorer barter, never in shops or chests | *(lazy: 3)* |
 | `assets/items/quest_items.py` | 17 story quest items (`QuestItem`, `quest_*`, `category="quest"`, no coin value), Orlan's Southern Chart (`quest_sea_chart`, chapter 09) and the **Charm of the Last Light** quest reward (Renowned charm, never vendor-sold), merged lazily into `all_items_catalog()`; never in shops, chests or loot (chapter 04) | *(lazy: 19)* |
 | `assets/items/handfoot_catalog.py` | **56 hands/feet armor pieces** (28 gloves + 28 boots; per slot 16 Common, 6 Magic, 3 Renowned, 3 Sacred across Caster/Leather/Fighter) as `ArmorSpec`/`MagicArmorSpec` data with pinned icon variant + RGB tint | 56 |
-| **`ITEM_CATALOG` total** (`all_items_catalog()` = **`1174`**) | | **436** |
+| **`ITEM_CATALOG` total** (`all_items_catalog()` = **`1185`**) | | **441** |
 
 > **Icon variants:** armor class/slot, staves, necklaces and charms each pick one of 20 2D icon variants from a stable hash of the item id (`core/icon_variants.py`). Items may instead **pin** a variant and carry an RGB tint: `with_icon_pinned_variant(icon_key, variant, tint)` emits `<base>@<n>!<rrggbb><rrggbb>` (primary + accent, 12 hex digits; `split_icon_tint()` / `split_icon_variant()` parse it). The hands/feet catalog uses this (`icon_variant = 1 + (idx*7+2) % 19`, `icon_tint = (primary_rgb, accent_rgb)`) so 50 items get distinct 2D art from the 20 `armor_<class>_<hands|feet>` silhouettes.
 
