@@ -162,6 +162,12 @@ A split-rail fenced bed in a sandy Emerald Valley clearing southeast of the inn 
 - **Gate:** the cemetery's mechanic turned to face west (`WorldData.set_garden_gate`, `gate_leaf_yaw`). It starts shut, is not saved and will not close on someone inside the swing.
 - **Crop:** `WorldScene.sync_garden` rebuilds the plant only when the herb or growth stage changes.
 
+### Old Cinderstead — The Cursed Ward (`world/cinder_city_data.py`, `world/cinder_city_scene.py`, PR #516)
+A continuous ~116u × 140u **outdoor cursed-city dungeon** (`zone_id = "cinder_city"`, `--cinder-city`) entered via Watchman Malachi and Silas Knell's occult Wyrdstone ritual circle at Cinderstead Outskirts (`CINDER_RITUAL_POS`). Registered as a lazy `ZoneSpec(is_safe_zone=False, unload_on_exit=True)` so zero GPU memory is allocated until entry and all Panda3D buffers flush on exit.
+- **Six interconnected outdoor districts:** South Gate & Ritual Landing (`y = 0.0`, guarded by an interactable swinging wrought-iron **Quarantine Gate** at `z = 9.5`), Tanner's Row & The Shambles (`y = 0.0`), The Weeping Square (`y = 0.0`, Mini-Boss: Magistrate Vane), Wyrd-Canal Causeway & Apothecary's Yard (`y = 0..1`), Bell-Tower Commons (`y = 2.0`, Mini-Boss: Alchemist-Reaver Korvath), and Comet Basilica Plaza (`y = 3.0`, Final Boss: Lord-Mayor Haldrin + North Return Ritual).
+- **Verticality & See-Inside Ruins:** Uses side-by-side `CityWalkRect` unions (no stacked `(x, z)` floors), 44u chunked static batching (`batch_static_bucket`), staggered running-bond masonry/planking, 5 enterable ruined-house ambush alcoves, and 3 exposed second-story timber lofts (`LOFT_HEIGHT = 2.25u`, `is_isolated_location`) whose treasure chests require **Leap** to reach (matching the **Leap/Blink tomb vaults & perched side-room enemies** added to `world/tomb_dungeon.py` in PR #513).
+- **City Fog-of-War & Minimap (`ui/map_ui.py`):** 4u-cell fog-of-war (`explored_cells`, `discovered_districts`), full city map (`FullMapOverlay.open_city_map`), and draggable `CinderCityMiniMap` cycled via `[M]`.
+
 ---
 
 ## 5. Recipes
