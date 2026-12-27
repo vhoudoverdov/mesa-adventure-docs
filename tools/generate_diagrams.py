@@ -188,10 +188,11 @@ def collect_live_metrics(game_repo: Path) -> dict[str, Any]:
     em = EmergenceManager(seed=1)
     sub_sims = [
         k for k in (
-            "market", "ecology", "item_market", "virtual_explorers", "guilds",
+            "market", "ecology", "item_market", "card_market", "virtual_explorers", "guilds",
             "living_dungeons", "astral", "weather_fronts", "work_orders",
             "inn_stations", "world_event_sim", "blood_moon", "caravans",
-            "pantry", "records",
+            "black_market", "factions", "careers", "far_shore_sim",
+            "rumors", "festivals", "world_scars", "pantry", "records",
         )
         if hasattr(em, k)
     ]
