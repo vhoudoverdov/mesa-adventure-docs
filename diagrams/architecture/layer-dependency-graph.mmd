@@ -1,39 +1,39 @@
-%% Auto-generated from mesa-adventure@af3ea2f (2026-12-25) via tools/generate_diagrams.py
+%% Auto-generated from mesa-adventure@357b4b9 (2026-12-26) via tools/generate_diagrams.py
 flowchart TB
   subgraph URSINA["Ursina 3D & UI Layer (GPU / Offscreen OpenGL)"]
     main["main.py (2 mod)"]
-    ui["ui/ (37 mods)"]
-    world_scene["world/*_scene & *_props (41 mods)"]
+    ui["ui/ (39 mods)"]
+    world_scene["world/*_scene & *_props (42 mods)"]
     assets_vis["assets/*/visuals (25 mods)"]
   end
   subgraph PURE["Pure-Python Engine-Agnostic Layer (0 ursina/panda3d imports)"]
-    core["core/ (60 mods)"]
+    core["core/ (77 mods)"]
     world_data["world/*_data & tomb_dungeon (17 mods)"]
     a_combat["assets/combat (2 mods)"]
     a_monsters["assets/monsters (95 mods)"]
     a_magic["assets/magic (3 mods)"]
     a_weapons["assets/weapons (2 mods)"]
-    a_items["assets/items (22 mods)"]
+    a_items["assets/items (23 mods)"]
     a_prof["assets/professions (8 mods)"]
     a_npcs["assets/npcs (5 mods)"]
     wiki["wiki/ headless exporter (2 mods)"]
   end
   a_monsters -->|37| a_magic
+  core -->|19| a_items
+  ui -->|19| core
   world_scene -->|19| world_data
-  core -->|17| a_items
-  ui -->|17| core
   assets_vis -->|14| a_monsters
   a_monsters -->|13| a_weapons
-  a_items -->|10| core
+  a_items -->|11| core
+  world_scene -->|11| core
   ui -->|10| a_items
-  world_scene -->|10| core
   world_scene -->|9| assets_vis
   core -->|8| a_prof
   world_data -->|8| a_npcs
   assets_vis -->|7| world_scene
+  core -->|7| a_npcs
   a_prof -->|6| core
   assets_vis -->|6| a_prof
-  core -->|6| a_npcs
   ui -->|6| a_prof
   assets_vis -->|5| core
   a_npcs -->|4| core
@@ -58,6 +58,7 @@ flowchart TB
   a_npcs -->|2| a_prof
   a_npcs -->|2| world_data
   assets_vis -->|2| a_npcs
+  core -->|2| a_monsters
   main -->|2| a_items
   main -->|2| assets_vis
   main -->|2| core
@@ -77,6 +78,7 @@ flowchart TB
   a_magic -->|1| a_monsters
   a_magic -->|1| core
   a_monsters -->|1| a_items
+  a_monsters -->|1| world_data
   a_prof -->|1| a_magic
   assets_vis -->|1| a_combat
   assets_vis -->|1| a_magic
@@ -84,7 +86,6 @@ flowchart TB
   a_weapons -->|1| a_items
   a_weapons -->|1| a_magic
   a_weapons -->|1| core
-  core -->|1| a_monsters
   core -->|1| world_data
   core -->|1| world_scene
   main -->|1| a_combat

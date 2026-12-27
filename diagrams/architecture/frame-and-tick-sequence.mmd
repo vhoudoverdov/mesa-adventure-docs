@@ -1,4 +1,4 @@
-%% Auto-generated from mesa-adventure@af3ea2f (2026-12-25)
+%% Auto-generated from mesa-adventure@357b4b9 (2026-12-26)
 sequenceDiagram
   participant Loop as MesaUrsinaApp.update() [60 Hz]
   participant Scene as World/Scene & Culling [~10 Hz]
@@ -15,7 +15,7 @@ sequenceDiagram
     Loop->>Emerg: pairwise critter/predator & campfire reactions (<=35u)
   end
   opt Hourly zero-GPU world clock tick
-    Loop->>Emerg: tick_game_hours(dt) across 15 pure-Python sub-sims
+    Loop->>Emerg: tick_game_hours(dt) across 23 pure-Python sub-sims
     Emerg-->>UI: SILENCE RULE: zero toasts (surfaces via Chronicle, rumors, NPC remarks)
     Emerg->>UI: Exception: drain Auction House won/lost/sold -> main._update_auction_events
   end
