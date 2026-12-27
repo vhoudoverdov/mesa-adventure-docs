@@ -37,7 +37,7 @@ mesa-adventure/
 │   │   ├── base.py                  # Weapon ABC -> MeleeWeapon / RangedWeapon / MagicWeapon + Shield + WEAPON_CATALOG
 │   │   └── __init__.py
 │   ├── magic/
-│   │   ├── spells.py                # SpellRank (Apprentice→Wizard), MagicProjectile, GroundHazard, ChanneledBeam, Summon/Lock/Affliction/Song spells, 98 spells, SpellSlot
+│   │   ├── spells.py                # SpellRank (Apprentice→Wizard), MagicProjectile, GroundHazard, ChanneledBeam, Summon/Morph/Lock/Affliction/Song spells, 100 spells, SpellSlot
 │   │   ├── arsenal.py               # Frost/Earth/Shadow/Arcane lines, heals, support spells, extra wards
 │   │   └── __init__.py
 │   ├── monsters/
