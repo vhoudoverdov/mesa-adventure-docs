@@ -280,9 +280,9 @@ Owned by `ItemMarket` (`item_market.auction`), zero-GPU and hourly, turning the 
 * **Mercenary Supply Runs & Trade Caravans (`core/caravans.py`):** Captain Vane dispatches 4h ecology-scaled Supply Runs (180c) and 6h market/raider/weather-scaled Trade Caravans (350c; hired merc halves ambush risk). Both include the hide route `taiga_hides` (Taiga Pelt Sled) and timber route `forest_timber` (Dark Forest Timber Wain).
 * **Standing Passive Income Holdings (`core/passive_holdings.py`, key `"holdings"`, PR #531):** `EmergenceManager.holdings` (`PassiveHoldingsSim`) runs 5 silent hourly/weekly passive investments (Chronicle only, collected via `HoldingsLedgerUI`):
   * **Trade Charters** (Captain Vane, `2,000c`/share, max 3/route, `80%` sellback): weekly dividends scale with `FrontierOutpostsSim.caravan_risk_multiplier` and `MarketSim.index`; a risk-scaled `crc32` convoy ambush roll can cut a week's payout to a quarter.
-  * **Guild Stakes** (Auctioneer Counting House, `1,500c`/stake, max 4/guild, `80%` sellback): weekly dividends follow `GuildSim.ranked_guilds()`, `+25%` for the reigning champion guild, and `+10%` if the guild sponsors one of the player's chartered forts.
-  * **Counting House Deposits** (Auctioneer Counting House, cap `50,000c`, face-value withdrawal): weekly interest follows `FrontlineEffects.tier` (`1.5%` in `realm_secured` down to `0.3%` in `frontier_crisis`).
-  * **Sponsored Explorers** (Auctioneer Counting House, `1,000c` for 4 weeks, max 2): weekly base cut (`80`–`140c`) plus bonuses for new `ExplorerCareerSim` milestones (`+175c`) and Realm Deeds (`+2c/deed`).
+  * **Guild Stakes** (Crownwatch Bank, `1,500c`/stake, max 4/guild, `80%` sellback): weekly dividends follow `GuildSim.ranked_guilds()`, `+25%` for the reigning champion guild, and `+10%` if the guild sponsors one of the player's chartered forts.
+  * **Bank Deposits** (Crownwatch Bank, cap `50,000c`, face-value withdrawal): weekly interest follows `FrontlineEffects.tier` (`1.5%` in `realm_secured` down to `0.3%` in `frontier_crisis`).
+  * **Sponsored Explorers** (Crownwatch Bank, `1,000c` for 4 weeks, max 2): weekly base cut (`80`–`140c`) plus bonuses for new `ExplorerCareerSim` milestones (`+175c`) and Realm Deeds (`+2c/deed`).
   * **Kitchen Contract** (Bramwell, `150c`/season): kitchen hands harvest & replant ripe garden beds and net ordinary fish from a ripe inn pond (leaving hybrids and shinies for the player), restocking `InnPantry` and paying higher rates when pantry levels run low. Tests: `tests/test_passive_holdings.py`.
 
 ## 6. Manual Extension Cookbooks
@@ -296,7 +296,7 @@ Owned by `ItemMarket` (`item_market.auction`), zero-GPU and hourly, turning the 
 ### Cookbook B: Adding a New Vendor / Specialty Shop
 1. Define the `VendorProfile` in `assets/npcs/vendors.py` (`_PROFILES`), specifying `categories`, filters (`armor_classes`, `slots`, `subtypes`), `stock_size`, `rotating`, `taste`, `markup`/`buy_bias`, `guild`, and optional `estate`/`craft_inputs`/`craft_rate`.
 2. Define the `TownsfolkNPC` with matching `npc_id` and `shop_id` in `assets/npcs/townsfolk.py`.
-3. For an enterable shop, add a `ShopSite` entry to `SHOP_SITES` (`world/shop_sites.py`) — it reuses the generic `world/shop_hall_data.py` / `shop_hall_scene.py` interior. For a Faire stall, add pavilion props in `_build_medieval_faire()` (`world/overworld_scene.py`).
+3. For an enterable shop, add a `ShopSite` entry to `SHOP_SITES` (`world/shop_sites.py`) — it reuses the generic `world/shop_hall_data.py` / `shop_hall_scene.py` interior. Set `ShopSite.service` only for a counter that sells nothing (the bank's `"bank"` opens its own menu and needs no `VendorProfile`). For a Faire stall, add pavilion props in `_build_medieval_faire()` (`world/overworld_scene.py`).
 4. Run `tests/test_vendors.py` and `tests/test_vendors_smoke.py` to verify shelf determinism, pricing flip guard, and interior nameplate cleanup.
 
 
