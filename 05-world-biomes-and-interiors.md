@@ -51,12 +51,13 @@ The overworld spans `[-230, +230] × [-230, +230]` (`+X` East, `+Z` North). Unli
 - **Dark Forest trees (PR #491):** `_add_dark_forest_tree` builds a flared trunk, forked boughs and a crown of faceted ellipsoid puffs, matching the other broadleaves.
 - **Mushroom Hollow (`world/mushroom_props.py`, PR #494):** caps are flat-shaded surfaces of revolution. Giants are dome, bell or parasol (`giant_shape`), some with a young one (`has_young`); only rim, gills and spots glow. Small ground mushrooms glow all over and stay very low-poly.
 
-### Seasons (`world/season_palette.py`, PRs #491–#492)
+### Seasons & Living-World Ground Marks (`world/season_palette.py`, `world/living_marks_visuals.py`, PRs #491–#492, #530)
 The overworld follows `WorldCalendar.season`; `--season` previews a look without changing the calendar.
 - **Recolouring only:** baked vertex colours are remapped when a chunk loads, so there are no extra draw calls and the disk cache is untouched. `WorldScene.set_season` then rebuilds loaded chunks one per frame.
-- **Looks:** spring is as built; summer deepens leaves; autumn turns broadleaves gold and dries grass; winter bares broadleaf limbs, drops wildflowers, snows the ground and upper evergreen boughs, and shows prairie dry-grass blades.
+- **Looks (enriched in PR #530):** spring adds pink/white broadleaf blossoms; summer deepens leaves; autumn turns broadleaves gold, Dark Forest `woodland` evergreens russet, `village` trees gold, and `marsh`/`reeds` olive/straw while thinning flowers; winter bares broadleaf limbs, drops wildflowers, snows the ground, upper evergreen boughs, and roof/boulder tops tagged with `SNOW_CATCH_ALPHA = 252`.
 - **Critters:** `shelter_for_season` takes butterflies out of the roster in winter and puts them back after.
-- **Invariant:** foliage is recognised by exact colour. Add new foliage colours to the `Foliage` tuples in `overworld_scene.py`. No weather particles or puddles.
+- **Living-World Marks (`world/living_marks_visuals.py`, PR #530):** `LivingMarksVisual.sync` renders zero-light batched 3D marks from `core.world_scars`, `core.festivals`, and `core.weather_fronts`: player-following rain & puddles, 24h World Boss battlefield scars and caravan ambush wrecks (`scar_clusters`), and seasonal festival garlands (`garland_boxes` at `GARLAND_SITES` in Crownwatch, the Faire, and Pinecrest Inn).
+- **Invariant:** foliage is recognised by exact colour. Add new foliage colours to the `Foliage` tuples in `overworld_scene.py`.
 
 ### Atmosphere & Lighting (`world/atmosphere.py`)
 - `_SKY_KEYS` (`L32`) defines 9 keyframed hours across `0.0..24.0` for zenith, mid-sky, horizon, sun RGB, ambient RGB, fog RGB, star alpha, and night amount.

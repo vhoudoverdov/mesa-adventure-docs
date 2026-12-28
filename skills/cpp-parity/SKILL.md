@@ -12,7 +12,7 @@ description: >-
 
 Python is the source of truth. Only touch `mesa-adventure-cpp` when the user asks for it by name. Read `mesa-adventure/AGENTS.md` and `mesa-adventure-cpp-docs/AGENTS.md` first, then only the chapters you need.
 
-**Parity state:** ported through Python `9260d77` (#528, 2026-12-27), C++ `5ef0fcf`. **Update this line at the end of every run**; it is the next run's baseline.
+**Parity state:** ported through Python `8dd28cc` (#529, 2026-12-27), C++ `4bd4040`. **Update this line at the end of every run**; it is the next run's baseline.
 
 ## 1. Scope the gap
 1. `git status` in all four repos. Port **committed Python HEAD only**. Uncommitted edits (in any repo) that you did not make belong to someone else: leave them alone and tell the user they are not ported.

@@ -79,7 +79,7 @@ The first people of the Far Shore live on the north-east edge of the Ember Savan
 
 Ore veins take the Sunstone Masterwork Pickaxe and herbs the Sunstone Botanist's Sickle. The plants and minerals are realm species for now; species native to the Far Shore are a later slice.
 
-**Living-world layer (`core/far_shore_sim.py`, `core/factions.py`, PR #521):** `EmergenceManager.far_shore_sim` runs a zero-GPU hourly Ember Savannah simulation (`waterhole_level` wet/dry cycle, nomadic `herd_sector` drift, dragon restlessness, and cross-sea maritime demand multipliers), while `FactionStandingSim` tracks `hearthwind` clan standing (`Hostile` → `Sworn`) and feeds `#far_shore_rumor#` / `#faction_rumor#` into NPC speech.
+**Living-world layer (`core/far_shore_sim.py`, `core/far_shore_life.py`, `core/factions.py`, PR #521, #530):** `EmergenceManager.far_shore_sim` runs a zero-GPU hourly Ember Savannah simulation (`waterhole_level` wet/dry cycle, nomadic `herd_sector` drift, dragon restlessness, and cross-sea maritime demand multipliers), while `FactionStandingSim` tracks `hearthwind` clan standing (`Hostile` → `Sworn`) and feeds `#far_shore_rumor#` / `#faction_rumor#` into NPC speech. `core/far_shore_life.py` wires the sim onto the live savannah: `sync_wildlife()` migrates Ironhorn herds to `farshore.HERD_HOMES[herd_sector]` and updates Green Dragon restlessness, while `staple_offer()` / `barter_staple()` let Hearthwind clans buy realm staples at `hearthwind_staple_demand`.
 
 **Not in this slice:** physical Hearthwind vendors, quests, hides and fur armour, a place to rest, and fast travel to the camp. Each is a natural next step.
 
