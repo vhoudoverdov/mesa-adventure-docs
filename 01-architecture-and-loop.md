@@ -63,7 +63,7 @@ mesa-adventure/
 │   │   ├── alchemy.py               # 5th (secondary) profession: aspects, 43 PotionSpecs, match_potion(), brew(), make_effect()
 │   │   └── alchemy_visuals.py       # 3D potion flasks for the Catch Book/Wiki (Quintessence glow + motes)
 │   ├── npcs/
-│   │   ├── mmo_sim.py               # WandererProfile (24), SimulatedPlayer, MMOSimulator, ChatMessage
+│   │   ├── mmo_sim.py               # WandererProfile (35), SimulatedPlayer, MMOSimulator, ChatMessage
 │   │   ├── mmo_visuals.py           # 3D explorer rigs, overhead speech bubbles, scrollable draggable Chat panel
 │   │   ├── townsfolk.py             # TownsfolkNPC (Librarians, Cleric, 6 Faire Merchants, Old Halvar, Old Wick, Bog-Witch Maren, Gallowmere necromancers)
 │   │   └── townsfolk_visual.py      # Robed & swamp-hag 3D Townsfolk rigs (books, scepter, lantern, toadstool stave)
@@ -184,7 +184,7 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 59 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 905 unit tests
+    ├── test_mesa.py                 # Auto-discovers 61 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 928 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (20 smoke tests; excludes `test_story_quests_smoke.py`)
 ```
 
