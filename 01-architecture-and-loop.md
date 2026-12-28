@@ -176,6 +176,7 @@ mesa-adventure/
 │   ├── sim_emergence_10yr.py / fuzz_state_persistence.py  # 1,000-day adversarial emergence & 50,000-op save/load state fuzzer
 │   ├── qa/                                       # Game-mechanics audits (run_all.py); quick forms run in the unit suite
 │   ├── sim_story_quests.py          # Headless story-chain playthrough with random misbehaviour (run by hand)
+│   ├── sim_war_table.py             # War Table balance report: practice and real-raid win rates and costs
 │   └── profile_3d_scenes.py         # Offscreen OpenGL 33-zone GeomNode draw-call & 5-cycle teardown leak profiler
 ├── wiki/                            # Auto-generated GitHub Pages 3D Explorer's Guide
 │   ├── export.py                    # Headless exporter (via core/ursina_headless_shim.py) -> wiki/data.json
@@ -183,8 +184,8 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 51 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 791 unit tests
-    └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (16 smoke tests; excludes `test_story_quests_smoke.py`)
+    ├── test_mesa.py                 # Auto-discovers 59 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 905 unit tests
+    └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (20 smoke tests; excludes `test_story_quests_smoke.py`)
 ```
 
 ---
