@@ -102,7 +102,7 @@ mesa-adventure/
 │   ├── season_lease.py              # Season rent shared by the inn's player plots (garden bed, fish pond)
 │   ├── fish_pond.py                 # FishPond: stock wild fish, wait, fish out the bred batch (pure logic)
 │   ├── pond_site.py                 # Dependency-free fish pond footprint & reach
-│   ├── zone_manager.py              # ZoneSpec (scene_factory, loading_label, no_map_toast, on_enter/on_exit, sun_rgb/ambient_rgb) & ZoneRegistry
+│   ├── zone_manager.py              # ZoneSpec (scene_factory, display_name, loading_label, no_map_toast, on_enter/on_exit, sun_rgb/ambient_rgb), ZoneRegistry & resolve_overworld_map_coords()
 │   ├── ursina_headless_shim.py      # Standalone headless Ursina/Panda3D shim (ShimEntity, install_ursina_shim, patch_ursina) shared by wiki/export.py & headless tests
 │   └── updater.py                   # ManualUpdater ([F5] git fetch/pull) & spawn_restarted_game() ([F8])
 │
@@ -133,6 +133,7 @@ mesa-adventure/
 │   ├── cross_stitch_art.py          # Procedural woven-linen + raised X-stitch country sampler textures & frames
 │   ├── tavern_data.py / _scene.py   # Two-story Pinecrest Inn, rooms, doors, NPCs, hearth fire, 3-tier back-bar, cross-stitch art
 │   ├── tavern_dice_visuals.py       # First-person tabletop dice cup & dice 3D visuals
+│   ├── tavern_cards_visuals.py      # Elevated-camera 3D tabletop Bestiary Cards (Pinecrest Inn & overworld makeshift camp tables)
 │   ├── tavern_darts_visuals.py      # First-person dartboard & flying dart 3D visuals
 │   ├── library_data.py / _scene.py  # Crownwatch Library hall, Chronicle lectern, 4 Librarians
 │   ├── temple_data.py / _scene.py   # Crownwatch Temple sanctuary, stained glass, pews, altar, Town Cleric
@@ -156,7 +157,7 @@ mesa-adventure/
 │   ├── ingredient_icons.py / item_icon_variants.py  # Per-species fish/herb icons & 20-variant armor/staff/necklace/charm icons
 │   ├── world_plate.py               # Depth-tested world-space nameplates (hidden behind buildings/tents)
 │   ├── spell_fx_shapes.py          # SINGLE SOURCE OF TRUTH for spell FX geometry/animation shared by player auras & monster auras (fervor cross, arrows, rising rings, orbit motes, frozen clock)
-│   ├── map_ui.py                    # FullMapOverlay, OverworldMiniMap (draggable), TombBlockMiniMap (draggable)
+│   ├── map_ui.py                    # FullMapOverlay, OverworldMiniMap (draggable), TombBlockMiniMap (draggable) & indoor clock/phase pill (`indoor_clock_phase_style`)
 │   ├── story_note_ui.py             # StoryNoteUI: story offer / turn-in / trade window
 │   ├── letter_ui.py                 # LetterUI: full-size reading view for story letters and notes
 │   ├── tab_focus.py                 # TabFocus: which tabbed window [Tab] drives (engine-agnostic)
@@ -184,7 +185,7 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 61 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 928 unit tests
+    ├── test_mesa.py                 # Auto-discovers 63 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 940 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (20 smoke tests; excludes `test_story_quests_smoke.py`)
 ```
 
