@@ -178,14 +178,14 @@ mesa-adventure/
 │   ├── qa/                                       # Game-mechanics audits (run_all.py); quick forms run in the unit suite
 │   ├── sim_story_quests.py          # Headless story-chain playthrough with random misbehaviour (run by hand)
 │   ├── sim_war_table.py             # War Table balance report: practice and real-raid win rates and costs
-│   └── profile_3d_scenes.py         # Offscreen OpenGL 33-zone GeomNode draw-call & 5-cycle teardown leak profiler
+│   └── profile_3d_scenes.py         # Offscreen OpenGL 34-zone GeomNode draw-call & 5-cycle teardown leak profiler
 ├── wiki/                            # Auto-generated GitHub Pages 3D Explorer's Guide
 │   ├── export.py                    # Headless exporter (via core/ursina_headless_shim.py) -> wiki/data.json
 │   ├── data.json                    # Serialized 3D primitive trees, palettes, stats for all content
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 63 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 940 unit tests
+    ├── test_mesa.py                 # Auto-discovers 63 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 941 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (20 smoke tests; excludes `test_story_quests_smoke.py`)
 ```
 
@@ -220,7 +220,7 @@ Understanding Ursina/Panda3D's coordinate space avoids 90% of spatial bugs when 
 
 ## 3. Zone State Machine & World Duck-Typing
 
-`MesaUrsinaApp.current_zone` is one of **thirteen** registered zone IDs (`overworld`, `tomb`, `tavern`, `library`, `temple`, `fortress`, `bell_shrine`, `castle`, `auction_hall`, `shop_tailor`, `shop_tanner`, `shop_lodge`, `shop_forge`) managed by `ZoneRegistry` (`core/zone_manager.py`):
+`MesaUrsinaApp.current_zone` is one of **fifteen** registered zone IDs (`overworld`, `tomb`, `tavern`, `library`, `temple`, `fortress`, `bell_shrine`, `castle`, `cinder_city`, `auction_hall`, `shop_tailor`, `shop_tanner`, `shop_lodge`, `shop_forge`, `shop_bank`) managed by `ZoneRegistry` (`core/zone_manager.py`):
 
 ![Zone Lifecycle State Machine](diagrams/architecture/zone-lifecycle-state-machine.svg)
 
@@ -245,7 +245,7 @@ stateDiagram-v2
     castle --> overworld : "[F] at castle exit\n(camera re-faces the player's front)"
     overworld --> auction_hall : "[F] at Crownwatch Auction House\nenter_interior('auction_hall')"
     auction_hall --> overworld : "[F] at hall south door"
-    overworld --> shop_zone : "[F] at tailor/tanner/lodge/forge\nenter_interior('shop_<key>')"
+    overworld --> shop_zone : "[F] at tailor/tanner/lodge/forge/bank\nenter_interior('shop_<key>')"
     shop_zone --> overworld : "[F] at shop south door"
 ```
 
