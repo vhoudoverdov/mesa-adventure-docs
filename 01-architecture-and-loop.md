@@ -185,7 +185,7 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 63 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 941 unit tests
+    ├── test_mesa.py                 # Auto-discovers 65 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 950 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (20 smoke tests; excludes `test_story_quests_smoke.py`)
 ```
 
