@@ -42,7 +42,7 @@ mesa-adventure/
 │   │   └── __init__.py
 │   ├── monsters/
 │   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Fiend / Ooze / Aquatic / Critter
-│   │   ├── __init__.py              # MONSTER_TYPES registry (101 species) & spawn_monster() factory
+│   │   ├── __init__.py              # MONSTER_TYPES registry (100 species) & spawn_monster() factory
 │   │   ├── loadouts.py              # Extra spell charges per species (enemy casters)
 │   │   ├── <species>.py             # Pure-Python monster/fiend/ooze/critter/chest subclasses
 │   │   ├── mercenary.py             # Hireable Mercenary base + Torvald (Barbarian), Vex (Rogue), Fennick (Hedge-Mage)
@@ -157,7 +157,7 @@ mesa-adventure/
 │   ├── ingredient_icons.py / item_icon_variants.py  # Per-species fish/herb icons & 20-variant armor/staff/necklace/charm icons
 │   ├── world_plate.py               # Depth-tested world-space nameplates (hidden behind buildings/tents)
 │   ├── spell_fx_shapes.py          # SINGLE SOURCE OF TRUTH for spell FX geometry/animation shared by player auras & monster auras (fervor cross, arrows, rising rings, orbit motes, frozen clock)
-│   ├── map_ui.py                    # FullMapOverlay, OverworldMiniMap (draggable), TombBlockMiniMap (draggable) & indoor clock/phase pill (`indoor_clock_phase_style`)
+│   ├── map_ui.py                    # FullMapOverlay, OverworldMiniMap (draggable), TombBlockMiniMap (draggable) & zone/clock pill (`IndoorClockPill`), `next_map_mode`
 │   ├── story_note_ui.py             # StoryNoteUI: story offer / turn-in / trade window
 │   ├── letter_ui.py                 # LetterUI: full-size reading view for story letters and notes
 │   ├── tab_focus.py                 # TabFocus: which tabbed window [Tab] drives (engine-agnostic)
@@ -177,6 +177,7 @@ mesa-adventure/
 │   ├── sim_emergence_10yr.py / fuzz_state_persistence.py  # 1,000-day adversarial emergence & 50,000-op save/load state fuzzer
 │   ├── qa/                                       # Game-mechanics audits (run_all.py); quick forms run in the unit suite
 │   ├── sim_story_quests.py          # Headless story-chain playthrough with random misbehaviour (run by hand)
+│   ├── make_app_icon.py / make_shortcut.ps1      # Redraw the app icon; Windows shortcut to the .bat with that icon
 │   ├── sim_war_table.py             # War Table balance report: practice and real-raid win rates and costs
 │   └── profile_3d_scenes.py         # Offscreen OpenGL 34-zone GeomNode draw-call & 5-cycle teardown leak profiler
 ├── wiki/                            # Auto-generated GitHub Pages 3D Explorer's Guide
@@ -185,8 +186,8 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 65 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 950 unit tests
-    └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (20 smoke tests; excludes `test_story_quests_smoke.py`)
+    ├── test_mesa.py                 # Auto-discovers 66 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 954 unit tests
+    └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (30 smoke tests; excludes `test_story_quests_smoke.py`)
 ```
 
 ---
@@ -324,7 +325,7 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `R` | Pinecrest Inn (`tavern`) | Opens `InnLodgingUI` near Innkeeper Bramwell, or starts `TavernDiceSession` with a downstairs patron. |
 | `B` | Overworld | `try_pitch_camp()` — validates dry, flat, non-colliding land (`validate_camp_spot`) and spawns a persistent Explorer Camp. |
 | `U` | Overworld / Safe Zones | `toggle_fast_travel()` — opens modal 2-column biome picker (`WASD`/Arrows + `Enter` or mouse click). |
-| `M` | Overworld / Safe Zones | `cycle_map_mode()` — cycles `Top-Left Minimap` → `Full Map` → `Off`. |
+| `M` | Every zone with a map | `cycle_map_mode()` — cycles `Minimap` → `Full Map` → `Zone & Time pill` → `Off` (buildings skip the minimap). |
 | `Tab` | Any tabbed window | `TabFocus.cycle()` — next tab of the last-used window, the player's own by default (chapter 07). |
 | `I` | Anywhere | `toggle_inventory()` — toggles draggable 25-slot `InventoryUI` (`Right-Click` clears selection; on a letter or note it opens `LetterUI`). |
 | `L` | Anywhere | `toggle_spellbook()` — opens the spellbook (calls `_close_all_windows()` first and re-shows a closed action bar). While open: wheel / arrows / `A` `D` turn pages, `1`–`5` put the hovered spell in that slot. |

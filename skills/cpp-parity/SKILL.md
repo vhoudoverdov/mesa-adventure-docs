@@ -1,8 +1,9 @@
 ---
 name: cpp-parity
 description: >-
-  Bring the native C++17/raylib port (mesa-adventure-cpp) back to 1:1 parity
-  with the Python game (mesa-adventure) after new features land there: find the
+  Bring the native C++17/raylib port (mesa-adventure-cpp) back to parity with
+  the Python game (mesa-adventure) after new features land there. One way only,
+  Python to C++; features listed in CPP_ONLY.md are kept as they are. Find the
   baseline, regenerate tables and goldens, hand-port logic, wire app/UI/VFX,
   verify, then sync mesa-adventure-cpp-docs and its diagrams. Use when the user
   asks to port, sync or catch up the C++ version with Python.
@@ -10,9 +11,16 @@ description: >-
 
 # `cpp-parity` — Catch the C++ Port Up with Python
 
-Python is the source of truth. Only touch `mesa-adventure-cpp` when the user asks for it by name. Read `mesa-adventure/AGENTS.md` and `mesa-adventure-cpp-docs/AGENTS.md` first, then only the chapters you need.
+Python is the source of truth for everything except the entries in `mesa-adventure-cpp/CPP_ONLY.md`. Only touch `mesa-adventure-cpp` when the user asks for it by name. Read `mesa-adventure/AGENTS.md` and `mesa-adventure-cpp-docs/AGENTS.md` first, then only the chapters you need.
 
-**Parity state:** ported through Python `8dd28cc` (#529, 2026-12-27), C++ `4bd4040`. **Update this line at the end of every run**; it is the next run's baseline.
+**Parity state:** ported through Python `433eaeb` (#542, 2026-12-28), C++ `fd301fa`. **Update this line at the end of every run**; it is the next run's baseline.
+
+## C++-only features
+Parity means everything in Python is also in C++, **not** that the two are identical. `mesa-adventure-cpp/CPP_ONLY.md` lists the intended differences. Read it before scoping.
+- Port one way, Python → C++. Never remove, "correct" or port back a listed feature, and don't report it as a gap.
+- If a Python change overlaps with an entry (Python gets visible fog, say), stop on that item and ask the user how the two should fit together. Port the rest meanwhile.
+- A difference that is *not* listed is a porting bug. Fix it, or ask if it looks deliberate; add an entry only when the user accepts it.
+- This job adds no C++-only features of its own.
 
 ## 1. Scope the gap
 1. `git status` in all four repos. Port **committed Python HEAD only**. Uncommitted edits (in any repo) that you did not make belong to someone else: leave them alone and tell the user they are not ported.
@@ -23,7 +31,7 @@ Python is the source of truth. Only touch `mesa-adventure-cpp` when the user ask
    ```
    If the baseline is unknown, export candidate commits to a scratch folder (`git archive`), run an emitter against each, and pick the commit whose output matches the checked-in `gen_*.cpp`.
 3. Read the **net diff per file**, not each PR in turn. Later PRs often rework earlier ones (outposts changed in three consecutive PRs).
-4. Sort every change into: data table, headless rule/simulation, save field, app wiring, UI, 3D/VFX, not applicable (wiki export, Ursina-only fixes).
+4. Sort every change into: data table, headless rule/simulation, save field, app wiring, UI, 3D/VFX, not applicable (wiki export, Ursina-only fixes), overlaps with `CPP_ONLY.md` (ask).
 
 ## 2. Regenerate before you hand-write
 ```powershell
@@ -42,8 +50,8 @@ Then run the tests. **The failing goldens are your to-do list.**
 ## 3. Port the logic, core first
 Order: `src/core` rules and sims → save/load → `emergence_manager` → `main.cpp` wiring → UI → rigs and VFX.
 - **Hard rules:** no raylib or `<windows.h>` in `src/core/**`; C++17 only (no `std::erase_if`, no designated initialisers); `crc32_utf8` / `PyRandom`, never `std::hash`; `Monster::alive()` is read-only; lazy items stay out of `item_catalog_ids()`; +Z North flips only in `render/coord_adapter.hpp`; emergence sims never toast.
-- **Same seed, same draws.** Keep the order and number of RNG calls identical, including short-circuits (`a and rng.random() < p`) and iteration order. Python dicts keep insertion order; `std::map` sorts.
-- **Python details that bite:** `round()` is banker's rounding (`py_round`); `str.capitalize()` lowercases the rest; `//` and `%` floor for negatives; `sorted` is stable.
+- **Same seed, same draws.** Keep the order and number of RNG calls identical, including short-circuits (`a and rng.random() < p`) and iteration order. Python dicts keep insertion order; `std::map` sorts, so use `OrderedMap` wherever a loop draws rolls.
+- **Python details that bite:** `round()` is banker's rounding (`py_round`); `str.capitalize()` lowercases the rest; `//` and `%` floor for negatives; `sorted` is stable (`std::stable_sort`); `random.sample` draws differently for large lists (`PyRandom::sample` handles it).
 - **Port what Python does, not what it seems to intend.** `getattr(x, "y", default)` and `hasattr` guards often hide dead code. Run the line in Python before porting it; keep the behaviour and report the bug to the user rather than fixing it in one version only.
 - The C++ combat layer is structured differently. Map behaviour to its branches; don't transliterate line by line.
 - A finished core feature is not a playable one. Trace each new input, prompt, menu entry, save field and draw call through `main.cpp`. A field nobody sets compiles fine and does nothing.
@@ -54,12 +62,12 @@ Order: `src/core` rules and sims → save/load → `emergence_manager` → `main
 | :--- | :--- |
 | New `tools/parity/dump_mNN_golden.py` + `tests/test_core_mNN.cpp`: hour-by-hour traces of seeded sims, several seeds, hundreds of hours | The exact hour where the RNG order diverges |
 | `.\build.ps1 -Test -Filter "mNN"` while working; `.\build.ps1 -Test -QA -Smoke` at the end | Regressions, money loops, walls, dead ends |
-| `tools\parity\compare_emergence.py` (~30 s) | Sims that each match but drift when coupled |
+| `tools\parity\compare_emergence.py` (~40 s, 12 worlds) | Sims that each match but drift when coupled |
 | `mesa_adventure.exe --smoke --time 23.5 --smoke-shots build\shots`, then **look at the PNGs** | Missing, hidden or misplaced visuals no test sees |
 
 - A smoke stop that silently does nothing still passes. Assert that the action happened (did the player arrive?) and look at its PNG; this is how a dead Far Shore voyage went unnoticed.
 - Add a smoke stop for every new visual or screen. The tour advances the clock 12 h, so `23.5` gives daylight; check the camera isn't behind a roof.
-- Compare a screenshot with the Python game when unsure about a look.
+- Compare a screenshot with the Python game when unsure about a look, with "Enhanced visuals" (`[F3]`) off. Differences listed in `CPP_ONLY.md` are expected.
 - New content can trip a QA audit on purpose (a buff meant to survive zoning). Exempt that one id with a reason; never loosen the audit.
 - Colliders added by a scene are not in the base-`WorldData` golden; test them separately.
 
@@ -85,6 +93,7 @@ cd ..\mesa-adventure-cpp-docs
 
 ## Definition of done
 - [ ] Every commit since the baseline is ported or listed as not applicable, with the reason
+- [ ] Every `CPP_ONLY.md` entry still works, and overlaps with Python changes were put to the user
 - [ ] Tests, QA and smoke pass; `compare_emergence.py` says `PARITY OK`; screenshots checked
 - [ ] C++ `README.md` and handbook updated; diagrams regenerated and viewed; `check_drift.py` clean
 - [ ] **Parity state** line above advanced, in this file and its copy in `mesa-adventure-cpp-docs/skills/cpp-parity/`
