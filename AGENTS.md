@@ -24,7 +24,7 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 This file tracks the exact `../mesa-adventure` commit the handbook reflects, so each sync covers only what changed since.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `248ce04` (`PR #543`, 2026-12-28). One `[M]` map cycle in every area, dwarven miners as townsfolk who trade and play cards, clear spots for trail card tables, Card Cup round clock and quit-to-concede, app icon — **954 unit tests, 100 monsters, 100 spells, 441 catalog / 1390 all items, 14 biomes**.
+- **Last Synced `mesa-adventure` Commit:** `29311cc` (`PR #544`, 2026-12-28). Post-T5 frontier endgame progression (offensive War Table assaults, relief columns, regiment veterancy, 4 T5 Citadel specializations, Fortified Corridors & mutual treasury relief, Coalition Warlord Grand Sieges & Marshal's Commission, symmetrical hostile mirrors, 2 Far Shore footholds with cross-sea regiment shipping, and post-skirmish garrison troop patrols) — **964 unit tests, 100 monsters, 100 spells, 441 catalog / 1390 all items, 14 biomes**.
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR. Replace the previous entry; git history keeps earlier syncs.
 
