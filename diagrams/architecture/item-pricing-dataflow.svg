@@ -4,7 +4,7 @@
 <rect x="0" y="0" width="1220" height="620" fill="#FAF6EE" rx="10" />
 <rect x="1" y="1" width="1218" height="618" fill="none" stroke="#C9B99F" stroke-width="1.5" rx="10" />
 <text x="28.0" y="36.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">Item Catalogs, Randomization &amp; Dynamic Pricing Dataflow</text>
-<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Live totals: 441 ITEM_CATALOG + 949 lazy craft/profession items = 1390 all_items_catalog()  |  14 vendor profiles  |  mesa-adventure@aa87eea</text>
+<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Live totals: 441 ITEM_CATALOG + 949 lazy craft/profession items = 1390 all_items_catalog()  |  14 vendor profiles  |  mesa-adventure@2b2b0e3</text>
 <rect x="34.0" y="108.0" width="255.0" height="165.0" fill="#EEF6EE" stroke="#3D7A47" stroke-width="1.6" rx="8" />
 <text x="46.0" y="129.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">Static ITEM_CATALOG</text>
 <rect x="237.0" y="115.0" width="44.0" height="18.0" fill="#3D7A47" stroke="none" stroke-width="1.4" rx="9" />
@@ -81,15 +81,15 @@
 <text x="982.0" y="195.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">  Tailor, Tanner, Trapper, Forge</text>
 <text x="982.0" y="210.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">MerchantShopUI bartering</text>
 <rect x="970.0" y="325.0" width="220.0" height="165.0" fill="#FFFDF8" stroke="#B84A27" stroke-width="1.6" rx="8" />
-<text x="982.0" y="346.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">Auction House</text>
+<text x="982.0" y="346.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">Auction House &amp; Fence</text>
 <rect x="1138.0" y="332.0" width="44.0" height="18.0" fill="#B84A27" stroke="none" stroke-width="1.4" rx="9" />
 <text x="1160.0" y="344.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">BIDS</text>
 <line x1="980.0" y1="354.0" x2="1180.0" y2="354.0" stroke="#B84A27" stroke-width="0.7" stroke-dasharray="2,2" />
 <text x="982.0" y="369.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">core/auction_house.py</text>
 <text x="982.0" y="383.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Perrin Vale + gallery bidders</text>
-<text x="982.0" y="398.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">24 virtual explorer bidders</text>
-<text x="982.0" y="412.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">won/lost/sold toast events</text>
-<text x="982.0" y="427.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Drained by main.py</text>
+<text x="982.0" y="398.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">300 virtual explorer bidders</text>
+<text x="982.0" y="412.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Greenwood Fence (18-06h)</text>
+<text x="982.0" y="427.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">won/lost/sold toast events</text>
 <line x1="289.0" y1="185.0" x2="360.0" y2="185.0" stroke="#3D7A47" stroke-width="1.8" marker-end="url(#arrow-3D7A47)" />
 <line x1="485.0" y1="263.0" x2="485.0" y2="320.0" stroke="#6D4491" stroke-width="1.8" marker-end="url(#arrow-6D4491)" />
 <line x1="289.0" y1="408.0" x2="360.0" y2="408.0" stroke="#2C7D78" stroke-width="1.8" marker-end="url(#arrow-2C7D78)" />
@@ -108,5 +108,5 @@
 <text x="938.5" y="308.4" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" font-style="normal" fill="#B73A2C" text-anchor="middle">hammer price</text>
 <line x1="610.0" y1="408.0" x2="685.0" y2="408.0" stroke="#3B5F9E" stroke-width="1.6" marker-end="url(#arrow-3B5F9E)" />
 <line x1="24.0" y1="590.0" x2="1196.0" y2="590.0" stroke="#E6DDD0" stroke-width="1.0" />
-<text x="28.0" y="608.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@aa87eea (2026-12-28)</text>
+<text x="28.0" y="608.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@2b2b0e3 (2026-12-29)</text>
 </svg>

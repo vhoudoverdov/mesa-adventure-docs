@@ -4,7 +4,7 @@
 <rect x="0" y="0" width="1200" height="680" fill="#FAF6EE" rx="10" />
 <rect x="1" y="1" width="1198" height="678" fill="none" stroke="#C9B99F" stroke-width="1.5" rx="10" />
 <text x="28.0" y="36.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">Emergent Systems Multi-Run Baseline (16 Runs x 100 Days)</text>
-<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Guild renown, World Boss outcomes, Auction House ratios &amp; seasonal world events  |  Source: tools/emergent_output/emergent_sim_summary.json  |  mesa-adventure@aa87eea</text>
+<text x="28.0" y="56.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Guild renown, World Boss outcomes, Auction House ratios &amp; seasonal world events  |  Source: tools/emergent_output/emergent_sim_summary.json  |  mesa-adventure@2b2b0e3</text>
 <rect x="34.0" y="96.0" width="555.0" height="255.0" fill="#FFFDF8" stroke="#C9B99F" stroke-width="1.4" rx="8" />
 <text x="50.0" y="122.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">1. Guild Standings (Mean Renown &amp; Titles per Year)</text>
 <text x="144.0" y="166.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10.5" font-weight="600" font-style="normal" fill="#2B2118" text-anchor="end">greenhand</text>
@@ -26,7 +26,7 @@
 <rect x="154.0" y="309.0" width="208.4" height="17.0" fill="#964836" stroke="none" stroke-width="1.4" rx="4" />
 <text x="370.4" y="321.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">18.4 renown  (3.3 titles)</text>
 <rect x="612.0" y="96.0" width="554.0" height="255.0" fill="#FFFDF8" stroke="#C9B99F" stroke-width="1.4" rx="8" />
-<text x="628.0" y="122.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">2. Weekly World Boss (Ogre Warlord) Outcomes</text>
+<text x="628.0" y="122.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" font-style="normal" fill="#2B2118" text-anchor="start">2. Weekly World Boss (Warlord / Yeti) Outcomes</text>
 <text x="628.0" y="144.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">Mean events per 100-day year: 12.2  (total across 16 runs: 196)</text>
 <rect x="636.0" y="170.0" width="206.5" height="36.0" fill="#2E7D32" stroke="#FFFDF8" stroke-width="1.5" rx="4" />
 <text x="739.3" y="192.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" font-style="normal" fill="#FFFFFF" text-anchor="middle">41%</text>
@@ -80,5 +80,5 @@
 <rect x="778.0" y="577.0" width="168.0" height="16.0" fill="#2B649E" stroke="none" stroke-width="1.4" rx="4" />
 <text x="954.0" y="589.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#5E4C3B" text-anchor="start">24.2 pantry stress events / yr</text>
 <line x1="24.0" y1="650.0" x2="1176.0" y2="650.0" stroke="#E6DDD0" stroke-width="1.0" />
-<text x="28.0" y="668.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@aa87eea (2026-12-28) | Data: tools/emergent_output/emergent_sim_summary.json (16 seeds x 100 days)</text>
+<text x="28.0" y="668.0" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="10" font-weight="400" font-style="normal" fill="#8A7763" text-anchor="start">Generated programmatically by tools/generate_diagrams.py | Source: mesa-adventure@2b2b0e3 (2026-12-29) | Data: tools/emergent_output/emergent_sim_summary.json (16 seeds x 100 days)</text>
 </svg>

@@ -11,8 +11,8 @@ description: >-
 Use this skill whenever adding or editing a monster, critter, destructible (`LootChest`), summon, or mercenary. For deep architectural reference, read `../mesa-adventure-docs/02-monsters-and-critters.md`.
 
 ## Per-Family Visual Package
-Monster 3D rigs are organized by runtime `Monster.family` inside `assets/monsters/visuals/`:
-- `undead.py`, `beasts.py`, `humanoids.py`, `fiends.py`, `oozes.py`, `aquatic.py`, `critters.py`, `mercenaries.py`, `equipment.py` (3D held weapons/shields/armor), `props.py` (`LootChestVisual`), `_common.py` (`_CompactHumanoidVisual`, UI helpers), and `__init__.py` (`MONSTER_VISUAL_BUILDERS`).
+Monster 3D rigs are organized inside `assets/monsters/visuals/`:
+- `undead.py`, `beasts.py`, `humanoids.py`, `fiends.py`, `oozes.py`, `aquatic.py`, `critters.py`, `mercenaries.py`, `dragons.py`, `savannah.py`, `tomb_bosses.py`, `equipment.py` (3D held weapons/shields/armor), `props.py` (`LootChestVisual`), `_common.py` (`_PartBuilder`, `_CompactHumanoidVisual`, UI helpers), and `__init__.py` (`MONSTER_VISUAL_BUILDERS`).
 - For >800-line family files (`humanoids.py`, `beasts.py`, `undead.py`, `fiends.py`), locate the target class with `Select-String -Path assets\monsters\visuals\*.py -Pattern 'class <Name>Visual'` and read only the needed slice.
 
 ## Creating a New Monster
@@ -38,13 +38,14 @@ Monster 3D rigs are organized by runtime `Monster.family` inside `assets/monster
 ## Modifying an Existing Monster & Key Invariants
 - **`Monster.alive` is read-only (`self.hp > 0`).** To kill/despawn, set `m.hp = 0` and `m.removed = True` — never assign `m.alive = False`.
 - **Player Allies (`is_player_ally = True`):** Friendly summons and hired mercenaries share the active monster list. Ensure they remain excluded from player melee/projectile/nova/hazard damage (`assets/combat/controller.py`) and tomb room clear barriers (`TombRoomSpec.remaining_combat_monsters` in `world/tomb_dungeon.py`).
-- **AI Helpers (`assets/monsters/base.py`):** Staff-wielding casters use `is_magic_exhausted()` for melee fallback; fleeing/kiting foes use `step_flee_with_corner_guard()` to prevent corner-pin oscillation; physical non-spell projectiles use `try_ranged_attack()`.
+- **Obstacle Steering & AI Helpers (`assets/monsters/base.py`, `core/steering.py`):** Every walking step in `update_ai` must route through `self.steer(world, nx, nz, dt)` (never bare `world.resolve_collisions`) so blocked walkers detour or `reroute_wander(world)` instead of marching in place. Staff-wielding casters use `is_magic_exhausted()` for melee fallback; fleeing/kiting foes use `step_flee_with_corner_guard()` to prevent corner-pin oscillation; physical non-spell projectiles use `try_ranged_attack()`.
 - **Spell Links:** If adding/removing spells from a monster, update the spell's `casters` (or `target_monsters`) tuple in `assets/magic/spells.py` so Explorer's Guide showcases stay accurate.
 
 ## Verification
-1. Rebuild Wiki bestiary & palette data:
+1. Rebuild Wiki bestiary & palette data and run mechanics QA:
    ```powershell
    .venv\Scripts\python.exe -m wiki.export
+   .venv\Scripts\python.exe tools\qa\run_all.py
    ```
 2. Add/update unit tests in `tests/test_monsters_companions.py` and run targeted checks (including `tests/test_card_game.py` to verify card catalog, Holo valuation, and 20×20 sprite coverage):
    ```powershell

@@ -6,7 +6,7 @@ Everything hostile, neutral, or wildlife-related in `mesa-adventure`—from towe
 
 ## 1. The Thin 1-Level Monster Taxonomy
 
-Located in `assets/monsters/base.py` (L15–L428):
+Located in `assets/monsters/base.py`:
 
 ```mermaid
 classDiagram
@@ -15,9 +15,12 @@ classDiagram
         +str family = "generic"
         +bool indoor_allowed = True
         +bool aquatic = False
+        +bool floats = False
         +bool can_cast_magic = False
         +bool never_engages = False
+        +bool reflects_magic = False
         +tuple native_biomes = ()
+        +steer(world, nx, nz, dt) bool
         +update_ai(dt, px, pz, world, player_alive) int
         +take_damage(amount, from_x, from_z, knockback) tuple
         +soften_melee(amount) int
@@ -60,73 +63,72 @@ classDiagram
         +move_speed = 0.0
     }
 
-    Monster <|-- Undead : Skeleton, Zombie, Dweller, Rotten, Lich, Revenant, Embalmed, Gravestepper, Mummy, Ghost, Mage, UndeadCleric, Acolyte, Hierophant, CenserBearer, DreadSkull, CandelabraWraith, DrownedDeckhand, ZombieDwarf
-    Monster <|-- Beast : Badger, Hedgehog, Bear, BrownBear, Yeti, YetiPatriarch, SnowWolf, BrownHorse, Mushroom, RedSalamander, Goblin, KeepSapper, Orc, BannerShaman, GreenDragon
-    Monster <|-- Humanoid : Ogre, OgreMage, OgreWarlord, Pirate, BarnacledHulk, SeaHag, PetrifiedGolem, ChapelGuardian, Forestman, CrownwatchGuard
+    Monster <|-- Undead : Skeleton, Zombie, Rotten, Dweller, LastDweller, Lich, Revenant, Embalmed, Gravestepper, Mummy, SunPharaoh, Ghost, Mage, UndeadCleric,DreadSkull, CandelabraWraith, DrownedDeckhand, DrownedCaptain, DrownedAbbot, ZombieDwarf
+    Monster <|-- Beast : Badger, Hedgehog, Bear, BrownBear, Yeti, YetiPatriarch, SnowWolf, BrownHorse, Mushroom, RedSalamander, Goblin, Orc, ShatteredSentinel, ChapelGuardian, ProfanedSeraph, WyrdHound, EmberCobra, GrassPython, Ironhorn, Scavenger, GreenDragon
+    Monster <|-- Humanoid : Ogre, OgreMage, OgreWarlord, Pirate, SeaHag, Acolyte, Hierophant, CenserBearer, KeepSapper, BannerShaman, PetrifiedGolem, PetrifiedTitan, RuneforgeSentinel, AnvilWarden, Forestman, CrownwatchGuard, Cultist, CinderFlagellant, PlagueScavenger, Congregation
     Monster <|-- Fiend : BrimstoneImp, SootImp, Seer, Overseer, Tesseract, ArchTesseract, EchoShade, SconceCrawler, MachineElf, CobaltDemon
     Monster <|-- Ooze : Ozone, InkBlot, Ectoplasm, Quicksilver, CosmicTear, Seaweed, Magma
-    Monster <|-- Aquatic : (future water monsters)
-    Humanoid <|-- Mercenary : Torvald (merc_barbarian), Vex (merc_rogue), Fennick (merc_hedge_mage), Lirael (merc_bard) — hireable player allies
-    Monster <|-- Critter : Penguin, Butterfly, Squirrel, Stoat, Frog, LanternTurtle, Lizard, Crab, GlowMoth, Firefly, Snake, Sara, ChurchMouse, WyrdRat, ThreeEyedCrow
+    Monster <|-- Aquatic : BarnacledHulk
+    Humanoid <|-- Mercenary : Torvald (merc_barbarian), Vex (merc_rogue), Fennick (merc_hedge_mage), Lirael (merc_bard)
+    Monster <|-- Critter : Penguin, Butterfly, Squirrel, Stoat, Frog, LanternTurtle, Lizard, Rattlesnake, Crab, GlowMoth, Firefly, Snake, Sara, ChurchMouse, WyrdRat, ThreeEyedCrow
     Monster <|-- LootChest : Metal Loot Chest (drops 3D floor items & coins)
 ```
 
-> **Design Note (100 Registered Species):** `MONSTER_TYPES` (`assets/monsters/__init__.py`) registers **100 species** (including the four hireable `merc_*` mercenaries, the five Crownwatch Catacombs end-game mobs, six Cinderstead comet-ruin species incl. `cultist`, five Far Shore Ember Savannah species, the `ogre_warlord` and `yeti_patriarch` world bosses, the eight tomb sanctum bosses, the Dwarven `runeforge_sentinel` construct, `machine_elf`, and `cobalt_demon`) across 8 families (`Undead`, `Beast`, `Humanoid`, `Fiend`, `Ooze`, `Aquatic`, `Critter`, `LootChest`). Notable recent AI & visual mechanics:
-> - **Cultist (PR #516):** `assets/monsters/cultist.py` (Lv 18 caster `Humanoid`, `native_biomes = ("cinderstead",)`). Tall (~2.38u) beige/tan-robed Old Cinderstead zealot with a stark square hood, pale bone mask, upright iron crook-staff with caged demonic censer, and off-hand grimoire. Intermittently summons hostile `BrimstoneImp` or `CobaltDemon` minions via `ArchmageSummonFiend` (`try_cast_summon`, 13.5s cooldown, capped at 2 active demons per Cultist).
-> - **Ember Savannah Wildlife (PR #509):** `ember_cobra`, `grass_python`, `ironhorn`, and `scavenger` (`visuals/savannah.py`) populate the Far Shore alongside the strengthened `green_dragon`.
-> - **Tomb Sanctum Bosses (PR #504):** `assets/monsters/tomb_bosses.py` adds one boss per tomb (the Astral Realm keeps `ArchTesseract`). Each subclasses `_SanctumBoss` ahead of a resident species (`class SunPharaoh(_SanctumBoss, Mummy)`), so it borrows that species' AI but sets `TOMB_BOSS = True`, `monster_rank = "boss"`, never flees, and enrages once at `<= 50%` HP (`second_phase`: +30% speed, +25% damage). `TOMB_BOSS_BY_THEME` drives spawning, `TOMB_BOSS_SPECIES` drives loot and Chronicle hooks.
-- **Green Dragon (PR #507):** `assets/monsters/green_dragon.py`, the Far Shore's routine enemy (level 63 elite `Beast`, `native_biomes = ("savannah",)`). It stops to breathe a sweeping spread of `dragon_fire` between `3.6u` and `13u`. Its rig (`visuals/dragons.py`) is drawn out to `100u`, much farther than other monsters.
->
->   | Theme | Boss (`species_id`) | Level / HP | Behaviour from |
->   | :--- | :--- | :--- | :--- |
->   | `sun_tomb` | Sun Pharaoh (`sun_pharaoh`) | 10 / 90 | `Mummy` |
->   | `echoing_caverns` | Anvil Warden (`anvil_warden`) | 18 / 56 | `RuneforgeSentinel` |
->   | `shattered_keep` | Shattered Sentinel (`shattered_sentinel`) | 27 / 62 | `Orc` |
->   | `forsaken_chapel` | Profaned Seraph (`profaned_seraph`) | 28 / 66 | `ChapelGuardian` |
->   | `smugglers_grotto` | Drowned Captain (`drowned_captain`) | 33 / 68 | `DrownedDeckhand` |
->   | `the_ossuary` | Petrified Titan (`petrified_titan`) | 38 / 88 | `PetrifiedGolem` |
->   | `desecrated_fane` | Drowned Abbot (`drowned_abbot`) | 54 / 360 | `Revenant` |
->   | `crownwatch_catacombs` | Last Dweller (`last_dweller`) | 98 / 900 | `Dweller` |
->
->   Their rigs (`visuals/tomb_bosses.py`) share nothing with the parent rigs: each `_SanctumRig` subclass models itself in `_build()`, moves in `_animate()`, and adds second-phase parts to a `_reveal()` group.
-> - **Depleted-Magic Staff Melee Fallback**: Staff-wielding casters (`SeaHag`, `DreadSkull`, `CandelabraWraith`) automatically transition to melee combat via `is_magic_exhausted()` once all spell slots are spent rather than standing idle.
-> - **Rattlesnake (PR #464)**: `Rattlesnake` (`Critter`, `assets/monsters/rattlesnake.py`, 2 HP, `move_speed` 1.9, native to `mesa`) is harmless ambient wildlife with six passive spawns. Its visual shakes the rattle when an explorer comes close; ecology counts it in the `predators` pool with seasonal spawn weights, and it can drop `rg_spider_venom` (0.18).
-> - **Magma (PR #490)**: `Magma` (`Ooze`, `assets/monsters/magma.py`, 14 HP, always aggressive, native to `caldera`) lobs Adept's Fireball (5 casts) from beyond melee reach and bites up close. It resists fire and is weak to water and lightning, has three Obsidian Caldera spawns and sometimes joins Shattered Keep rooms. Ooze rigs have no shadow slab or square base pad; their bodies sit on the floor.
-> - **Corner-Pin Flee Stutter Guard**: `Monster.step_flee_with_corner_guard(world, away_x, away_z, step)` detects when a fleeing/kiting enemy (`KeepSapper`, `DreadSkull`, `CandelabraWraith`, `Gravestepper`) is backed against a wall or corner and cleanly returns `(halt, rx, rz, ...)` — committing either to halting or to a lateral escape tangent instead of oscillating left/right (callers pass normalized `(away_x, away_z)` and assign `self.x, self.z = rx, rz` when not halted).
-> - **Ranged Non-Spell Physical Attacks (`is_magical=False`)**: `try_ranged_attack()` supports physical thrown weapons (`KeepSapper` bombs, `Embalmed` acid vials, `Gravestepper` throwing stars) by tagging spawned `MagicProjectile(..., is_magical=False)` so magic-reflecting foes never spell-reflect physical projectiles.
-> - **Hierophant Kneeling-for-Mercy**: `Hierophant` sets `kneels_for_mercy = True`; instead of running away when alone, it halts, faces the player, drops to both knees (`kneel_progress: 0 -> 1`) with outstretched trembling hands, and logs `"Hierophant kneels and begs for mercy."`.
-> - **Candle-Themed Chapel Enemies**: `CandelabraWraith` hovers with 5 spectral tapers whose flames visibly snuff out one by one (`lit_candle_count: 5 -> 0`) as it casts `AdeptMagicBolt`; `SconceCrawler` sits flush on flagstones `disguised = True` as an ordinary 3-candle votive dish (hiding its HP bar/nameplate) until approached within `6.2u` or struck, then unfolds 6 blackened-iron spider legs (`unfold_progress: 0 -> 1`) and scuttles into melee.
-> - **Incorporeal Phase Evasion**: `Ghost` and `EchoShade` (`70%` physical phase) evade physical strikes with spectral phase feedback while remaining vulnerable to magic.
-> - **Dweller (end-game zombie variant)**: `Dweller` (`Undead`, `assets/monsters/dweller.py`) is a much stronger, meaner, sturdier and slower `Zombie` (260 HP, 48 damage, `move_speed` 1.05, 2.4s swing cooldown, always aggressive; `MONSTER_LEVEL_XP["dweller"] = (90, 400)`) meant to one-shot new explorers. `DwellerVisual` subclasses `ZombieVisual` and overrides its class-level hooks (`PALETTE` green/gray skin + black shirt, `BODY_SCALE` 1.32, `EYE_ANGRY`/`EYE_CALM` red, `_build_extras()` for the ripped-shirt tatters), so new Zombie-rig variants should reuse those hooks rather than copy the rig. Spawned only in the **Crownwatch Catacombs** (groups of 1-5). Planned, not yet implemented: other mobs enraging Dwellers (the `is_enraged` / `enrage_speed_multiplier` plumbing already scales its `move_speed`).
-> - **Lich-kin and Rotten (PR #458, #459):** `Lich` (`Undead`, `assets/monsters/lich.py`, 60 HP, level 8, `monster_rank="boss"`, `floats`) holds the Sunken Sun Tomb sanctum in a pair. `Revenant(Lich)` (130 HP, level 48, `"standard"`) roams the Desecrated Fane. Both raise five minions at once through `try_cast_summon(dt, world, monsters)` (`SUMMON_SPELL_ID`, 5 charges, no recharge) and carry finite affliction slots from their `AFFLICTIONS` tuple; the Revenant also opens `adept_void` hazards (`try_cast_ground_hazard`). `Rotten` (85 HP, 10 damage, level 48) is the step between `Zombie` and `Dweller`. Basic undead HP rose: Skeleton 8, Mage 8, Ghost 16, Zombie 18.
-> - **Hedgehog Pikeman (curls against melee, PR #462)**: `Hedgehog` (`Beast`, `assets/monsters/hedgehog.py`, 9 HP, level 6, 1-4 damage at 2.7 reach, native to `valley` and `prairie`). The first melee blow on an open hedgehog lands in full and curls it for `CURL_SECONDS` = 4.0: it neither moves nor attacks, further melee blows do 1 damage and knockback is scaled by `CURL_KNOCKBACK_MULT` = 0.35. Ranged and spell hits are unaffected. It cannot curl again for `CURL_COOLDOWN` = 4.5s. It uses the `Monster.soften_melee(amount) -> int` hook (default: unchanged), which melee callers apply before `take_damage`; override it for any melee-only defense. `HedgehogVisual` subclasses `BadgerVisual` and shares its `_build_overlays`.
-> - **Embalmed (end-game mummy variant, acid-vial thrower)**: `Embalmed` (`Undead`, `assets/monsters/embalmed.py`) is the Dweller's ranged counterpart (230 HP, `move_speed` 1.35, claw 16 damage / 1.8s at 2.0 range, always aggressive; `MONSTER_LEVEL_XP["embalmed"] = (90, 380)`; fire-weak, nature-resistant in `core/elements.py`). Its real attack is `try_ranged_attack()` (same non-spell path as `KeepSapper`): between `VIAL_MIN_RANGE` 3.2 and `VIAL_MAX_RANGE` 11.5, with line of sight, it plants its feet (`move_speed` returns 0 while `_holding`) and lobs a ballistic `MagicProjectile` every `VIAL_COOLDOWN` = 3.0s (first throw staggered per instance). Vials are an infinite built-in weapon, **not** alchemy potions: nothing is consumed or dropped. Each vial is `damage_type="nature"` (acid/poison, `VIAL_DAMAGE` 52, `is_explosive` with a 2.1 splash that also hits the player), enough to one-shot a fresh explorer, and has a random liquid colour carried in `spell_id` = `embalmed_vial_<green|red|blue|yellow|violet|orange>` (`VIAL_COLORS`); `assets/combat/visuals.py` maps each id in `_SPELL_PROJECTILE_PALETTES` and draws a tumbling cork-stoppered glass vial with a fume trail. Closer than 3.2 it falls back to clawing. Like every hostile ranged/spell attacker it aims at whichever party member (player, merc, companion or summon) `CombatController.update` picked as `target_ally`, and the splash also hurts nearby allies. `EmbalmedVisual` subclasses `MummyVisual` via its class-level hooks (`PALETTE` grimy wraps + near-black sockets + dim ember `eye`, `BODY_SCALE` 1.18, `PLATE_Y`, `_build_extras()` for stains, ragged swaying strips, brow, belt of vials and the hand vial, `_animate_extras()` for strip sway and the overhead throw keyed on `throw_anim_timer`). Spawned in the **Crownwatch Catacombs** alongside Dwellers (each room is Dweller-only 40%, Embalmed-only 25% or mixed 35%, via a dedicated RNG in `tomb_dungeon.py`).
-> - **Gravestepper (end-game undead ninja, poison-star sniper)**: `Gravestepper` (`Undead`, `assets/monsters/gravestepper.py`) is the third Crownwatch Catacombs end-game mob (215 HP, `move_speed` 2.3, knife-hand 14 damage / 1.5s at 1.6 range, always aggressive; `MONSTER_LEVEL_XP["gravestepper"] = (90, 370)`; fire-weak, nature-resistant in `core/elements.py`). It is a pure *kiter*: via `try_ranged_attack()` it flings a straight (no gravity), fast (`STAR_SPEED` 17) `MagicProjectile` with `spell_id="gravestepper_star"` every `STAR_COOLDOWN` = 2.0s (first throw staggered per instance) from `STAR_MIN_RANGE` 6.0 to `STAR_MAX_RANGE` 14.0 with line of sight; closer than 6.0 it cannot throw and `update_ai` **backs away** (`_back_away`, `RETREAT_SPEED` 2.7, via `step_flee_with_corner_guard`; `move_speed` is 0 while `_holding`, i.e. planted or backing off) and only claws if cornered. Stars are infinite and never dropped. There is **no poison status yet**: the star is plain `damage_type="nature"`, `STAR_DAMAGE` 44, no splash (future hook: apply a DoT there). Like all hostile ranged attackers it aims at the `target_ally` `CombatController.update` picked. `GravestepperVisual` subclasses `ZombieVisual` for the shared death/flash/name-plate code but builds its own slim hooded ninja rig (Vex-style silhouette, blue-green rotting skin, near-black wraps, plum sash, yellow eyes, star pouch) and re-poses it after `super().update()` (crouched stalk, arm draw/snap keyed on `throw_anim_timer`, star hidden between release and re-arm). `assets/combat/visuals.py` draws the projectile as a flat spinning steel/venom-green four-point star with a venom trail. Spawned in the Catacombs next to Dwellers and Embalmed (see ch. 05).
-> - **Ectoplasm (end-game form-shifting Ooze)**: `Ectoplasm` (`Ooze`, `assets/monsters/ectoplasm.py`) is the fourth Crownwatch Catacombs end-game mob (260 HP, `MONSTER_LEVEL_XP["ectoplasm"] = (90, 390)`, always aggressive; holy-weak, shadow/nature-resistant in `core/elements.py`). Its `form` toggles between `"mist"` and `"core"` via `shift_form()`, never faster than `FORM_COOLDOWN` = 3.0s (`form_timer`/`can_shift_form()`); after the cooldown `update_ai` rolls `SHIFT_CHANCE_PER_SEC` 0.30/s (doubled to prefer Core when the player is within 4.0 and Mist beyond 7.0). `form_blend` (0 mist, 1 core) eases at `BLEND_RATE` 4/s for the visual. **Mist** (`move_speed` 2.0, 24 damage, radius 0.7): `physical_phase_chance` 0.80, which the controller's melee and arrow paths already honour (the Echo Shade hook), and magic lands in full. **Core** (`move_speed` 1.25, 52 damage / 1.7s, radius 0.55): phase chance 0; every magic hit is routed through the optional monster hook `magic_hit_response(damage, damage_type) -> (damage, note)` that `core.elements.apply_elemental_hit` now calls (all player/ally spell paths, bolts, hazards and sword elemental edges go through it), which returns 1 chip damage and either bounces the hit or absorbs it and heals `CORE_HEAL_FRACTION` (3% max HP, min 3); `take_damage` with knockback >= `STAGGER_KNOCKBACK` 4.0 staggers it (`slow_timer` 0.9s at x0.25) and shoves it 1.35x farther, so heavy melee is the answer. `EctoplasmVisual` (`assets/monsters/visuals/oozes.py`) is *not* derived from any slime rig: 20 translucent unlit cubes (`_ECTO_BLOCKS`, a lumpy Swamp-Thing-like humanoid with no legs, heavy fists, moss tufts and dangling vines) plus an inner nucleus and two eyes. Every block carries the Mushroom Hollow Astral-portal swirl texture (`world/fog_gate.py` `get_swirling_fog_texture` + `swirling_fog_uv_offset`, counter-scrolling per block); Mist scatters/drifts/pulses them pale and see-through, Core pulls them into the dense saturated silhouette with flaring eyes and slamming fists. The texture import is guarded so the headless wiki export (which shims panda3d) still gets a model tree. Each shift queues "Ectoplasm morphs!" via `pop_notice()`, which `CombatController.update` emits as a `debuff` event (Combat log, no toast). Tests: `test_ectoplasm_shifts_between_mist_and_core_with_a_three_second_cooldown`.
-> - **Crimson Congregation (stationary end-game buffer)**: `Congregation` (`Humanoid`, `assets/monsters/congregation.py`) is the fifth Crownwatch Catacombs end-game mob: five tiny acolytes whose hoods fully shroud their faces (crimson/maroon, no facial features), modelled on the Hierophant's kneeling mercy plea (`kneel_progress` fixed at 1.0, `MONSTER_LEVEL_XP["congregation"] = (90, 420)`, 260 HP, holy-resistant / shadow-weak). It never moves (`move_speed` 0, only turns to face the player) and has no attack (`attack_damage` 0). `try_cast_archmage_war_chant` delegates to the shared `Monster._cast_allied_war_chant(...)` helper (`assets/monsters/base.py`, shared with `BannerShaman`) to alternate `ArchmageEnrage` / `ArchmageHaste` slots (`max_uses=10**6`, so infinite supply) over every living, spell-targetable, non-critter ally within `CHANT_RANGE` 16, never itself, once an ally is engaged or the player is within sight, gated by `CHANT_RECHARGE_SECONDS = 14.0` (`chant_recharge_timer`, PR #416) so it cannot double-stack Enrage and Haste on consecutive frames and leaves a brief counterplay window between 12s hymns; both spells list it in `casters`. Spawning: `world/tomb_dungeon.py` rolls it on a dedicated RNG, at most one per room (20%, 50% in the sun sanctum, never room 0) and trims the room's Dwellers to 4 so a room never exceeds 5 monsters. `CongregationVisual` (`assets/monsters/visuals/humanoids.py`) scales five sub-rigs by 0.88 (all parts keep >= 0.02 local face gaps so the world Z-fight audit passes); each runs the plea (tremble, arm wave, head sway) constantly and lifts its arms/hood while `buff_cast_anim_timer` runs. Tests: `test_congregation_is_a_stationary_buffer_with_one_per_catacombs_room`.
-> - **Runeforge Sentinel (Dwarven Runeforge Hold elite construct, PR #417)**: `RuneforgeSentinel` (`Humanoid`, `assets/monsters/runeforge_sentinel.py`, `MONSTER_TAXONOMY["runeforge_sentinel"]` = level 14, range 12–16, `role="brute"`, `rank="elite"`) is an ancient hammered-bronze and mithril-etched foundry automaton guarding the deep halls and sanctum of *The Sunken Runeforge Hold of Ironpeak* (`echoing_caverns`). Resists Fire and Lightning (`0.5×`) and is weak to Water and Time (`1.5×`, `SPECIES_AFFINITY` in `core/elements.py`), listed in `CombatController` `elite_ids`. At `<= 50%` HP (`furnace_overdrive` / `_triggered_overdrive`), its internal mithril furnace flares into **Runic Furnace Overdrive**, triggering a self-enrage (`+2` melee damage and `1.32×` move speed for `12s`). `RuneforgeSentinelVisual` (`assets/monsters/visuals/humanoids.py`) builds an articulated bronze-and-darksteel construct with a glowing cyan runic furnace core and heavy twin-face foundry maul (0 coplanar Z-fighting faces).
-> - **Cobalt Demon (magic reflection)**: `CobaltDemon` (`Fiend`, Desecrated Fane; also the `Summon Fiend` summon) sets `reflects_magic = True`. `CombatController._try_reflect_magic()` bounces magical damage (spell bolts, novas, hazards, mace spells) back onto its caster while checking `CombatController._is_physical_projectile(bolt)` (`not bolt.is_magical`) so physical arrows/bolts and thrown monster weapons (`Embalmed`, `Gravestepper`, `KeepSapper`) are never spell-reflected; a caster who is gone/dead absorbs nothing. Hostile demons reflect onto the player/allies; player-allied demons reflect onto enemies. `MachineElf` carries the same flag (`False`) as an opt-in hook.
-> - **Machine Elf**: diminutive spinning-polyhedra `Fiend` (`hollow`/`fen` biomes) that floats, hangs back from melee and casts `Archmage's Stop` up to 5 times.
-> - **Scaled Ogres**: `Ogre` and `OgreMage` visuals are scaled to `0.55` (~`2.2u` tall) so they tower menacingly over the player without feeling giant-sized.
-> - **Ogre Warlord (first World Boss, PR #408)**: `OgreWarlord` (`assets/monsters/ogre_warlord.py`, subclasses `Ogre`, `WORLD_BOSS = True`, `MONSTER_TAXONOMY["ogre_warlord"]` = level 37, range 36–40, `role="brute"`, `rank="boss"`) is the weekly Petrified Badlands world boss driven by `core/world_events.py` (see ch. 06 Recipe L). Stats: a party-scale `5200` HP (`WARLORD_MAX_HP`), `HugeClub` + 52 base damage (~57-61 per blow, `+18` `ENRAGED_DAMAGE_BONUS`), enrage below 35% HP, a flat `3` hide reduction on every hit, knockback x0.2, and out-of-combat regeneration (0.2%/s after 20s unhit); it tracks `player_damage` for event rewards, `move_speed` `2.6` (`x1.25` when enraged), `sight_range` `16.0`, `leash_range` `30.0`, `attack_range` `3.3`, `attack_cooldown` `1.9s` (`1.5s` enraged), `collision_radius` `0.86`. It is **never** placed in `WorldData` and has **no** `EcologySim` pool — `main._update_world_event` spawns and removes it strictly from `WorldEventSim.boss_alive`. `OgreWarlordVisual` (`assets/monsters/visuals/humanoids.py`) subclasses `OgreVisual` via class-level hooks (`BODY_SCALE = 0.72`, `PLATE_Y = 3.25`, `SHADOW_SCALE = 1.62`, `_RECOLOR` palette map from forged steel/crimson mohawk to blackened hide/ashen skin/bone-white mane) and adds bone necklace, trophy skull, spiked bone pauldrons, belt skulls, war paint, long tusks, curved horns, and a bone-studded club while reusing `OgreVisual`'s animation and enrage/hit-flash loop.
-> - **Yeti Patriarch (second World Boss, PR #422)**: `YetiPatriarch` (`assets/monsters/yeti_patriarch.py`, subclasses `Yeti`, `WORLD_BOSS = True`, `MONSTER_TAXONOMY["yeti_patriarch"]` = level 38, range 37–41, `role="brute"`, `rank="boss"`) is the Alpine Snow Peaks world boss sharing the `core/world_events.py` rotation with Ogre Warlord. Stats: `5600` HP (`PATRIARCH_MAX_HP`), `Yeti` base + `56` + `0–6` roll (~61–67 per blow, `+18` `ENRAGED_DAMAGE_BONUS`), enrage below 35% HP, a flat `4` permafrost-hide reduction, knockback x0.15, and out-of-combat regeneration (0.2%/s after 20s unhit); tracks `player_damage`, `move_speed` `2.65` (`x1.25` enraged), `sight_range` `16.5`, `leash_range` `30.0`, `attack_range` `3.2`, `attack_cooldown` `1.85s` (`1.45s` enraged), `collision_radius` `0.88`. Never placed in `WorldData` and has no `EcologySim` pool. `YetiPatriarchVisual` (`assets/monsters/visuals/beasts.py`) subclasses `YetiVisual` via class-level hooks (`BODY_SCALE = 1.32`, `PLATE_Y = 3.35`, `SHADOW_SCALE = 1.82`, glacial sapphire/permafrost `_RECOLOR` map) and adds 34 zero-Z-fighting boss parts (60 total: curved ram horns, glowing shoulder/spine ice spires, frost-heart chest crest, frost-iron belt and forearm shackles, extra tusks).
-> - **Cinderstead Mid-Game Roster (PR #427)**: Three aggressive mid-game monsters (`WyrdHound` Lv 14 `Beast`, `CinderFlagellant` Lv 16 `Humanoid`, and `PlagueScavenger` Lv 19 `Humanoid` using hit-and-run non-spell wyrd-flask throws via `try_ranged_attack()`) plus two passive critters (`WyrdRat`, `ThreeEyedCrow`) native to `"cinderstead"`, all dropping `rg_wyrd_dust` on combat kills and built with zero-Z-fighting 3D rigs (`WyrdHoundVisual`, `CinderFlagellantVisual`, `PlagueScavengerVisual`, `WyrdRatVisual`, `ThreeEyedCrowVisual`).
-> - **3D Armor, Shared Item Builders & Multi-Floor Ally Collision (PR #426, #473)**: `assets/monsters/visuals/equipment.py`, `mercenaries.py`, `assets/npcs/mmo_visuals.py`, and `core/player.py` expand distinct 3D sword profiles and equipped humanoid armor visuals across players, mercenaries, and roaming explorers, while `assets/items/item_models_3d.py` supplies shared single-component, zero-coplanar 3D bows, daggers, staves/focuses, tools, trinkets, gems, and flattened Wiki familiars (`orientation="held"` vs `"wiki"`). On multi-level zones (`TavernWorldData`, `CastleWorldData`, `TombRoomWorldData`, etc.), `Monster.update_ai`, `sync_player_allies_to_zone`, and `CombatController` companion follow/combat nudges automatically use `resolve_collisions_3d` and `sample_ground_3d` with a `0.72u` vertical cliff step-up guard.
+### 1.1 Notable Monster Archetypes & Reusable Hooks (`100` Registered Species)
+
+`MONSTER_TYPES` (`assets/monsters/__init__.py`) registers **100 species** across 8 runtime `family` values (`undead` 20, `beast` 21, `humanoid` 24 incl. 4 `Mercenary` subclasses, `fiend` 10, `ooze` 7, `aquatic` 1, `critter` 16, `destructible` 1):
+
+- **Weekly World Bosses (`WORLD_BOSS = True`, `core/world_events.py`):**
+  - **Ogre Warlord (`ogre_warlord`, Lv 37 `Humanoid` / `Ogre`):** `5,200` HP, `HugeClub + 52` base damage (`+18` enraged below 35% HP), flat `3` hide reduction, `0.2×` knockback, out-of-combat regen (`0.2%/s` after 20s unhit), and `player_damage` tracking in Petrified Badlands (`OgreWarlordVisual` at `BODY_SCALE = 0.72`).
+  - **Yeti Patriarch (`yeti_patriarch`, Lv 38 `Beast` / `Yeti`):** `5,600` HP, `Yeti + 56` base damage (`+18` enraged below 35% HP), flat `4` permafrost-hide reduction, `0.15×` knockback, in Alpine Peaks (`YetiPatriarchVisual` at `BODY_SCALE = 1.32`).
+  - Neither world boss is placed in `WorldData` or `EcologySim`; `main._update_world_event` spawns and removes them strictly from `WorldEventSim.boss_alive` (chapter 06 §5).
+- **Tomb Sanctum Bosses (`TOMB_BOSS = True`, `assets/monsters/tomb_bosses.py`, `visuals/tomb_bosses.py`):** One boss per tomb theme (while `astral_realm` keeps `ArchTesseract`). Each inherits `_SanctumBoss` ahead of a resident species (`class SunPharaoh(_SanctumBoss, Mummy)`), sets `monster_rank = "boss"`, never flees, enrages once at `<= 50%` HP (`second_phase`: `+30%` speed, `+25%` damage), and builds a bespoke `_SanctumRig` with `_reveal()` second-phase geometry:
+
+  | Theme | Boss (`species_id`) | Level / HP | Behaviour From |
+  | :--- | :--- | :--- | :--- |
+  | `sun_tomb` | Sun Pharaoh (`sun_pharaoh`) | 10 / 90 | `Mummy` |
+  | `echoing_caverns` | Anvil Warden (`anvil_warden`) | 18 / 56 | `RuneforgeSentinel` |
+  | `shattered_keep` | Shattered Sentinel (`shattered_sentinel`) | 27 / 62 | `Orc` |
+  | `forsaken_chapel` | Profaned Seraph (`profaned_seraph`) | 28 / 66 | `ChapelGuardian` |
+  | `smugglers_grotto` | Drowned Captain (`drowned_captain`) | 33 / 68 | `DrownedDeckhand` |
+  | `the_ossuary` | Petrified Titan (`petrified_titan`) | 38 / 88 | `PetrifiedGolem` |
+  | `desecrated_fane` | Drowned Abbot (`drowned_abbot`) | 54 / 360 | `Revenant` |
+  | `crownwatch_catacombs` | Last Dweller (`last_dweller`) | 98 / 900 | `Dweller` |
+
+- **Crownwatch Catacombs End-Game Specialists (Lv 90):**
+  - **Dweller (`dweller`, `Undead`):** `260` HP, `48` melee damage, slow heavy striker (`ZombieVisual` subclass overriding `PALETTE`, `BODY_SCALE = 1.32`, `_build_extras()`).
+  - **Embalmed (`embalmed`, `Undead`):** `230` HP ranged counterpart; plants feet between `3.2u` and `11.5u` with line of sight to lob explosive `nature`-damage acid vials (`VIAL_DAMAGE = 52`, `2.1u` splash, 6 liquid colors) via `try_ranged_attack()`.
+  - **Gravestepper (`gravestepper`, `Undead`):** `215` HP hooded ninja kiter; flings straight fast throwing stars (`STAR_DAMAGE = 44`, plain `nature` damage, no splash or poison DoT) from `6.0–14.0u` and backs away via `step_flee_with_corner_guard` when closed on.
+  - **Ectoplasm (`ectoplasm`, `Ooze`):** `260` HP form-shifter toggling every `>= 3.0s` (`shift_form()`) between **Mist** (`80%` `physical_phase_chance`, vulnerable to magic) and **Core** (`0%` phase, heavy melee `52` dmg, routes incoming magic through `magic_hit_response(damage, damage_type)` to take `1` chip damage and bounce or absorb-heal `3%` max HP; heavy knockback `>= 4.0` staggers it).
+  - **Crimson Congregation (`congregation`, `Humanoid`):** `260` HP stationary choir (`move_speed = 0`, `attack_damage = 0`) alternating `ArchmageEnrage` and `ArchmageHaste` across nearby non-critter allies every `14.0s` via `_cast_allied_war_chant()`.
+- **Regional Rosters (Cinderstead, Runeforge & Far Shore):**
+  - **Cinderstead Comet-Ruin Roster:** `Cultist` (Lv 18 caster `Humanoid` summoning `BrimstoneImp` / `CobaltDemon` minions via `ArchmageSummonFiend`, capped at 2 active demons), `WyrdHound` (Lv 14 `Beast`), `CinderFlagellant` (Lv 16 `Humanoid`), `PlagueScavenger` (Lv 19 `Humanoid`, thrown wyrd-flasks), plus critters `WyrdRat` and `ThreeEyedCrow` (combat kills drop `rg_wyrd_dust`).
+  - **Runeforge & Caldera:** `RuneforgeSentinel` (Lv 14 elite construct in `echoing_caverns` triggering **Runic Furnace Overdrive** below 50% HP: `+2` melee damage, `1.32×` speed for `12s`), `Magma` (`Ooze` lobbing `AdeptFireball` in `caldera` / `shattered_keep`), and `Lich` / `Revenant` (5-minion pack summoners via `adept_bone_stir` / `archmage_shambling_wake`).
+  - **Far Shore Savannah (`Lv 60+`):** `GreenDragon` (Lv 63 elite `Beast` rendered out to `100u`, breathing `dragon_fire` cones from `3.6–13.0u`), `Ironhorn`, `Scavenger`, `EmberCobra`, and `GrassPython` (`visuals/dragons.py`, `visuals/savannah.py`).
+- **Reusable Defense, Movement & Ambush Hooks (`assets/monsters/base.py`):**
+  - **`soften_melee(amount)` (`Hedgehog`):** Melee-only defense hook; first melee hit lands in full and curls `Hedgehog` for `4.0s` (subsequent melee hits deal `1` damage at `0.35×` knockback; ranged and magic unaffected).
+  - **`reflects_magic = True` (`CobaltDemon`):** `CombatController._try_reflect_magic()` bounces magical damage back onto its caster while skipping non-magical projectiles (`not bolt.is_magical`, e.g. arrows/bolts and thrown monster bombs/vials/stars).
+  - **`physical_phase_chance` (`Ghost`, `EchoShade`, `Ectoplasm` Mist):** `70–80%` chance to phase through physical strikes while taking full magic damage.
+  - **`is_magic_exhausted()`:** Staff-wielding casters (`SeaHag`, `DreadSkull`, `CandelabraWraith`) transition to melee once spell slots empty.
+  - **`step_flee_with_corner_guard(world, away_x, away_z, step)`:** Commits cornered kiters/fleers to halting or escaping laterally instead of oscillating in corners.
+  - **Bespoke Chapel & Wildlife Hooks:** `Hierophant` (`kneels_for_mercy = True` when alone), `CandelabraWraith` (`lit_candle_count: 5 -> 0` per cast), `SconceCrawler` (`disguised = True` as a 3-candle floor dish until approached within `6.2u` or struck), and `Rattlesnake` (mesa critter shaking its tail rattle near explorers and dropping `rg_spider_venom`).
 
 ---
 
 ## 2. Atomic Parameters of `Monster`
 
-### 2.1 Class-Level Trait Attributes (`assets/monsters/base.py` L18–L23)
+### 2.1 Class-Level Trait Attributes (`assets/monsters/base.py`)
 
 | Attribute | Type | Base Default | What It Controls & What Reads It |
 | :--- | :--- | :--- | :--- |
-| `family` | `str` | `"generic"` | Taxonomic badge (`"undead"`, `"beast"`, `"humanoid"`, `"fiend"`, `"aquatic"`, `"critter"`, `"destructible"`). Read by `wiki/export.py` for Explorer's Guide family filters. |
+| `family` | `str` | `"generic"` | Taxonomic badge (`"undead"`, `"beast"`, `"humanoid"`, `"fiend"`, `"ooze"`, `"aquatic"`, `"critter"`, `"destructible"`). Drives elemental affinities (`core/elements.py`), undead status immunities (`core/status_effects.py`), and Explorer's Guide filters. |
 | `indoor_allowed` | `bool` | `True` | `False` on `Beast`, `Aquatic`, `Critter`. Signals whether the creature may appear inside dungeons/tombs (enforced by unit tests & wiki traits). Override to `True` on dungeon-dwelling beasts. |
-| `aquatic` | `bool` | `False` | Read by `Monster.update_ai` (L331): if `False`, water blocks movement; if `True`, **dry land** blocks movement so the monster stays in rivers/lakes! |
-| `can_cast_magic` | `bool` | `False` | Set `True` on spellcasters (`Mage`, `OgreMage`, `Mushroom`, `UndeadCleric`, `Acolyte`, `Hierophant`, `BrimstoneImp`, `Seer`). Exported to wiki traits. |
-| `never_engages` | `bool` | `False` | Set `True` on `Critter`. Forces `self.engaged = False` every frame even if struck, suppresses currency drops (`roll_monster_currency_drop`), and prevents `UndeadCleric`/`OgreMage` from buffing critters. |
-| `native_biomes` | `tuple[str, ...]` | `()` | Biome IDs (e.g. `("valley",)` or `("dark_forest",)`). Read by `wiki/export.py` (`_extract_biomes`) to link monsters to biome pages even if dynamically spawned. |
+| `aquatic` | `bool` | `False` | Read by `Monster.update_ai`: if `False`, deep water blocks movement; if `True`, **dry land** blocks movement so the monster stays in rivers/lakes. |
+| `floats` | `bool` | `False` | Allows hovering casters (`Lich`, `MachineElf`, `DreadSkull`, `CandelabraWraith`) to cross water unhindered. |
+| `can_cast_magic` | `bool` | `False` | Set `True` on spellcasters (`Mage`, `OgreMage`, `Mushroom`, `UndeadCleric`, `Acolyte`, `Hierophant`, `BrimstoneImp`, `Seer`, `Cultist`). Exported to wiki traits. |
+| `never_engages` | `bool` | `False` | Set `True` on `Critter`. Forces `self.engaged = False` every frame even if struck, suppresses currency drops, and prevents enemy buffers from targeting critters. |
+| `reflects_magic` | `bool` | `False` | Set `True` on `CobaltDemon` to reflect incoming magical damage onto the caster. |
+| `native_biomes` | `tuple[str, ...]` | `()` | Biome IDs (e.g. `("valley",)` or `("dark_forest",)`). Read by `wiki/export.py` (`_extract_biomes`) to link monsters to biome pages. |
 
 ### 2.2 Constructor (`__init__`) Arguments (`base.py` L25–L34)
 
@@ -157,15 +159,15 @@ Every monster registered in `MONSTER_TYPES` **must** accept these standard keywo
 | `attack_cooldown` | `float` | `1.35` | Seconds between consecutive melee attacks. |
 | `collision_radius` | `float` | `0.42` | Horizontal radius (`u`) used both for world wall/prop collision AND for widening the player's weapon hit check (`dist <= weapon.reach + m.collision_radius`). Make larger for big monsters (e.g. `Ogre` uses `0.85`). |
 
-### 2.3b Level, XP, Slow, Shield & Ally Hooks (added since the original handbook)
+### 2.3b Level, XP, Slow, Shield & Ally Hooks
 
 | Member | Where | What It Does |
 | :--- | :--- | :--- |
-| `level` / `xp_reward` *(properties)* | `base.py` → `core/leveling.monster_taxonomy_for()` | Looked up in the authoritative `MONSTER_LEVEL_XP` table (`species_id → (level, base_xp)`; e.g. Skeleton L2/10 XP, Ogre L10/20 XP). Unknown/custom species fall back to an HP/damage estimate; critters, loot chests and mercenaries grant **0 XP**. `CombatEvent.monster_xp_reward` carries it (forced to `0` for `is_player_ally`) and `main._award_monster_kill_xp()` applies `scaled_monster_xp()`. |
-| `slow_timer`, `slow_speed_multiplier`, `is_slowed`, `slow_factor`, `apply_slow(duration=5.0, speed_multiplier=0.5)` | `base.py` | Timed **Adept's Slow**: halves ground speed for 5s, folded into the shared ground-speed factor (a stronger slow wins, duration refreshes — never stacks). Works from player staffs, allies and monster casters on anyone but the caster. |
-| `shield_raise` (0..1), `guard_wants_up`, `tick_shield_guard()` | `base.py` + `core/blocking.py` | Shield-bearers (Forestman, Crownwatch Escort, mercenaries) raise their shield ~`75%` of the time, re-rolling every `1.5–3.0s`. A raised shield blocks frontal blows within `BLOCK_ARC_DEG = 75°` with `block_chance(dex) = 0.25 + 0.03 × (DEX − 10)` clamped to `0.10–0.85`. |
-| `reflects_magic` | `base.py` / `cobalt_demon.py` | See Cobalt Demon above. |
-| `is_player_ally`, `is_summoned`, `summoner_id`, `summon_lifetime`, `summon_materialize_timer`, `summon_dissipate_timer` | `base.py` | Summon/mercenary faction state. Allies are excluded from player damage, tomb room-clear counts and XP; summons materialize (reverse-Tesseract `0.05 → 1.0` scale) and dissipate when `summon_lifetime` ages out. |
+| `level` / `xp_reward` *(properties)* | `base.py` → `core/leveling.monster_taxonomy_for()` | Looked up in `MONSTER_LEVEL_XP` (`species_id → (level, base_xp)`). Unknown/custom species fall back to an HP/damage estimate; critters, loot chests and mercenaries grant **0 XP**. `CombatEvent.monster_xp_reward` carries it (forced to `0` for `is_player_ally`) and `main._award_monster_kill_xp()` applies `scaled_monster_xp()`. |
+| `slow_timer`, `slow_speed_multiplier`, `is_slowed`, `slow_factor`, `apply_slow(duration=5.0, speed_multiplier=0.5)` | `base.py` | Timed **Adept's Slow**: scales ground speed (a stronger slow wins, duration refreshes — never stacks). Works from player staffs, allies and monster casters on anyone except the caster. |
+| `shield_raise` (0..1), `guard_wants_up`, `tick_shield_guard()` | `base.py` + `core/blocking.py` | Shield-bearers (Forestman, Crownwatch Guard, mercenaries) raise their shield ~`75%` of the time, re-rolling every `1.5–3.0s`, using the shared `BLOCK_ARC_DEG = 75°` and `block_chance(dex)` math (chapter 03 §1.4). |
+| `reflects_magic` | `base.py` / `cobalt_demon.py` | Reflects magical damage back onto the caster (`CobaltDemon`; see §1.1). |
+| `is_player_ally`, `is_summoned`, `summoner_id`, `summon_lifetime`, `summon_materialize_timer`, `summon_dissipate_timer` | `base.py` | Summon/mercenary faction state. Allies are excluded from player damage, tomb room-clear counts and XP; summons materialize (`0.05 → 1.0` scale) and dissipate when `summon_lifetime` expires. |
 
 ### 2.4 Runtime State & AI Hooks
 
@@ -184,10 +186,10 @@ Every monster registered in `MONSTER_TYPES` **must** accept these standard keywo
   2. **Ally Enrage Buffs:** Implement `try_cast_ally_buff(self, dt: float, monsters: list[Monster]) -> list[Monster]` (see `assets/monsters/ogre_mage.py`).
   3. **Restorative / Blessing Spells:** Implement `try_cast_restorative(self, dt: float, monsters: list[Monster]) -> list[tuple[MagicAttack, Monster, int]]` (see `assets/monsters/undead_cleric.py`).
   4. **Ward & Fervor Spells:** Implement `try_cast_ward(self, dt, monsters)` (see `assets/monsters/acolyte.py` — casts `Adept's Ward: Shadow`) or `try_cast_fervor(self, dt, monsters)` (see `assets/monsters/hierophant.py` — casts `Adept's Fervor` on other room allies, never self).
+  5. **Extra Loadout Charges (`assets/monsters/loadouts.py`):** Any species listed in `LOADOUTS` automatically casts those extra spells via `Monster.try_cast_loadout` (with line-of-sight gating), alongside `element_wards`, barrier, and stoneskin state (`apply_barrier`).
+  6. **Obstacle-Aware Walking (`Monster.steer`, `core/steering.py`):** Every walking step in `update_ai` (including subclasses with custom movement) **must** call `self.steer(world, nx, nz, dt)` — never bare `world.resolve_collisions[_3d]`. Engaged walkers pass `detour=True` and `face_detour(self)`, probing `55°/90°/125°` lateral feelers after `0.45s` of `< 30%` progress and scaling `self.speed_ratio` by `nav_of(self).pace` so blocked legs never march in place; unengaged strollers pass `detour=False` and call `self.reroute_wander(world)` when `nav.stuck` triggers (zero RNG draws in `steer_step`).
 
 ---
-
-**Extra spell charges:** a species listed in `assets/monsters/loadouts.py` also casts those spells (`Monster.try_cast_loadout`), with no subclass changes. `Monster` also has `element_wards`, barrier and stoneskin state (`apply_barrier`).
 
 ### 2.5 Hireable Mercenaries (`assets/monsters/mercenary.py`, `ui/mercenary_ui.py`)
 
@@ -210,25 +212,25 @@ Every monster registered in `MONSTER_TYPES` **must** accept these standard keywo
 - **Rent errand:** the same `MercErrand` with `kind="rent"` pays every due inn plot season, garden and fish pond (ch. 04 §2.3.1–2.3.2). A second Quest Log button (`QuestLogPage.set_rent_errand`) uses the same outdoors and combat rules, charges the rents plus `errand_fee` on them, and lasts as long as a one-quest trip. `kind` is persisted in `merc_errand`.
 - **Weekly wages (`core/merc_wages.py`, PR #446, #447):** the hire fee covers `WAGE_PERIOD_DAYS = 7` in-game days; after that `weekly_wage` = 10% of `cost_copper` (`WAGE_HIRE_FRACTION`), +5% of that per level above `MERC_START_LEVEL` (`WAGE_LEVEL_STEP`). `Game._update_merc_wages` settles only while outdoors with the merc present (not on an errand), with no back pay. If the purse cannot cover it the merc speaks its `DEPARTURE_LINES` entry and `MercErrand.depart(merc)` fades it out one way (`departing=True`, never saved as an errand): level, gear and bag stay in `merc_roster` and re-hiring from Captain Vane costs the normal fee. The hire card shows the wage above the Hire button. `PlayerProfile.merc_wage_hours_left` holds the in-game hours left on the week: hiring sets it to `WAGE_PERIOD_HOURS` (168), the world clock in `Game.update` runs it down via `merc_wages.tick`, and it survives save/reload (the calendar itself restarts at day 0, so no calendar date is stored). A save without it gets a free week. Tests: `tests/test_merc_wages.py`, `tests/test_merc_errand_smoke.py`.
 - **Persistent Merc Roster & Revive (`core/merc_roster.py`, PR #407):** `PlayerProfile.merc_roster` (`species_id -> save dict + fallen`) preserves every mercenary's level, gear, and bag across dismissal, re-hire, and death (nothing drops on death). `hire_mercenary(..., roster=)` stores the previous hire and restores a known merc at full HP (hire fee applies, except via Revive which rejoins free); a fallen merc cannot be hired. `Game._on_merc_fallen` marks death, and Brother Aldric's **Revive** submenu (`ClericDialogUI.open_revive`, `Game._open_revive_menu`/`_revive_merc`) charges `revive_cost(level)` (`150 * L * (1 + ln L)^2`) and crowns the revived mercenary with the player's 3 s respawn halo (`CombatVisualManager.show_revive_halo`; a rig overrides `REVIVE_HALO_Y` to clear tall headgear). Tests: `tests/test_merc_roster.py`.
-- **KO collapse (`core/ko_pose.py`):** the player and all three mercenaries randomly play `"kneel"` (sink to knees, then face-plant) or `"fallback"` (backward fall) via `compute_ko_pose` / `apply_ko_pose`; knocked-out player and mercenaries **drop their held weapon to the ground** alongside the body (PR #343). Any rig using it needs `body_pivot`, `leg_*` and `arm_*` pivots. The respawn prompt waits for `CombatController.ko_ready` (collapse duration + `KO_RESPAWN_PAUSE`); fallen mercenaries linger `MERC_CORPSE_LINGER` seconds before `removed`; slain summons use the existing `begin_summon_dissipate()` shrink instead.
+- **KO collapse (`core/ko_pose.py`):** the player and all four mercenaries randomly play `"kneel"` (sink to knees, then face-plant) or `"fallback"` (backward fall) via `compute_ko_pose` / `apply_ko_pose`, dropping their held weapon alongside the body. Any rig using it needs `body_pivot`, `leg_*` and `arm_*` pivots. The respawn prompt waits for `CombatController.ko_ready` (collapse duration + `KO_RESPAWN_PAUSE`); fallen mercenaries linger `MERC_CORPSE_LINGER` seconds before `removed`; slain summons use `begin_summon_dissipate()` shrink instead.
 - **Zone-entry remarks throttling:** mercenary arrival flavor (`enter_<zone>`, biome, tomb, fast-travel) goes through `main._schedule_zone_remark`, cutting trigger chance by `ZONE_REMARK_SCALE` (0.5) and delaying speech by 3–7 s (replaced if the player changes zones again). Other remarks still call `_maybe_mercenary_remark` directly.
 - **Monster level taxonomy & anchor-relative scaling (`core/leveling.py`):** `MONSTER_TAXONOMY` maps each of the **100 species** to a `MonsterLevelSpec(base_level, level_range, role, rank)`. `LEVEL_TIERS` / `tier_for_level()` bucket species across L1–99 (plus ambient tier 0); `ROLE_MULTIPLIERS` and `RANK_MULTIPLIERS` (`minion`, `standard`, `elite`, `boss`) shape `monster_stat_budget()` and `monster_xp_for_level()`. `reference_hp(level) = 5.0 * 1.045**(level-1)` and `reference_damage(level) = 1.2 * 1.041**(level-1)` power `level_scale_factors(base_level, target_level)`, which returns exact `(1.0, 1.0)` when `base_level == target_level` so hand-tuned baselines never drift. `MONSTER_LEVEL_XP` is derived from `MONSTER_TAXONOMY`.
-- **Cosmetic familiars - followers that are deliberately NOT monsters (`core/pets.py`, `assets/pets/visuals.py`, `assets/items/pet_catalog.py`; PR #444, #448):** a click-to-summon pet charm (`PetCharmItem`, `category="trinket"`, `subtype="pet"`, `equip_slot_key() -> None`) summons one purely cosmetic follower (one at a time). It is **never** in any monster list, so `core/threat.py`, `target_ally`/`_damage_party_ally`, AoE, afflictions, Bardic Song auras, ecology `sync_kills`, XP and `WorldData` saves cannot see it (it has no HP and no `take_damage`; `core/pets.py` imports nothing from `assets.monsters`, enforced by `tests/test_pets.py`). `PetSpec` (`PET_SPECS`: `pet_id`, `item_id`, `locomotion` `"ground"|"hover"`, `follow_dist`, `side_offset`, `walk_speed`, `hover_base`, `hover_amp`, RGBs, `visual_shape`) carries both item and movement data. `CosmeticPet.update` is the whole AI: chase an anchor behind/beside the player's smoothed travel direction (sprinting up to ~2.1x to catch up, easing in near it), sidestep when the player walks inside `PERSONAL_SPACE` (0.95 u), never enter water if on the ground, respect the player's `STEP_UP_LIMIT` (0.72 u), and `place_near`-snap beside the player beyond `SNAP_DISTANCE` (14 u) or on any zone change. Hover pets are clamped to `HOVER_MIN/MAX_ABOVE_GROUND` (0.55 / 1.25 u, about shoulder height); ground pets sit exactly on `sample_ground`. Roster: **Truffle Piglet** (ground; pink with black saddle, flank spot, ears, eye patch and hooves) and **Pocket Dragonling** (hover; red with cream belly, horns and flapping wings) and the drop-only **Azure Whelp** (hover; blue with silver trim, sharing the dragon rig through `DRAGON_PALETTES` plus `_add_silver_trim`; sources in chapter 08), plus three rare vendor familiars (PR #450): **Snowbell Chick** (ground; penguin chick that waddles, flaps when hurrying and flops on its belly when sitting), **Inkfeather Owlet** (hover; slow wingbeat and head tilts) and **Comet Wyrdling** (hover; one-eyed shard with three orbiting rocks). `PetSpec.nickname` is the creature name shown in the Catch Book and summon chat line. `main._maybe_drop_familiar` rolls on each kill's XP award and puts the charm in the pack, or on the ground if the pack is full. `PetRig` (`assets/pets/visuals.py`, +Z forward, lit cubes) merges its static cubes per pivot with `batch_rig_static_bones` (22 -> 10 and 24 -> 8 drawables; no-op headless) while legs/wings/tail/head/ears stay animated pivots; `PetVisual` adds the ground shadow and drives it from the `CosmeticPet`. Persistence: only `PlayerProfile.active_pet` and `pets_discovered` (sanitised against `PET_SPEC_BY_ID` on load). To add a pet: add a `PetSpec`, a rig branch in `PetRig`, an inventory icon `trinket_<visual_shape>` in `ui/inventory_ui.py`, and bump the pinned item/trinket counts in `tests/test_items_economy.py`.
+- **Cosmetic familiars - followers that are deliberately NOT monsters (`core/pets.py`, `assets/pets/visuals.py`, `assets/items/pet_catalog.py`; PR #444, #448):** a click-to-summon pet charm (`PetCharmItem`, `category="trinket"`, `subtype="pet"`, `equip_slot_key() -> None`) summons one purely cosmetic follower (one at a time). It is **never** in any monster list, so `core/threat.py`, `target_ally`/`_damage_party_ally`, AoE, afflictions, Bardic Song auras, ecology `sync_kills`, XP and `WorldData` saves cannot see it (it has no HP and no `take_damage`; `core/pets.py` imports nothing from `assets.monsters`, enforced by `tests/test_pets.py`). `PetSpec` (`PET_SPECS`: `pet_id`, `item_id`, `locomotion` `"ground"|"hover"`, `follow_dist`, `side_offset`, `walk_speed`, `hover_base`, `hover_amp`, RGBs, `visual_shape`) carries both item and movement data. `CosmeticPet.update` is the whole AI: chase an anchor behind/beside the player's smoothed travel direction (sprinting up to ~2.1x to catch up, easing in near it), sidestep when the player walks inside `PERSONAL_SPACE` (0.95 u), never enter water if on the ground, respect the player's `STEP_UP_LIMIT` (0.72 u), and `place_near`-snap beside the player beyond `SNAP_DISTANCE` (14 u) or on any zone change. Hover pets are clamped to `HOVER_MIN/MAX_ABOVE_GROUND` (0.55 / 1.25 u, about shoulder height); ground pets sit exactly on `sample_ground`. Roster: **Truffle Piglet** (ground; pink with black saddle, flank spot, ears, eye patch and hooves) and **Pocket Dragonling** (hover; red with cream belly, horns and flapping wings) and the drop-only **Azure Whelp** (hover; blue with silver trim, sharing the dragon rig through `DRAGON_PALETTES` plus `_add_silver_trim`; sources in chapter 08), plus three rare vendor familiars (PR #450): **Snowbell Chick** (ground; penguin chick that waddles, flaps when hurrying and flops on its belly when sitting), **Inkfeather Owlet** (hover; slow wingbeat and head tilts) and **Comet Wyrdling** (hover; one-eyed shard with three orbiting rocks). `PetSpec.nickname` is the creature name shown in the Catch Book and summon chat line. `main._maybe_drop_familiar` rolls on each kill's XP award and puts the charm in the pack, or on the ground if the pack is full. `PetRig` (`assets/pets/visuals.py`, +Z forward, lit cubes) merges its static cubes per pivot with `batch_rig_static_bones` (22 -> 10 and 24 -> 8 drawables; no-op headless) while legs/wings/tail/head/ears stay animated pivots; `PetVisual` adds the ground shadow and drives it from the `CosmeticPet`. Persistence: only `PlayerProfile.active_pet` and `pets_discovered` (sanitised against `PET_SPEC_BY_ID` on load). To add a pet: add a `PetSpec`, a rig branch in `PetRig`, and an inventory icon `trinket_<visual_shape>` in `ui/inventory_ui.py` (only common vendor pets in `PET_CATALOG` enter `ITEM_CATALOG`; drop-only and rare-vendor pets are lazy and excluded from `ITEM_CATALOG`).
 - **Locked & trapped chests:** `LootChest(is_locked=True)` cannot be broken; it carries a `ChestTrap` (default `chrono_nova_trap`: `archmage_stop` then `archmage_nova` after `0.65s`). Vex (75%) and Fennick (55%) pick locks automatically out of combat; the player uses `Adept's Fiddle` / `Wizard's Disengage` (see chapter 03).
 
 ---
 
-### 2.6 Cover & Line of Sight (PR #500)
+### 2.6 Cover, Line of Sight & Obstacle Detours (`core/steering.py`)
 Scene colliders (walls, rocks, trees, furniture) block blows as well as walking, and monsters work round them:
-- A monster inside its reach but without sight keeps approaching (`Monster._has_sight`).
-- An engaged fighter whose view stays blocked is stepped toward its target, sliding round the obstacle (`CombatController._seek_sight`; planted snipers move at `RETREAT_SPEED`).
+- A monster inside its reach without line of sight keeps approaching (`Monster._has_sight`), using `self.steer(world, nx, nz, dt)` to detour around props rather than walking on the spot.
+- An engaged fighter whose view stays blocked while its own AI stands still (e.g. a planted sniper) is nudged toward sight via `CombatController._seek_sight` (`steer_step` + `face_detour` at `RETREAT_SPEED`); catching-up companions and fighting allies in `_update_player_ally` use `steer_step` the same way.
 - Summons that would land beyond a wall appear at the summoner.
 
-A species with its own movement or ranged attack should test `has_line_of_sight` (`assets/combat/controller.py`); `tools/qa/audit_walls.py` and `audit_behaviour.py` sweep every species.
+A species with custom movement or ranged attacks must route walking through `self.steer` and test `has_line_of_sight` (`assets/combat/controller.py`); `tools/qa/audit_walls.py` and `audit_behaviour.py` sweep every species.
 
 ## 3. How 3D Monster Visuals Work (`assets/monsters/visuals/<family>.py`)
 
-Every species in `MONSTER_TYPES` maps to a visual class in `MONSTER_VISUAL_BUILDERS` in `assets/monsters/visuals/__init__.py` (`MONSTER_VISUAL_BUILDERS`). Rigs themselves live in per-family modules: `undead.py`, `beasts.py`, `humanoids.py`, `fiends.py`, `oozes.py`, `aquatic.py`, `critters.py`, `mercenaries.py`, plus shared `_common.py`, `equipment.py` and `props.py`.
+Every species in `MONSTER_TYPES` maps to a visual class in `MONSTER_VISUAL_BUILDERS` (`assets/monsters/visuals/__init__.py`). Rigs live in per-family modules: `undead.py`, `beasts.py`, `humanoids.py`, `fiends.py`, `oozes.py`, `aquatic.py`, `critters.py`, `mercenaries.py`, `dragons.py`, `savannah.py`, and `tomb_bosses.py`, plus shared `_common.py`, `equipment.py`, and `props.py`.
 
 - **Hands / feet equipment overlays:** `build_hand_foot_overlays(overlay, eq_hands, eq_feet, arm_pivots, leg_pivots, rig)` in `assets/monsters/visuals/equipment.py` parents mitten/boot cubes to the arm and leg pivots of the four mercenary rigs (barbarian/rogue/mage/bard, with Lirael reusing the `"rogue"` sizes) and the player's explorer rig (`core/player.py` `set_equipped_armor(..., hands_item, feet_item)`, fed by `main._sync_equipped_gear`). `HAND_FOOT_BOXES` holds per-rig sizes, each >= 0.02 proud of the baked default hands/boots to stay clear of the 0.006 Z-fight audit. Style follows the armor class (robe = cuff band, plate = knuckle/toe plate, leather = strap/cuff; boots get an accent sole). `_merc_equip_snapshot` is a 7-tuple (adds hands, feet) so rigs rebuild when either changes; the player's sitting-pose boots are tracked in `_sit_boot_parts` and recolored.
 
@@ -292,7 +294,7 @@ class SandWolf(Beast):
 
     @property
     def move_speed(self) -> float:
-        base = 3.45
+        base = 3.45 * self.enrage_factor
         return base * self.bless_speed_multiplier if self.is_blessed else base
 
     @property
@@ -418,16 +420,16 @@ class SandWolfVisual:
         m = self.monster
         if m.removed:
             for e in (self.root, self.shadow, self.hp_bg, self.hp_fill, self.label_text):
-                _set_enabled(e, False)
+                e.enabled = False
             return
 
         dist2 = (m.x - px) ** 2 + (m.z - pz) ** 2
         in_view = dist2 <= (56.0 * 56.0)
-        _set_enabled(self.root, in_view)
-        _set_enabled(self.shadow, in_view and m.alive)
+        self.root.enabled = in_view
+        self.shadow.enabled = in_view and m.alive
         if not in_view:
             for e in (self.hp_bg, self.hp_fill, self.label_text):
-                _set_enabled(e, False)
+                e.enabled = False
             return
 
         self.root.position = (m.x, m.y, m.z)
@@ -439,7 +441,7 @@ class SandWolfVisual:
             self.body_pivot.rotation_z = 88.0 * t
             self.body_pivot.y = -0.18 * t
             for e in (self.hp_bg, self.hp_fill, self.label_text):
-                _set_enabled(e, False)
+                e.enabled = False
             return
 
         self.body_pivot.rotation_z = 0.0
@@ -471,16 +473,16 @@ class SandWolfVisual:
                 self._last_label = lbl
                 self.label_text.text = lbl
             for e in (self.hp_bg, self.hp_fill, self.label_text):
-                _set_enabled(e, True)
+                e.enabled = True
         else:
             for e in (self.hp_bg, self.hp_fill, self.label_text):
-                _set_enabled(e, False)
+                e.enabled = False
 ```
 
-Then add `"sand_wolf": SandWolfVisual,` to `MONSTER_VISUAL_BUILDERS` (`assets/monsters/visuals/__init__.py`, import your class from its family module).
+Then add `"sand_wolf": SandWolfVisual,` to `MONSTER_VISUAL_BUILDERS` (`assets/monsters/visuals/__init__.py`, import your class from its family module), and add its Bestiary Card entry (`_SPECIES_DATA` in `core/card_catalog.py`) plus `20×20` Style C2 woodblock sprite (`core/card_sprites/beasts_critters.py`).
 
 ### Step 4A — Spawn in the Overworld (`world/overworld_data.py`)
-Open `world/overworld_data.py` around L952 (`overworld_monsters = [...]`) and append tuple entries `(species_id, monster_id, x, z, temperament, facing_deg, seed)`:
+Open `world/overworld_data.py` (`overworld_monsters = [...]`) and append tuple entries `(species_id, monster_id, x, z, temperament, facing_deg, seed)`:
 ```python
 ("sand_wolf", "mesa_wolf_1", 22.0, -16.0, "aggressive", -45.0, 1401),
 ("sand_wolf", "mesa_wolf_2", -20.5, 18.5, "passive", 120.0, 1402),
@@ -489,20 +491,19 @@ Open `world/overworld_data.py` around L952 (`overworld_monsters = [...]`) and ap
 
 ### Step 4B — (Alternative) Spawn Inside a Roguelike Tomb (`world/tomb_dungeon.py`)
 If your monster is for a dungeon (ensure `indoor_allowed = True` on the class!):
-1. Open `world/tomb_dungeon.py` around L790–L890 inside `TombDungeon.generate`, where `rm_monsters` is populated per `theme` (`"sun_tomb"`, `"echoing_caverns"`, `"ancient_vault"`, `"shattered_keep"`, `"smugglers_grotto"`, `"sporecap_sanctum"`).
+1. Open `world/tomb_dungeon.py` inside `TombDungeon.generate`, where `rm_monsters` is populated per `theme` (`"sun_tomb"`, `"echoing_caverns"`, `"smugglers_grotto"`, `"the_ossuary"`, `"forsaken_chapel"`, `"shattered_keep"`, `"desecrated_fane"`, `"astral_realm"`, `"crownwatch_catacombs"`).
 2. Add your `species_id` to the theme's weighted species pool and call `spawn_monster(sp_choice, f"{theme}_r{rid:02d}_m{mi}", sx, sz, y=0.0, temperament=..., facing_deg=..., seed=...)`.
 
 ### Step 5 — If Creating a Tiny Critter
 If subclassing `Critter` instead of `Beast`:
-- Add its `species_id` to `_TINY_CRITTERS` in `assets/combat/visuals.py` (L134) if you never want an overhead HP bar or nameplate over it even when `[X]` is toggled on.
-- Optionally add predator-flee or nocturnal speed rules in `EmergenceManager.tick_local_ecosystem` (`core/emergence.py` L1000+).
+- Add its `species_id` to `_TINY_CRITTERS` in `assets/combat/visuals.py` if you never want an overhead HP bar or nameplate over it even when `[X]` is toggled on.
+- Optionally add predator-flee or nocturnal speed rules in `EmergenceManager.tick_local_ecosystem` (`core/emergence.py`).
 
-### Step 6 — Export Wiki & Run Unit Tests
-Also run `tools\qa\run_all.py` (chapter 07): it sweeps the new species for walls, sides, immunities, leashing, getting stuck and never being placed.
-
+### Step 6 — Export Wiki, Run QA Audits & Unit Tests
 ```powershell
-python wiki/export.py --out wiki/data.json
-python -m unittest tests/test_mesa.py
+.venv\Scripts\python.exe -m wiki.export
+.venv\Scripts\python.exe tools\qa\run_all.py
+.venv\Scripts\python.exe -m unittest -q -b tests/test_monsters_companions.py tests/test_card_game.py
 ```
 
 ---

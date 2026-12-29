@@ -188,11 +188,13 @@ def collect_live_metrics(game_repo: Path) -> dict[str, Any]:
     em = EmergenceManager(seed=1)
     sub_sims = [
         k for k in (
-            "market", "ecology", "item_market", "card_market", "virtual_explorers", "guilds",
+            "market", "ecology", "item_market", "card_market", "card_meets",
+            "card_tournament", "explorer_cards", "virtual_explorers", "guilds",
             "living_dungeons", "astral", "weather_fronts", "work_orders",
             "inn_stations", "world_event_sim", "blood_moon", "caravans",
             "black_market", "factions", "careers", "far_shore_sim",
-            "rumors", "festivals", "world_scars", "pantry", "records",
+            "rumors", "festivals", "world_scars", "frontier_outposts",
+            "holdings", "pantry", "records",
         )
         if hasattr(em, k)
     ]
@@ -216,7 +218,7 @@ def collect_live_metrics(game_repo: Path) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 def emit_layer_dependency_graph(
-    deps: dict[str, Any], git_info: dict[str, str], out_dir: Path
+    deps: dict[str, Any], metrics: dict[str, Any], git_info: dict[str, str], out_dir: Path
 ) -> tuple[Path, Path]:
     counts = deps["pkg_counts"]
     edges = deps["edges"]
@@ -348,9 +350,9 @@ def emit_layer_dependency_graph(
             "ko_pose & status_slots",
         ]),
         "assets.magic": (285, 560, 210, 138, "assets/magic", [
-            "55 MagicAttack spells",
+            f"{metrics['spells']} MagicAttack spells",
             "Projectiles, beams, wards",
-            "Afflictions, summons, time",
+            "Afflictions, summons, morphs",
         ]),
         "assets.weapons": (520, 560, 195, 138, "assets/weapons", [
             "Melee, Ranged, Staff",
@@ -505,7 +507,7 @@ def emit_frame_and_tick_sequence(
         "  opt Hourly zero-GPU world clock tick",
         f"    Loop->>Emerg: tick_game_hours(dt) across {sub_count} pure-Python sub-sims",
         "    Emerg-->>UI: SILENCE RULE: zero toasts (surfaces via Chronicle, rumors, NPC remarks)",
-        "    Emerg->>UI: Exception: drain Auction House won/lost/sold -> main._update_auction_events",
+        "    Emerg->>UI: Exceptions: player Auction won/lost/sold, fort raid/lost/deserted, Card Cup notices",
         "  end",
         "  Loop->>UI: dirty-checked Text updates, HistoryBookUI.update(), buff/status icons",
     ]) + "\n"
@@ -563,8 +565,8 @@ def emit_frame_and_tick_sequence(
     svg.pill_label((xs[3] + xs[4]) / 2, 543, "SILENCE RULE: never toast -> Chronicle / NPC remarks", stroke=PALETTE["ink_mid"], text_fill=PALETTE["ink"])
 
     svg.line(xs[3], 606, xs[4], 606, stroke=PALETTE["accent_amber"], stroke_width=1.8, arrow_end=True)
-    svg.pill_label((xs[3] + xs[4]) / 2, 592, "ONLY toast exception: Auction won/lost/sold", stroke=PALETTE["accent_amber"], text_fill=PALETTE["accent_amber"])
-    svg.text(xs[3] + 14, 628, "(drained by main._update_auction_events)", size=10, fill=PALETTE["ink_light"], italic=True)
+    svg.pill_label((xs[3] + xs[4]) / 2, 592, "Toast exceptions: Auction, chartered forts & Card Cup", stroke=PALETTE["accent_amber"], text_fill=PALETTE["accent_amber"])
+    svg.text(xs[3] + 14, 628, "(drained in main.py for player-owned stakes only)", size=10, fill=PALETTE["ink_light"], italic=True)
 
     svg.footer(
         f"Generated programmatically by tools/generate_diagrams.py | "
@@ -663,8 +665,8 @@ def emit_combat_pipeline(
         "Normal overworld/tomb kill -> core/ecology.py sync_kills()",
         "Generates ecology respawn tickets & updates biome stocks",
         "EXCLUDED (never saved in WorldData, no respawn ticket):",
-        "  * OgreWarlord (core/world_events.py, WORLD_BOSS = True)",
-        "  * Blood Moon undead (core/blood_moon.py, bloodmoon~ id)",
+        "  * World Bosses (OgreWarlord, YetiPatriarch: WORLD_BOSS)",
+        "  * Blood Moon (bloodmoon~), Outposts (outpost~) & ~inf",
     ], fill=PALETTE["card"], stroke=PALETTE["panel_pure_stroke"], badge="EXCLUSIONS", badge_fill=PALETTE["panel_pure_stroke"])
 
     svg.box(830, 330, 358, 175, "Mercenary KO & Roster Persistence", [
@@ -699,9 +701,9 @@ def emit_zone_lifecycle(
         f"%% Auto-generated from mesa-adventure@{git_info['sha']} ({git_info['date']})",
         "stateDiagram-v2",
         "  [*] --> Overworld",
-        f'  Overworld: Overworld ({metrics["biomes"]} biomes, 34u GPU chunks)',
-        "  Interior: Peaceful Interior (11 buildings, safe zone)",
-        "  Dungeon: 25-Room Roguelike Tomb (9 themes)",
+        f'  Overworld: Overworld ({metrics["biomes"]} biomes + Far Shore, 34u GPU chunks)',
+        "  Interior: Peaceful Interior (12 buildings, safe zone)",
+        "  Dungeon: 25-Room Roguelike Tomb (9 themes + Old Cinderstead)",
         "  Teardown: Unload & Release (mesh_utils + nameplate cleanup)",
         "",
         "  Overworld --> Interior: Enter door -> ZoneSpec.scene_factory (lazy build)",
@@ -717,8 +719,8 @@ def emit_zone_lifecycle(
         660,
         title="Zone Lifecycle, Lazy Scene Construction & Memory Teardown — State Machine",
         subtitle=(
-            f"ZoneRegistry (core/zone_manager.py), {metrics['biomes']} overworld biomes, "
-            f"11 peaceful interiors, 9 roguelike dungeon themes  |  mesa-adventure@{git_info['sha']}"
+            f"ZoneRegistry (core/zone_manager.py), {metrics['biomes']} overworld biomes + Far Shore, "
+            f"12 peaceful interiors, 9 roguelike dungeon themes + Old Cinderstead  |  mesa-adventure@{git_info['sha']}"
         ),
     )
 
@@ -727,29 +729,29 @@ def emit_zone_lifecycle(
     svg.line(83, 200, 140, 200, stroke=PALETTE["ink"], stroke_width=2.0, arrow_end=True)
 
     # Overworld state
-    svg.box(140, 115, 290, 175, "Overworld (Active Root)", [
-        f"{metrics['biomes']} biomes (Gaussian weight blend)",
+    svg.box(140, 115, 290, 175, "Overworld & Far Shore", [
+        f"{metrics['biomes']} biomes + Far Shore (SPLIT_X=1000)",
         "34u GPU chunk batching + disk cache",
-        "Shared species meshes (instanceTo)",
+        "8 Walled Frontier Strongholds",
         "~10 Hz dense-node culling",
         "Isometric-only camera",
-        "Blood Moon & World Boss live here",
+        "Blood Moon & World Bosses live here",
     ], fill=PALETTE["panel_pure"], stroke=PALETTE["panel_pure_stroke"], badge="PERSISTENT", badge_fill=PALETTE["panel_pure_stroke"])
 
     # Peaceful Interiors
-    svg.box(540, 95, 310, 175, "Peaceful Interiors (11 Zones)", [
+    svg.box(540, 95, 310, 175, "Peaceful Interiors (12 Zones)", [
         "Built lazily via ZoneSpec.scene_factory",
         "Tavern, Library, Temple, Hollow Tree",
         "Sunken Bell-Shrine (20s shaft elevator)",
-        "Crownwatch Castle & Auction House",
+        "Castle, Auction House & Crownwatch Bank",
         "4 Specialty Shops (shop_hall_scene.py)",
         "Safe zone: no combat; jester stops",
     ], fill=PALETTE["panel_ursina"], stroke=PALETTE["panel_ursina_stroke"], badge="LAZY BUILD", badge_fill=PALETTE["panel_ursina_stroke"])
 
     # Roguelike Dungeons
-    svg.box(540, 320, 310, 175, "Roguelike Dungeons (9 Themes)", [
+    svg.box(540, 320, 310, 175, "Dungeons (9 Tombs + Old Cinderstead)", [
         "25-room TombDungeon + tomb_layouts.py",
-        "10 templates, 4 shapes, BFS verified",
+        "Old Cinderstead outdoor cursed ward",
         "Crownwatch Catacombs (SEALED_DOOR_POS)",
         "Room-entry grace & locked/trapped chests",
         "3D floor loot w/ tethered stat callouts",
@@ -807,8 +809,8 @@ def emit_item_pricing_dataflow(
         '  Rolls["assets/items/rolls.py<br/>Common -> Sacred, doubly-random affixes & spells"]',
         '  Eco["core/economy.py<br/>set_price_index_provider + set_active_vendor<br/>(NEVER hand-multiply item.value_copper)"]',
         '  Mkt["core/market.py + core/item_market.py<br/>price_multiplier_for_item() + Treasure Ledger"]',
-        f'  Vend["assets/npcs/vendors.py ({metrics["vendors"]} profiles)<br/>Rotating shelves + 4 specialty shops"]',
-        '  AH["core/auction_house.py<br/>Crownwatch Auction House + 24 virtual bidders"]',
+        f'  Vend["assets/npcs/vendors.py ({metrics["vendors"]} profiles)<br/>Rotating shelves + 4 specialty shops + Fence"]',
+        '  AH["core/auction_house.py<br/>Crownwatch Auction House + 300 virtual bidders"]',
         "  Cat --> Rolls --> Eco",
         "  Lazy -->|craft / gather only| Eco",
         "  Mkt --> Eco",
@@ -894,12 +896,12 @@ def emit_item_pricing_dataflow(
         "MerchantShopUI bartering",
     ], fill=PALETTE["card"], stroke=PALETTE["panel_gold_stroke"], badge=f"{metrics['vendors']} SHOPS", badge_fill=PALETTE["panel_gold_stroke"])
 
-    svg.box(970, 325, 220, 165, "Auction House", [
+    svg.box(970, 325, 220, 165, "Auction House & Fence", [
         "core/auction_house.py",
         "Perrin Vale + gallery bidders",
-        "24 virtual explorer bidders",
+        "300 virtual explorer bidders",
+        "Greenwood Fence (18-06h)",
         "won/lost/sold toast events",
-        "Drained by main.py",
     ], fill=PALETTE["card"], stroke=PALETTE["panel_warn_stroke"], badge="BIDS", badge_fill=PALETTE["panel_warn_stroke"])
 
     # Arrows
@@ -944,19 +946,19 @@ def emit_emergence_causal_loops(
         '  subgraph BIO["Ecology & Dungeons"]',
         '    Ecology["EcologySim<br/>Monster/Fish/Herb/Ore stocks"]',
         '    Dungeons["LivingDungeonsSim<br/>Delve danger & raid pressure"]',
-        '    WorldEvt["WorldEventSim<br/>Weekly Ogre Warlord muster"]',
+        '    WorldEvt["WorldEventSim<br/>Weekly OgreWarlord / YetiPatriarch"]',
         "  end",
-        '  subgraph AGENTS["Simulated Population & Guilds"]',
-        '    Explorers["VirtualExplorerSim (24 explorers)<br/>Gather, delve, trade, bid"]',
-        '    Guilds["GuildSim (6 Guilds)<br/>Moots & Realm Leaders deeds"]',
-        '    Caravans["CaravanSim & WorkOrderSim<br/>Regional supply & commissions"]',
+        '  subgraph AGENTS["Simulated Population, Guilds & Forts"]',
+        '    Explorers["VirtualExplorerSim (35 MMO / 300 virtual)<br/>Gather, delve, trade, bid"]',
+        '    Guilds["GuildSim (6 Guilds) & 8 Frontier Forts<br/>Moots, charters, workers & War Table"]',
+        '    Caravans["CaravanSim, WorkOrders & PassiveHoldings<br/>Regional supply, commissions & stakes"]',
         "  end",
         '  subgraph ECON["Markets, Auction & Tavern"]',
-        '    Market["MarketSim (10 goods)<br/>Supply/demand price indices"]',
-        '    ItemMkt["ItemMarket + AuctionHouse<br/>Tastes, Treasure Ledger, bids"]',
-        '    Tavern["InnPantry, InnStations & TavernRecords<br/>Daily Special, Darts/Dice, Notices"]',
+        f'    Market["MarketSim ({len(metrics["goods"])} goods)<br/>Supply/demand price indices"]',
+        '    ItemMkt["ItemMarket, AuctionHouse, Fence & CardMarket<br/>Tastes, Treasure Ledger, bids, cards"]',
+        '    Tavern["InnPantry, InnStations, CardCup & Festivals<br/>Daily Special, Darts/Dice, Notices"]',
         "  end",
-        '  Sink["Chronicle (WorldHistory), Rumor Ring & NPC Remarks<br/>(Silence Rule: zero toasts except Auction won/lost/sold)"]',
+        '  Sink["Chronicle (WorldHistory), RumorNetwork & NPC Remarks<br/>(Silence Rule: zero toasts except player Auction/Fort/Cup stakes)"]',
         "",
         "  Calendar --> Ecology",
         "  Calendar --> Weather",
@@ -1024,54 +1026,56 @@ def emit_emergence_causal_loops(
         "Seasonal regrowth & respawn tickets",
         "Feeds MarketSim supply/demand",
     ], fill=PALETTE["card"], stroke=PALETTE["panel_pure_stroke"], badge="POOLS", badge_fill=PALETTE["panel_pure_stroke"])
-    svg.box(322, 278, 252, 80, "LivingDungeonsSim", [
-        "9 themes: danger & boss respawns",
-        "Consignment & raid outcomes",
+    svg.box(322, 278, 252, 80, "LivingDungeons & 8 Forts", [
+        "9 themes + 8 T1-T5 walled forts",
+        "Charters, garrisons & War Table",
     ], fill=PALETTE["card"], stroke=PALETTE["panel_pure_stroke"])
-    svg.box(322, 372, 252, 78, "WorldEventSim (Ogre Warlord)", [
-        "Weekly recruit -> muster -> fight",
+    svg.box(322, 372, 252, 78, "WorldEventSim (World Bosses)", [
+        "OgreWarlord & YetiPatriarch rotation",
         "deed_sink -> GuildSim Realm Leaders",
     ], fill=PALETTE["card"], stroke=PALETTE["accent_red"], badge="BOSS", badge_fill=PALETTE["accent_red"])
 
     # Row 2 Right: Agents/Guilds
-    svg.box(645, 278, 265, 172, "VirtualExplorerSim (24)", [
-        "Autonomous overworld explorers",
-        "Gather, craft, delve & muster",
-        "Live bidder pool for AuctionHouse",
-        "Generates pair_tuples & rumors",
+    svg.box(645, 278, 265, 172, "Explorers (35 MMO / 300 LOD-2)", [
+        "Autonomous overworld & virtual pool",
+        "Gather, hunt, chop, delve & muster",
+        "Live bidder pool & ExplorerCareerSim",
+        "Trail card games (CardMeetSim)",
         "Drives GuildSim activity scores",
-    ], fill=PALETTE["card"], stroke=PALETTE["panel_teal_stroke"], badge="24 NPCs", badge_fill=PALETTE["panel_teal_stroke"])
-    svg.box(930, 278, 262, 80, "GuildSim (6 Guilds)", [
-        "Seasonal Moots & Realm Leaders",
-        "Renown & title standings",
+    ], fill=PALETTE["card"], stroke=PALETTE["panel_teal_stroke"], badge="335 NPCs", badge_fill=PALETTE["panel_teal_stroke"])
+    svg.box(930, 278, 262, 80, "GuildSim & FactionStanding", [
+        "6 Guild Moots & 4 regional factions",
+        "Renown, champion perks & standings",
     ], fill=PALETTE["card"], stroke=PALETTE["panel_teal_stroke"])
-    svg.box(930, 372, 262, 78, "CaravanSim & WorkOrderSim", [
-        "Inter-biome supply & commissions",
-        "Smoothes local shortages",
+    svg.box(930, 372, 262, 78, "Caravans, Orders & Holdings", [
+        "Supply runs, work orders & bank stakes",
+        "FarShoreSim cross-sea demand",
     ], fill=PALETTE["card"], stroke=PALETTE["panel_teal_stroke"])
 
     # Row 3: Economy & Sink
-    svg.box(48, 532, 265, 134, "MarketSim (10 Goods)", [
-        "ore, herbs, fish, steel, tonics,",
-        "elixirs, meals, arms, armor, charms",
-        "5 Chronicle price groups",
+    n_goods = len(metrics["goods"])
+    n_pg = len(metrics["price_groups"])
+    svg.box(48, 532, 265, 134, f"MarketSim ({n_goods} Goods)", [
+        "ore, herbs, fish, hides, wood, steel,",
+        "tonics, elixirs, meals, arms, armor, charms",
+        f"{n_pg} Chronicle price groups",
         "Mean-reverting supply/demand index",
-    ], fill=PALETTE["card"], stroke=PALETTE["panel_gold_stroke"], badge="10 GOODS", badge_fill=PALETTE["panel_gold_stroke"])
-    svg.box(340, 532, 275, 134, "ItemMarket & AuctionHouse", [
-        "Per-item collector tastes & shocks",
+    ], fill=PALETTE["card"], stroke=PALETTE["panel_gold_stroke"], badge=f"{n_goods} GOODS", badge_fill=PALETTE["panel_gold_stroke"])
+    svg.box(340, 532, 275, 134, "ItemMarket, Auction & Fence", [
+        "Collector tastes, CardMarket & Fence",
         "Treasure Ledger record sales",
-        "24 explorer + 3 gallery bidders",
-        "ONLY subsystem allowed to toast",
+        "300 explorer + patron bidders",
+        "Player-stake toast exceptions only",
     ], fill=PALETTE["card"], stroke=PALETTE["accent_amber"], badge="AUCTION", badge_fill=PALETTE["accent_amber"])
-    svg.box(642, 532, 265, 134, "InnPantry, Stations & Tavern", [
-        "Fish/herbs/ale/fuel + Daily Special",
-        "Darts & Poker Dice records",
+    svg.box(642, 532, 265, 134, "Inn, Card Cup & Festivals", [
+        "Pantry, Backyard Stations & Specials",
+        "Seasonal Pinecrest Card Cup & Faires",
         "Notice Board -> QuestLog",
         "NPCMentalState & Mini-Arcs",
     ], fill=PALETTE["card"], stroke=PALETTE["panel_gold_stroke"], badge="TAVERN", badge_fill=PALETTE["panel_gold_stroke"])
     svg.box(934, 532, 258, 134, "WorldHistory & Rumors", [
-        "Chronicle tabs (HistoryBookUI)",
-        "25-event WorldEventLog ring",
+        "8-tab Chronicle (HistoryBookUI)",
+        "Spatial RumorNetwork & WorldScars",
         "Feeds dialogue_grammar.py #slots#",
         "Silence Rule: zero HUD spam",
     ], fill=PALETTE["panel_ursina"], stroke=PALETTE["panel_ursina_stroke"], badge="OUTPUT", badge_fill=PALETTE["panel_ursina_stroke"])
@@ -1162,7 +1166,7 @@ def emit_economy_baseline_chart(
         660,
         title=f"Economy Price-Index Baseline ({n_runs} Runs x {days_per_run} Days)",
         subtitle=(
-            f"Median & p10-p90 envelope across 5 Chronicle price groups + per-good mean index  |  "
+            f"Median & p10-p90 envelope across {len(groups)} Chronicle price groups + per-good mean index  |  "
             f"Source: tools/economy_output/results.json  |  mesa-adventure@{git_info['sha']}"
         ),
     )
@@ -1252,13 +1256,11 @@ def emit_economy_baseline_chart(
         svg.text(lx + 17, py + ph + 42, label, size=10, fill=PALETTE["ink"], weight="600")
         lx += 152 if len(groups) <= 5 else 130
 
-    # Right panel: 10-good mean & final index bar chart
-    rx, ry, rw, rh = 856, 108, 316, 455
-    svg.rect(rx, ry, rw, rh, fill=PALETTE["card"], stroke=PALETTE["border"], rx=6)
-    svg.text(rx + 14, ry + 24, "All 10 Goods — Mean Index (p10-p90)", size=12, weight="700", fill=PALETTE["ink"])
-
     goods_stats = stats["goods"]
     good_names = sorted(goods_stats.keys(), key=lambda k: -goods_stats[k]["mean"])
+    rx, ry, rw, rh = 856, 108, 316, 455
+    svg.rect(rx, ry, rw, rh, fill=PALETTE["card"], stroke=PALETTE["border"], rx=6)
+    svg.text(rx + 14, ry + 24, f"All {len(good_names)} Goods — Mean Index (p10-p90)", size=12, weight="700", fill=PALETTE["ink"])
     bar_x0 = rx + 78
     bar_w = rw - 118
     g_min, g_max = 0.60, 1.60
@@ -1352,10 +1354,10 @@ def emit_emergent_baseline_chart(
         svg.rect(p1x + 120, cy, max(4.0, bw), 17, fill=col, stroke="none", rx=4)
         svg.text(p1x + 128 + bw, cy + 12, f"{mean_r:.1f} renown  ({mean_t:.1f} titles)", size=10, fill=PALETTE["ink_mid"], mono=True)
 
-    # Panel 2 (Top-Right): World Event Outcomes (Ogre Warlord)
+    # Panel 2 (Top-Right): World Event Outcomes (World Bosses)
     p2x, p2y, p2w, p2h = 612, 96, 554, 255
     svg.rect(p2x, p2y, p2w, p2h, fill=PALETTE["card"], stroke=PALETTE["border"], rx=8)
-    svg.text(p2x + 16, p2y + 26, "2. Weekly World Boss (Ogre Warlord) Outcomes", size=12.5, weight="700", fill=PALETTE["ink"])
+    svg.text(p2x + 16, p2y + 26, "2. Weekly World Boss (Warlord / Yeti) Outcomes", size=12.5, weight="700", fill=PALETTE["ink"])
 
     outcome_totals: Counter[str] = Counter()
     total_we = 0
@@ -1505,7 +1507,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.only in ("all", "architecture"):
         deps = analyze_dependencies(game_repo)
-        generated.extend(emit_layer_dependency_graph(deps, git_info, ARCH_DIR))
+        generated.extend(emit_layer_dependency_graph(deps, metrics, git_info, ARCH_DIR))
         generated.extend(emit_frame_and_tick_sequence(metrics, git_info, ARCH_DIR))
         generated.extend(emit_combat_pipeline(metrics, git_info, ARCH_DIR))
         generated.extend(emit_zone_lifecycle(metrics, git_info, ARCH_DIR))

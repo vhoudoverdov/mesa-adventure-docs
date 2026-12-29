@@ -18,21 +18,29 @@ mesa-adventure/
 │
 ├── assets/                          # Modular game content (Logic + 3D Visuals)
 │   ├── colors.py                    # PaintColor enum (miniature-paint names + RGB perceptual matcher)
-│   ├── items/                       # Full RPG item hierarchy, randomization & 355-item catalog
+│   ├── items/                       # Full RPG item hierarchy, randomization & 441-item ITEM_CATALOG (1,390 total w/ lazy items)
 │   │   ├── base.py                  # Item ABC, ItemRarity (Common/Magic/Renowned/Sacred), Armor/Trinket/Consumable bases
 │   │   ├── item_models_3d.py        # Engine-agnostic zero-coplanar 3D builders (bows, daggers, focuses, tools, trinkets, gems, wiki familiars)
-│   │   ├── rolls.py                 # StatRollSpec, SpellPoolEntry, doubly-random affixes & dynamic pricing
+│   │   ├── rolls.py                 # StatRollSpec, SpellPoolEntry, doubly-random affixes, gem sockets & dynamic pricing
 │   │   ├── catalog.py               # ITEM_CATALOG aggregator, Swords, Paired Daggers, Crossbows, Staves, Tools, make_inventory_item()
-│   │   ├── armor_catalog.py         # 80 Common medieval armor items across 8 categories (head/chest/legs)
-│   │   ├── handfoot_catalog.py      # 56 gloves/boots (Caster/Leather/Fighter; Common+Magic+Renowned+Sacred) as ArmorSpec/MagicArmorSpec data with pinned icon variant + RGB tint
-│   │   ├── shield_catalog.py        # 22 medieval shields (Common/Magic/Renowned/Sacred) + Forestman's Shield, 5 vendor-stocked
-│   │   ├── mace_catalog.py          # 32 maces (Common/Magic/Renowned/Sacred); magic+ maces roll beneficial or holy spell charges
-│   │   ├── trinket_catalog.py       # 20 Common necklaces & charms (10 + 10) inspired by historical amulets; pet_catalog.py = 6 click-to-summon cosmetic familiar charms (1 drop-only, 3 rare vendor)
-│   │   ├── magic_catalog.py         # 92 Magic/Renowned/Sacred staves, wands/distaves/rods, armor, trinkets & swords with rolled affixes
-│   │   ├── cooking_items.py         # IngredientItem + dish items (COOKING_ITEM_CATALOG, looked up lazily — NOT in ITEM_CATALOG)
-│   │   ├── alchemy_items.py         # ReagentItem + PotionBrewItem (pot_*/rg_* ids, lazy like cooking items; vendor reagents added to the apothecary stock)
-│   │   ├── hide_items.py            # HideItem + HIDE_DROPS / HIDE_SHAPES (hide_* ids, lazy)
-│   │   └── quest_items.py           # QuestItem story items (quest_* ids, lazy) + the Charm of the Last Light reward; is_quest_item()
+│   │   ├── sword_catalog.py         # 30 spec-driven swords (Common→Sacred) with parametric visuals & optional elemental edges
+│   │   ├── mace_catalog.py          # 32 maces (Common→Sacred); magic+ maces roll beneficial or holy spell charges
+│   │   ├── ranged_dagger_catalog.py # 34 ranged & finesse items: 10 two-handed bows, 9 daggers, 15 elemental/tactical ammo bundles
+│   │   ├── shield_catalog.py        # 22 medieval shields (Common→Sacred) + Forestman's Shield
+│   │   ├── armor_catalog.py         # 97 head/chest/legs armor pieces (Caster/Leather/Fighter + Vermilion Knight Regalia set)
+│   │   ├── handfoot_catalog.py      # 56 gloves/boots (Caster/Leather/Fighter; Common→Sacred) with pinned icon variant + RGB tint
+│   │   ├── trinket_catalog.py       # 20 Common necklaces & charms (10 + 10) inspired by historical amulets
+│   │   ├── tool_catalog.py          # 10 Tier 2–4 upgraded fishing rods, pickaxes & herbalist sickles
+│   │   ├── gem_catalog.py           # 8 socketable gems (Ruby, Sapphire, Emerald, Topaz, Diamond, Amethyst, Garnet, Cut Wyrdstone)
+│   │   ├── pet_catalog.py           # 6 cosmetic familiar charms (2 vendor in ITEM_CATALOG + 1 drop-only & 3 rare vendor lazy)
+│   │   ├── magic_catalog.py         # 107 Magic/Renowned/Sacred staves, wands/rods, armor, trinkets (incl. 5 Bard instruments) & Arcane Edge swords
+│   │   ├── cooking_items.py         # Lazy IngredientItem + dish items (cooking_item_catalog(), 228 entries — NOT in ITEM_CATALOG)
+│   │   ├── alchemy_items.py         # Lazy ReagentItem + PotionBrewItem (alchemy_item_catalog(), 308 pot_*/rg_* entries)
+│   │   ├── forgecraft_items.py      # Lazy MineralItem + ForgeItem (forgecraft_item_catalog(), 94 min_*/forge_* entries)
+│   │   ├── spell_pages.py           # Lazy disenchant-only SpellPageItem (90 page_<spell_id> entries)
+│   │   ├── card_items.py            # Lazy MonsterCardItem (200 standard & Holographic card_<species_id> entries)
+│   │   ├── hide_items.py / wood_items.py  # Lazy HideItem (3 hide_*) & WoodItem (3 wood_*) crafting/trade materials
+│   │   └── quest_items.py           # Lazy QuestItem story/voyage items (18 quest_*) + Charm of the Last Light reward; is_quest_item()
 │   ├── weapons/
 │   │   ├── base.py                  # Weapon ABC -> MeleeWeapon / RangedWeapon / MagicWeapon + Shield + WEAPON_CATALOG
 │   │   └── __init__.py
@@ -45,30 +53,33 @@ mesa-adventure/
 │   │   ├── __init__.py              # MONSTER_TYPES registry (100 species) & spawn_monster() factory
 │   │   ├── loadouts.py              # Extra spell charges per species (enemy casters)
 │   │   ├── <species>.py             # Pure-Python monster/fiend/ooze/critter/chest subclasses
-│   │   ├── mercenary.py             # Hireable Mercenary base + Torvald (Barbarian), Vex (Rogue), Fennick (Hedge-Mage)
-│   │   └── visuals/                 # Articulated 3D Ursina rigs split by family (+ mercenaries.py) & MONSTER_VISUAL_TYPES registry
+│   │   ├── mercenary.py             # Hireable Mercenary base + Torvald (Barbarian), Vex (Rogue), Fennick (Hedge-Mage), Lirael (Bard)
+│   │   └── visuals/                 # Articulated 3D Ursina rigs split by family (+ mercenaries/dragons/savannah/tomb_bosses) & MONSTER_VISUAL_BUILDERS
 │   ├── combat/
 │   │   ├── controller.py            # CombatController, CombatEvent, projectile/hazard/beam/loot-drop physics
 │   │   └── visuals.py               # CombatVisualManager (equipped 3D weapons/staves, slash arc, ground drops, tethered stat panes)
 │   ├── professions/
 │   │   ├── core.py                  # ProfessionProgress, SpecimenRecord, PlayerProfile, rarity/XP tables
-│   │   ├── fishing.py               # FishSpecies, FISH_CATALOG (24) + POND_CATALOG (6 hybrids), FishingSession state machine
+│   │   ├── fishing.py               # FishSpecies, FISH_CATALOG (29) + POND_CATALOG (6 hybrids), FishingSession state machine
 │   │   ├── fishing_visuals.py       # create_fish_entity() + FishingVisuals (rod, line, bobber, splash)
-│   │   ├── mining.py                # DepositTypeInfo, MineralSpec, MINERAL_CATALOG (24), OreDeposit, MiningSession
+│   │   ├── mining.py                # DepositTypeInfo (7 types), MineralSpec, MINERAL_CATALOG (26), OreDeposit, MiningSession
 │   │   ├── mining_visuals.py        # create_mineral_entity() + OreDepositNodeVisual + MiningVisuals
-│   │   ├── herbalism.py             # HerbSpec, HERB_CATALOG (24), HerbNode, gather_herb_node()
+│   │   ├── herbalism.py             # HerbSpec, HERB_CATALOG (29), HerbNode, gather_herb_node()
 │   │   ├── herbalism_visuals.py     # create_herb_entity() + HerbNodeVisual
-│   │   ├── cooking.py               # 4th (secondary) profession: DishSpec, DISH_CATALOG (50), match_recipe(), cook()
+│   │   ├── cooking.py               # Campfire Cooking: DishSpec, DISH_CATALOG (50), match_recipe(), cook()
 │   │   ├── cooking_visuals.py       # 3D dish/steam visuals (wispy steam, per-dish Masterwork palettes)
-│   │   ├── alchemy.py               # 5th (secondary) profession: aspects, 43 PotionSpecs, match_potion(), brew(), make_effect()
-│   │   └── alchemy_visuals.py       # 3D potion flasks for the Catch Book/Wiki (Quintessence glow + motes)
+│   │   ├── alchemy.py               # Campfire Alchemy: aspects, POTION_CATALOG (48), match_potion(), brew(), make_effect()
+│   │   ├── alchemy_visuals.py       # 3D potion flasks for the Catch Book/Wiki (Quintessence glow + motes)
+│   │   ├── forgecraft.py            # Campfire Forgecraft & Salvage: FORGE_RECIPES (36), salvage_gear(), roll_pages()
+│   │   └── forgecraft_visuals.py    # 3D forged consumables, ammo bundles & faceted gems
 │   ├── npcs/
-│   │   ├── mmo_sim.py               # WandererProfile (35), SimulatedPlayer, MMOSimulator, ChatMessage
+│   │   ├── mmo_sim.py               # WandererProfile, WANDERER_ROSTER (35), SimulatedPlayer, MMOSimulator, ChatMessage
+│   │   ├── explorer_gear.py         # 5-slot catalog gear loadouts & level-fitted progression for all 35 explorers
 │   │   ├── mmo_visuals.py           # 3D explorer rigs, overhead speech bubbles, scrollable draggable Chat panel
-│   │   ├── townsfolk.py             # TownsfolkNPC (Librarians, Cleric, 6 Faire Merchants, Old Halvar, Old Wick, Bog-Witch Maren, Gallowmere necromancers)
-│   │   └── townsfolk_visual.py      # Robed & swamp-hag 3D Townsfolk rigs (books, scepter, lantern, toadstool stave)
-│   ├── tavern_dice.py               # Pure-Python 5-die Poker Dice state machine & AI
-│   └── tavern_darts.py              # Pure-Python 301/high-score Darts physics & scoring
+│   │   ├── vendors.py               # 14 VendorProfiles (weekly crc32 rotating shelves, markups, Auction House estates)
+│   │   ├── townsfolk.py             # TownsfolkNPC (Librarians, Cleric, Faire & Shop Vendors, Banker, Jester, Orlan, Miners, Hearthwind)
+│   │   └── townsfolk_visual.py      # Robed, artisan, jester & swamp-hag 3D Townsfolk rigs
+│   └── tavern_bar.py / tavern_dice.py / tavern_darts.py  # Pure-Python Pinecrest Inn bar-sipping, Poker Dice & 301 Darts sessions
 │
 ├── core/                            # Engine-agnostic player/world state & persistence
 │   ├── player.py                    # ExplorerController (physics + 3D equipped-armor rig) & CameraRig (isometric-only, indoor room framing)
@@ -80,6 +91,8 @@ mesa-adventure/
 │   ├── elements.py                  # Spell elements, FAMILY_AFFINITY / SPECIES_AFFINITY weaknesses & resistances, apply_elemental_hit() (Turn Undead / Banish Fiends)
 │   ├── merc_wages.py                # Weekly mercenary wage amounts, countdown settlement & departure lines
 │   ├── ko_pose.py                   # Procedural KO collapse poses ("kneel" / "fallback") shared by the player and mercenary rigs
+│   ├── steering.py                  # WalkerNav & steer_step(): zero-RNG obstacle-detour steering for monsters, allies, troops & explorers
+│   ├── fort_paths.py                # FortPaths: 8-node Floyd-Warshall gate-and-corner waypoint router around walled frontier forts
 │   ├── blocking.py                  # Active shield blocking: raise timing, 75° arc & Dexterity-scaled block_chance()
 │   ├── spellbook.py                 # Spellbook: learned spells, charges, refill, Spell Page odds & bad-luck protection
 │   ├── action_bar.py                # ActionBar: five hotkey slots holding "spell:<id>" or "item:<id>"
@@ -186,8 +199,8 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 66 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 954 unit tests
-    └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (30 smoke tests; excludes `test_story_quests_smoke.py`)
+    ├── test_mesa.py                 # Auto-discovers 68 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 980 unit tests
+    └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (30 smoke tests across 18 modules; excludes standalone `test_story_quests_smoke.py`)
 ```
 
 ---
@@ -228,46 +241,49 @@ Understanding Ursina/Panda3D's coordinate space avoids 90% of spatial bugs when 
 ```mermaid
 stateDiagram-v2
     [*] --> overworld
-    overworld --> tomb : "[F] at any of 7 overworld dungeon portals\nenter_tomb(theme=...)"
-    tomb --> overworld : "[F] at Room 0 South exit\nexit_tomb()"
-    overworld --> tavern : "[F] at Pinecrest Inn door\nenter_tavern()"
-    tavern --> overworld : "[F] at Inn front door\nexit_tavern()"
-    overworld --> library : "[F] at Crownwatch Library\nenter_interior('library')"
+    overworld --> tomb : "[F] at any of 7 overworld dungeon portals — enter_tomb(theme=...)"
+    tomb --> overworld : "[F] at Room 0 South exit — exit_tomb()"
+    overworld --> cinder_city : "[F] at Cinderstead Outskirts ritual circle"
+    cinder_city --> overworld : "[F] at South or North return ritual"
+    overworld --> tavern : "[F] at Pinecrest Inn door — enter_tavern()"
+    tavern --> overworld : "[F] at Inn front door — exit_tavern()"
+    overworld --> library : "[F] at Crownwatch Library — enter_interior('library')"
     library --> overworld : "[F] at Library south door"
-    overworld --> temple : "[F] at Crownwatch Temple\nenter_interior('temple')"
+    overworld --> temple : "[F] at Crownwatch Temple — enter_interior('temple')"
     temple --> overworld : "[F] at Temple south door"
-    overworld --> fortress : "[F] at Hollow Tree Fortress\nenter_interior('fortress')"
+    overworld --> fortress : "[F] at Hollow Tree Fortress — enter_interior('fortress')"
     fortress --> overworld : "[F] at Fortress exit"
-    overworld --> bell_shrine : "[F] at Sunken Bell-Shrine\nenter_interior('bell_shrine')"
+    overworld --> bell_shrine : "[F] at Sunken Bell-Shrine — enter_interior('bell_shrine')"
     bell_shrine --> overworld : "[F] at Upper Belfry exit"
-    bell_shrine --> tomb : "[F] in Sunken Undercroft\nenter_tomb(theme='desecrated_fane')"
-    tomb --> bell_shrine : "[F] at Desecrated Fane Room 0 exit\nreturns to Sunken Undercroft"
-    overworld --> castle : "[F] at Crownwatch Castle gate\nenter_interior('castle')"
-    castle --> overworld : "[F] at castle exit\n(camera re-faces the player's front)"
-    overworld --> auction_hall : "[F] at Crownwatch Auction House\nenter_interior('auction_hall')"
+    bell_shrine --> tomb : "[F] in Sunken Undercroft — enter_tomb(theme='desecrated_fane')"
+    tomb --> bell_shrine : "[F] at Desecrated Fane Room 0 exit — returns to Sunken Undercroft"
+    overworld --> castle : "[F] at Crownwatch Castle gate — enter_interior('castle')"
+    castle --> overworld : "[F] at Castle exit (camera re-faces player front)"
+    castle --> tomb : "[F] at Undercroft West gate — enter_tomb(theme='crownwatch_catacombs')"
+    tomb --> castle : "[F] at Catacombs Room 0 exit — returns to Castle Undercroft"
+    overworld --> auction_hall : "[F] at Crownwatch Auction House — enter_interior('auction_hall')"
     auction_hall --> overworld : "[F] at hall south door"
-    overworld --> shop_zone : "[F] at tailor/tanner/lodge/forge/bank\nenter_interior('shop_<key>')"
+    overworld --> shop_zone : "[F] at tailor/tanner/lodge/forge/bank — enter_interior('shop_<key>')"
     shop_zone --> overworld : "[F] at shop south door"
 ```
 
 ### Cosmetic Familiar & Wizard's Portal Hooks (`main.py`)
-- **Pet (`PetManager`, `core/pets.py`; PR #444):** `MesaUrsinaApp.pets` / `_pet_vis` are created next to `PlayerEffectManager`. `_update_pet(dt)` runs once per frame right after `cam_rig.update` (movement-allowed branch only; the Catch Book early-return skips it and hides the rig). It lazily restores `profile.active_pet` on the first frame, checks about once per second that the charm is still in the pack (`owns_pet_item`; otherwise the pet quietly goes home), then steps `PetManager.update` with `_pet_ground` (`sample_ground_3d` / `sample_ground`) and `_pet_collide` (`resolve_collisions_3d` / `resolve_collisions`) of `active_world`. `zone_key=self.current_zone`, so any zone change or teleport snaps the pet beside the player. `InventoryUI.on_use_pet` (`_on_use_pet_item` -> `_set_active_pet`) is the only summon entry point; it never toasts (chat line only). See chapter 02.
-- **World date persistence (PR #455):** `MesaUrsinaApp.persist()` writes the calendar into `PlayerProfile.world_history`, and closing the window also persists (`base.exitFunc` is wrapped). `--time` now defaults to `None`: the saved hour is used, else `17.5`; an explicit `--time` overrides only the hour.
-- **Wizard's Portal (PR #443):** the `wizard_portal` staff spell emits a `CombatEvent(kind="portal")`; `main` pre-checks `portal_blocked_reason()` (reuses `fast_travel_blocked_reason`, refuses inside the Temple), spawns `CombatVisualManager.spawn_portal_swirl` and `_begin_portal_teleport()` starts the `PORTAL_TELEPORT_DELAY` (1.25 s) countdown. `_update_portal_teleport(dt)` then runs `_teleport_party_to_temple()`: close windows, clear projectiles, unwind tomb/interior, and `enter_interior("temple", spawn_override=TEMPLE_PORTAL_SPAWN)` (new optional `(x, z, facing)` argument that replaces the zone's door spawn). The mercenary and summons follow via `_sync_mercenary_to_active_zone` as for fast travel; KO cancels a pending portal.
+- **Pet (`PetManager`, `core/pets.py`):** `MesaUrsinaApp.pets` / `_pet_vis` live alongside `PlayerEffectManager`. `_update_pet(dt)` runs once per frame right after `cam_rig.update` (movement-allowed branch only; the Catch Book early-return skips it and hides the rig). It lazily restores `profile.active_pet` on the first frame, verifies once per second that the charm remains in the pack (`owns_pet_item`), and steps `PetManager.update` with `active_world`'s ground and collision callbacks (`zone_key=self.current_zone` snaps the pet beside the player on any zone change or teleport). `InventoryUI.on_use_pet` (`_on_use_pet_item` -> `_set_active_pet`) is the sole summon entry point and logs to chat without toasting (chapter 02).
+- **World date persistence:** `MesaUrsinaApp.persist()` saves the calendar into `PlayerProfile.world_history`, and closing the window flushes it (`base.exitFunc` is wrapped). `--time` defaults to `None` (restoring the saved hour, else `17.5`); an explicit `--time` overrides only the starting hour.
+- **Wizard's Portal (`wizard_portal`):** emits a `CombatEvent(kind="portal")`; `main` checks `portal_blocked_reason()` (reusing `fast_travel_blocked_reason` and refusing inside the Temple), spawns `CombatVisualManager.spawn_portal_swirl`, and starts `PORTAL_TELEPORT_DELAY` (`1.25 s`). `_update_portal_teleport(dt)` then calls `_teleport_party_to_temple()` to close windows, clear projectiles, unwind any tomb or interior, and call `enter_interior("temple", spawn_override=TEMPLE_PORTAL_SPAWN)`. Mercenaries and summons follow via `_sync_mercenary_to_active_zone`; KO cancels a pending portal.
 
 ### Fast-Travel Unwind & Deep-Underground Restriction
-- `fast_travel(biome_key)` (`main.py`) cleanly unwinds **any** active zone before teleporting to `FAST_TRAVEL_SPOTS[biome_key]`: it first exits `"tomb"` if active, then exits `"tavern"` or any registered interior (`self.zones.get(self.current_zone) is not None`, resetting the bell-shrine elevator to `"upper"` if needed).
-- `fast_travel_blocked_reason()` disallows fast travel (both opening `[U]` and calling `fast_travel()`) while deep underground in the **Sunken Undercroft** (`bell_shrine` with `level == "lower"` or while riding the shaft elevator) or inside the **Desecrated Fane** (`active_dungeon_theme == "desecrated_fane"`).
-- It also refuses on the **Far Shore** (only Orlan's ship crosses, so Wizard's Portal is blocked too). `[--biome farshore]` starts there for testing; `START_SPOTS` (`world/overworld_data.py`) is the list of launch points, and `VOYAGE_SPOTS` the ship arrivals.
+- `fast_travel(biome_key)` (`main.py`) cleanly unwinds **any** active zone before teleporting to `FAST_TRAVEL_SPOTS[biome_key]`: it exits `"tomb"` first if active, then exits `"tavern"`, `"cinder_city"`, or any registered interior (`self.zones.get(self.current_zone) is not None`, resetting the bell-shrine elevator to `"upper"` if needed).
+- `fast_travel_blocked_reason()` disallows fast travel (both opening `[U]` and calling `fast_travel()`) while time-stopped (`player_effects.is_stopped`), while deep underground in the **Sunken Undercroft** (`bell_shrine` with `level == "lower"` or while riding the shaft elevator), inside **Desecrated Fane** (`active_dungeon_theme == "desecrated_fane"`), inside **Crownwatch Catacombs** (`active_dungeon_theme == "crownwatch_catacombs"`), or on the **Far Shore** (only Orlan's ship crosses, so Wizard's Portal is blocked there too). `--biome farshore` boots directly there for testing (`START_SPOTS` in `world/overworld_data.py` defines launch points; `VOYAGE_SPOTS` defines ship arrivals).
 
 ### The `World` Duck-Typed Interface
-`ExplorerController`, `CameraRig`, `Monster.update_ai`, and `CombatController` do **not** hardcode `WorldData`. Instead, `MesaUrsinaApp.active_world` returns whichever zone data object is active (`WorldData`, `TombRoomWorldData`, `TavernWorldData`, `LibraryWorldData`, `TempleWorldData`, `FortressWorldData`, or `BellShrineWorldData`). Every zone data class implements the same minimal contract:
+`ExplorerController`, `CameraRig`, `Monster.update_ai`, and `CombatController` do **not** hardcode `WorldData`. Instead, `MesaUrsinaApp.active_world` returns whichever zone data object is active (`WorldData`, `TombRoomWorldData`, `CinderCityWorldData`, `TavernWorldData`, `LibraryWorldData`, `TempleWorldData`, `FortressWorldData`, `BellShrineWorldData`, `CastleWorldData`, `AuctionHallWorldData`, or `ShopHallWorldData`). Every zone data class implements the same minimal contract:
 
 | Method / Attribute | Signature | Purpose |
 | :--- | :--- | :--- |
 | `sample_ground(x, z)` | `(float, float) -> tuple[float, bool]` | Returns `(floor_y, is_in_water)` at `(x, z)`. Multi-floor zones (`TavernWorldData`, `CastleWorldData`, `TombRoomWorldData`, etc.) also provide `sample_ground_3d(x, z, current_y)`, honored by the player, `PetManager`, `Monster.update_ai`, `sync_player_allies_to_zone`, and `CombatController` companions (with a `0.72u` sudden cliff step-up guard). |
-| `resolve_collisions(x, z, player_radius=0.35)` | `(float, float, float) -> tuple[float, float]` | Pushes an entity out of walls/pillars/props and clamps inside room or world bounds. Multi-floor zones also provide `resolve_collisions_3d(x, y, z, radius)` for elevation-aware monster and companion movement. |
-| `camera_bounds` or `camera_bounds_for_pos(x, y, z)` | `tuple[min_x, max_x, min_z, max_z, max_y]` | Optional indoor bounding box read by `CameraRig` so 3rd-person and isometric cameras never clip outside room walls or ceilings. |
+| `resolve_collisions(x, z, player_radius=0.35)` | `(float, float, float) -> tuple[float, float]` | Pushes an entity out of walls/pillars/props and clamps inside room or world bounds. Multi-floor zones also provide `resolve_collisions_3d(x, y, z, radius)` for elevation-aware movement. Player physics calls `resolve_collisions[_3d]` directly, while AI walkers (`Monster.steer`, `CombatController` companions/LOS-seekers, `MMOSimulator` fighters & fort patrols) wrap it via `core.steering.steer_step` so blocked walkers detour rather than marching in place (and `WorldData.fort_waypoint` in `core/fort_paths.py` routes outdoor walkers around walled T3–T5 forts). |
+| `camera_bounds` or `camera_bounds_for_pos(x, y, z)` | `tuple[min_x, max_x, min_z, max_z, max_y]` | Optional indoor bounding box read by `CameraRig` so isometric cameras never clip outside room walls or ceilings. |
 
 When transitioning zones (`enter_tomb`, `enter_tavern`, `enter_library`, `enter_temple`), `MesaUrsinaApp`:
 1. Cancels any active Fishing or Mining session and clears in-flight projectiles (`combat.clear_projectiles(currency)`).
@@ -284,24 +300,23 @@ Every frame Ursina calls `update()` in `main.py`, which delegates to `app.update
 
 ```mermaid
 flowchart TD
-    A["Frame Start: clamp dt <= 0.05s, update fps_ema"] --> B["Poll [F5] ManualUpdater & [F8] _pending_restart_timer"]
+    A["Frame Start: clamp dt <= 0.05s, update fps_ema"] --> B["Poll [F5] ManualUpdater, [F8] restart, HistoryBookUI.tick, Auction/Holdings/Portal/WorldEvent hooks"]
     B --> C["Tick OreDeposit & HerbNode respawn timers (overworld + active tomb)"]
     C --> D{"catch_book.is_open?"}
     D -- Yes --> E["Disable fog, apply_studio_lighting(), spin 3D specimen at Y=-240, return early"]
-    D -- No --> F["Advance time_of_day, WorldHistory calendar, EmergenceManager hourly ticks, _update_world_event, Inn vacancy & Camp decay"]
+    D -- No --> F["Advance time_of_day, WorldHistory calendar, EmergenceManager hourly ticks, Inn vacancy & Mercenary wages/errands"]
     F --> G{"Modal UI or Minigame blocking movement?"}
-    G -- No --> H["Read WASD/Shift -> tick Fishing/Mining -> ExplorerController.update_physics -> CameraRig.update"]
+    G -- No --> H["Read WASD/Shift -> tick Fishing/Mining -> ExplorerController.update_physics -> CameraRig.update -> PetManager.update"]
     H --> I["CombatController.update (monster AI within 68u, spells, projectiles, coin magnet) -> CombatVisualManager.update -> _check_landmarks()"]
     G -- Yes --> J["Tick NPC needs + AtmosphereController.update (sky/sun/fog)"]
     I --> J
-    J --> K{"Branch by current_zone"}
-    K -- overworld --> L["tick_local_ecosystem (2Hz) -> WorldScene.update (chunk culling) -> MMOSimulator.update -> MMOVisuals.update"]
-    K -- tomb --> M["TombScene.update + chat-only UI"]
-    K -- tavern --> N["Tick Dice/Darts minigames -> TavernData.update -> TavernScene.update"]
-    K -- library --> O["LibraryScene.update + HistoryBookUI.update"]
-    K -- temple --> P["TempleScene.update"]
-    L & M & N & O & P --> Q["Tick PlayerEffectManager (Bless/Regen) -> ActiveBuffBarUI & PlayerSpellAuraVisual"]
-    Q --> R["Refresh HUD (5Hz status line, HP bar, Minimap/FullMap, Bite/Strike banner, 10Hz proximity hint & ThoughtBubble, Inventory tooltip)"]
+    J --> K{"Branch by current_zone (_tick_zone)"}
+    K -- "overworld / cinder_city" --> L["tick_local_ecosystem (2Hz) -> WorldScene/CinderCityScene.update -> MMOSimulator.update -> MMOVisuals.update"]
+    K -- tomb --> M["TombScene.update (cutaway walls/pillars, flames) + chat-only UI"]
+    K -- tavern --> N["Tick Bar/Dice/Darts/Cards minigames -> TavernData.update -> TavernScene.update"]
+    K -- "other 11 interiors" --> O["Active interior scene .update() (Library, Temple, Castle, Bell-Shrine, Fortress, Auction Hall, 4 Shops, Bank)"]
+    L & M & N & O --> Q["Tick PlayerEffectManager -> ActiveBuffBarUI & PlayerSpellAuraVisual"]
+    Q --> R["Refresh HUD (5Hz status line, HP bar, Minimap/FullMap/ClockPill, Bite/Strike banner, 10Hz proximity hint & ThoughtBubble, Tooltips)"]
 ```
 
 ---
@@ -313,16 +328,17 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | Key(s) | Context | Handler / Effect in `main.py` |
 | :--- | :--- | :--- |
 | `F8` | Anywhere (top priority) | `trigger_quick_restart()` — saves profile and spawns a fresh Python process after `0.12s`. |
-| `Esc` | Layered priority | Closes active minigame (`Darts`/`Dice`) → `HistoryBookUI` → `ClericDialogUI` → `InnLodgingUI` → `PersonalStashUI` → `NoticeBoardUI` → `FastTravel` → `CatchBook` → `FullMap` → `Inventory` → `Help` → shrinks `Expanded` Chat to `Compact` → saves & quits game. |
-| `W` / `A` / `S` / `D` | Gameplay (`held_keys`) | Camera-relative movement in `update()` (`Shift` = sprint `7.2 u/s` vs walk `4.5 u/s`). Moving cancels active Fishing/Mining. Held keys are automatically zeroed while the game window loses foreground focus (PR #381) so Alt-Tab never leaves movement stuck. |
+| `Esc` | Layered priority | Closes active modals/minigames (`ModalManager` modals, `Darts`/`Dice`/`Bar`/`3D Cards`, `WarTable`, `FortCommand`, `HoldingsLedger`, `AuctionHouse`, `Spellbook`, `HistoryBook`, `CatchBook`, `FullMap`, `MercenaryInventory`, `Inventory`, `Help`) → shrinks `Expanded` Chat to `Compact` → opens `EXIT GAME?` confirmation modal (`Y`/`Enter` saves & quits, `N`/`Esc` cancels). |
+| `W` / `A` / `S` / `D` | Gameplay (`held_keys`) | Camera-relative movement in `update()` (`Shift` = sprint `7.2 u/s` vs walk `4.5 u/s`). Moving cancels active Fishing/Mining. Held keys zero automatically when the window loses foreground focus so Alt-Tab never leaves movement stuck. |
 | `Arrow Keys` / `Right-Drag` | Gameplay | Rotates `CameraRig` yaw and pitch (clamped so view never inverts). |
 | `+` / `-` / `Mouse Wheel` | Gameplay (or Scrollable UI) | Adjusts `CameraRig` zoom (`1.12x` steps) or scrolls `CatchBookUI` / `HistoryBookUI`. |
 | `Space` | Gameplay / Professions | Reels fish during `BITE`, strikes vein during `STRIKE`, or jumps (`vy = 6.9`) when grounded. |
 | `Left-Click` / `J` | Gameplay | `_handle_attack_button()` — swings equipped weapon (`CombatController.try_attack`), ignored if cursor is over any HUD pane. A press on the action bar is taken by `SpellBarUI.press()` first. |
 | `Ctrl` + `Left-Click` | Gameplay | With an equipped staff, wand or charged mace, casts its spell at the clicked target (`try_cast_staff_spell`). |
 | `Z` | Gameplay | `combat.toggle_sheath()` — draws or sheaths the player's 3D sword. |
-| `F` | Contextual Interact | `_handle_contextual_action()` (`main.py` L1121) — enters/exits tombs & buildings, opens Chronicle book, talks to Cleric/Librarians/Tavern NPCs, toggles inn doors/curtains, opens stash/notice board, starts Darts, sleeps in owned/rented bed, gathers herbs, mines ore, packs up camp, or casts fishing line. |
-| `R` | Pinecrest Inn (`tavern`) | Opens `InnLodgingUI` near Innkeeper Bramwell, or starts `TavernDiceSession` with a downstairs patron. |
+| `F` | Contextual Interact | `_handle_contextual_action()` — enters/exits tombs & buildings, opens Chronicle/Auction/Fort Command/Bank, talks to NPCs & explorers, toggles inn doors/curtains & cemetery/garden gates, opens stash/notice board, starts Darts or 3D Bestiary Cards, sleeps in owned/rented bed, gathers herbs, mines ore, uses/packs camp, or casts fishing line. |
+| `R` | Pinecrest Inn / KO / War Table | Opens `InnLodgingUI` near Innkeeper Bramwell, starts `TavernDiceSession` with a downstairs patron, acknowledges KO respawn, or retreats (press twice) on the War Table. |
+| `E` | Pinecrest Inn (`tavern`) | Starts `start_tavern_bar()` (`TavernBarSession` bartending / warm pine cider) near Innkeeper Bramwell. |
 | `B` | Overworld | `try_pitch_camp()` — validates dry, flat, non-colliding land (`validate_camp_spot`) and spawns a persistent Explorer Camp. |
 | `U` | Overworld / Safe Zones | `toggle_fast_travel()` — opens modal 2-column biome picker (`WASD`/Arrows + `Enter` or mouse click). |
 | `M` | Every zone with a map | `cycle_map_mode()` — cycles `Minimap` → `Full Map` → `Zone & Time pill` → `Off` (buildings skip the minimap). |
@@ -331,8 +347,8 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `L` | Anywhere | `toggle_spellbook()` — opens the spellbook (calls `_close_all_windows()` first and re-shows a closed action bar). While open: wheel / arrows / `A` `D` turn pages, `1`–`5` put the hovered spell in that slot. |
 | `1`–`5` | Gameplay | `_use_action_slot(n)` — casts the slot's spell at the pointer (heals and buffs fall back to the player; Dispel does so only when there is an affliction to remove) or consumes the slot's item. Empty slots and used-up items do nothing. Popups that read number keys consume them first. |
 | `C` | Anywhere | `toggle_catch_book()` — toggles 3D `CatchBookUI` (`1`-`7` switch Fish/Mine/Herb/Cook/Brew/Forge/Pets tabs). Opening it first calls `_close_all_windows()`, closes fast-travel and hides `buff_bar_ui` / `summon_buff_bars_ui` (their `update()` is skipped while the book is open, so they would otherwise bleed through the full-screen stage). |
-| `G` / `K` | Anywhere | `mmo_vis.cycle_chat_mode()` (`Compact` → `Expanded` → `Off`) / `mmo_vis.cycle_chat_tab()` (`All` → `Dialogue` → `Combat`). |
-| `Y` | Anywhere | Waves to nearby simulated explorers or tavern patrons (triggers reactive wave + speech bubble). |
+| `G` / `K` | Anywhere | `mmo_vis.cycle_chat_mode()` (`Compact` → `Expanded` → `Off`) / `mmo_vis.cycle_chat_tab()` (`All` → `Dialogue` → `Economy` → `Combat`). |
+| `Y` | Anywhere | Toggles the **Bestiary Card Binder & Deck Builder** (`card_game_ui.open_binder()` / `close()`). |
 | `V` | Gameplay | `cam_rig.reframe(player)` — smooth re-frame of the isometric camera. The camera is **isometric-only** (`CameraRig.MODES = ("isometric",)`); indoors it uses raised ceilings and `indoor_isometric_pose()` room-entry framing. |
 | `O` | Anywhere | `toggle_mercenary_inventory()` — opens the hired mercenary's equipment/inventory window (drag items between pack and merc). |
 | `Right-Click` (hold) | Gameplay | With a shield equipped, raises it (`core/blocking.py`; Dexterity-scaled block chance). Weapons never cast on right-click. |
@@ -348,68 +364,64 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `F2` | Anywhere | Toggles sun and moon shadows (`profile.sun_shadows`, saved); off skips the shadow-map pass and raises the frame rate. |
 | `F5` | Anywhere | `trigger_manual_update()` — checks `origin/main`, fast-forwards if clean, and restarts if updated. |
 
+**Number keys in popups:** the explorer context menu and mercenary hire window accept digit keys (`MercenaryHireUI.handle_key`: `1..N` picks a contract card; with the replace bar up, `1` confirms and `2` cancels). Yes/no popups (`DiscardConfirmModal`, `SideJobConfirmModal`, merchant purchase confirm) accept `1` for yes and `2` for no.
+
 ---
 
-**Number keys in popups (PR #449):** the explorer menu and mercenary hire window accept digit keys (`MercenaryHireUI.handle_key`: `1..N` picks a contract card; with the replace bar up, `1` confirms and `2` cancels). Yes/no popups (`DiscardConfirmModal`, `SideJobConfirmModal`, the merchant purchase confirm) accept `1` for yes and `2` for no.
+## 6. Performance & Diagnostics Rules (Why the Game Runs at 60 FPS)
 
-## 6. Performance Rules (Why the Game Runs at 60 FPS)
+Panda3D/Python's main bottleneck is **CPU per-Entity draw-call submission and Python scene-graph state changes**, NOT triangle count. Keep these nine rules in mind whenever adding content:
 
-Panda3D/Python's main bottleneck is **CPU per-Entity draw-call submission and Python scene-graph state changes**, NOT triangle count. Keep these six rules in mind whenever adding content:
-
-1. **Batch Static Props & Articulated Limb Pivots (`world/mesh_utils.py`, PR #388/#389):**
+1. **Batch Static Props & Articulated Limb Pivots (`world/mesh_utils.py`):**
    - Never leave hundreds of static cubes (trees, flowers, bricks, pews, multi-cube limb details) as separate `Entity` instances, and **never call Ursina's stock `entity.combine()`** (which scans global `scene.entities` in quadratic $O(|\text{scene.entities}|)$ time).
    - Use `batch_static_bucket(bucket, ...)` / `extract_bucket_packed_buffer(bucket)` (`world/mesh_utils.py`), which walks only `bucket.getChildren()` in $O(\text{subtree})$ via NumPy `4×4` transforms, writes directly into a zero-copy packed `(N, 10)` float32 Panda3D `GeomVertexData`, bulk-destroys subtree leaves, and calls `prune_scene_entities()`.
-   - In the overworld, parent static props to `self._static_parent(x, z, emissive=...)` (`world/overworld_scene.py`), which merges every `34×34` chunk into **1 lit mesh + 1 unlit mesh** and persists packed chunk buffers **plus static prop colliders** (`manifest.json` `{"chunks", "colliders"}`) to a SHA-256 content-addressed disk cache under `~/.mesa-adventure/cache/prop_chunks_<hash[:16]>/` (`prop_chunks_v2`). Permanent world campfire stone/log rings bake directly into those spatial chunks while live dynamic FX build separately in `_build_dynamic_overworld_fx()`, so warm boots skip `_populate_props()` (and its per-biome `_props_<biome>` methods) completely (~`3.05 s` warm boot). `world/painted_art.py` likewise caches zlib-compressed procedural canvases under `~/.mesa-adventure/cache/art_<hash[:14]>/`.
+   - In the overworld, parent static props to `self._static_parent(x, z, emissive=...)` (`world/overworld_scene.py`), which merges every `34×34` chunk into **1 lit mesh + 1 unlit mesh** and persists packed chunk buffers **plus static prop colliders** (`manifest.json` `{"chunks", "colliders"}`) to a SHA-256 content-addressed disk cache under `~/.mesa-adventure/cache/prop_chunks_<hash[:16]>/` (`prop_chunks_v2`). Permanent world campfire stone/log rings bake directly into those spatial chunks while live dynamic FX build separately in `_build_dynamic_overworld_fx()`, so warm boots skip `_populate_props()` completely (~`3.05 s` warm boot). `world/painted_art.py` likewise caches zlib-compressed procedural canvases under `~/.mesa-adventure/cache/art_<hash[:14]>/`.
    - For articulated character, townsfolk, wanderer, and opaque monster rigs, `batch_rig_static_bones(rig)` (plus `_BoneBatchTintProxy` for monster hit-flash/enrage tinting and `batch_entity_group_by_parent` / `batch_part_tuples_by_parent` for dynamic armor/weapon overlays) merges unreferenced static leaf cubes per bone pivot into 1 `GeomNode` (auto-no-oping in headless `ShimEntity` mode so Wiki exports and Z-fighting tests inspect individual unbatched boxes).
-2. **Guard Hardware Cursor Mutations; `.enabled` Is Guarded For You:**
-   - Stock Ursina runs Panda3D `show()` / `stash()` on every `enabled` assignment, even an unchanged one. `install_unchanged_enabled_skip()` (`world/mesh_utils.py`) patches the setter at startup to return early when nothing changes, so new code can assign `ent.enabled` directly (existing `_set_enabled` helpers are harmless). Cursor mutations still need their own guard (`GameCursorManager`).
+2. **Guard Hardware Cursor Mutations; `.enabled` Is Guarded Automatically:**
+   - Stock Ursina runs Panda3D `show()` / `stash()` on every `enabled` assignment, even an unchanged one. `install_unchanged_enabled_skip()` (`world/mesh_utils.py`) patches the setter at startup to return early when nothing changes, so new code can assign `ent.enabled` directly. Cursor mutations still guard changes explicitly (`GameCursorController` in `ui/game_cursor.py`).
 3. **Dirty-Check `Text.text` Assignments:**
-   - Setting `text_entity.text = same_string` every frame rebuilds Panda3D's text glyph geom and tanks FPS. Cache `self._last_label` and only assign `text_entity.text` when the string actually changes, or throttle HUD refreshes (e.g. `5 Hz` for status text, `10 Hz` for proximity hints).
+   - Setting `text_entity.text = same_string` every frame rebuilds Panda3D's text glyph geom and tanks FPS. Cache `self._last_label` and only assign `text_entity.text` when the string actually changes, or throttle HUD refreshes (`5 Hz` status text, `10 Hz` proximity hints).
 4. **Never Add Raw `PointLight`s Directly to Props:**
-   - Ursina's `lit_with_shadows_shader` binds a strict light budget (`AtmosphereController` manages `sun_light`, `ambient_light`, and a pooled nearest-campfire/shrine light). Use `shader=unlit_shader, unlit=True` with warm emissive colors `(255, 214, 96)` for candles, lanterns, gems, and spell cores—they look bright at zero shader cost!
-5. **Respect Distance Culling Radii:**
-   - Monster AI skips unengaged off-screen movement beyond **`68u`** (`CombatController._update_monster`).
-   - Monster 3D rigs hide beyond **`56u`**, and overhead monster UI hides beyond **`22u–30u`**.
-   - Overworld prop chunks cull beyond **`58u`** (`CHUNK_VIEW_RADIUS`), terrain chunks beyond **`96u`**.
-
-- **Skip idle entities:** `install_idle_entity_skip_fix()` (`world/mesh_utils.py`) swaps in `core/entity_updates.run_entity_updates`, which asks whether an entity has anything to run before walking its parent chain.
-- **Line of sight is asked last:** `Monster.try_cast_loadout` and the Overseer's channel take a `has_sight` callback and only call it once a spell is ready and in range. Cooldowns keep ticking while the target is occluded.
-- **Disk writes are throttled:** `MesaUrsinaApp.persist()` syncs the profile immediately but writes `save.json` at most once per `SAVE_MIN_INTERVAL_S` (1 s). Quit, restart and update paths pass `flush=True`.
-
-6. **Keep Memory Flat (~197 MB RSS / ~1,933 Post-Boot Entities): Asset-Folder Scope, Lazy Interiors, Lazy Modal UIs & Font/State GC (PR #260/#275/#389/#390/#453/#473):**
-   - Before instantiating `Ursina()`, `configure_ursina_environment()` (`main.py`) points `application.asset_folder` at `assets/` (so uncached primitive/texture lookups never recursively glob `.venv/`), while `_get_model_triangles()` (`world/mesh_utils.py`) checks `application.internal_models_compressed_folder` first and `install_texture_del_fix()` initializes `Texture._cached_image = None` on `Texture(PandaTexture)` wrappers for clean GC teardown.
-   - Interior and dungeon scenes are **not** built or imported at startup: `main.py` defers the 12 interior/dungeon/minigame scene module imports into its `_build_*_scene` factories (`TYPE_CHECKING` annotations only), `ZoneSpec` (`core/zone_manager.py`) declaratively carries `scene_factory`, `unload_on_exit`, `on_unload`, `loading_label`, `no_map_toast`, `on_enter`, `on_exit`, and static indoor `sun_rgb` / `ambient_rgb`; `ZoneRegistry.get_scene()` lazily builds a scene on first entry, `set_only_active_scene()` deactivates/unloads the others, and `unload_scene()` frees it. All **9** `TombDungeon` themes are likewise built on demand through `_get_dungeon(theme)` with entry/exit metadata (`seed_offset`, `landmark_id`, `return_zone`, `exit_label`, `exit_toast`, `outdoor_sky`) driven from `DUNGEON_SPECS` (`core/living_dungeons.py`), while `INTERIOR_EXIT_KINDS` unifies interior exit dispatch in `main.py`.
-   - Dormant modals, dialogs, and overlays (`InventoryUI`, `MerchantShopUI`, `CatchBookUI`, `HistoryBookUI`, `CookingUI`, `MercenaryInventoryUI`, `MercenaryHireUI`, `AuctionHouseUI`, `ExplorerTradeUI`, `PersonalStashUI`, `InnLodgingUI`, `TavernNoticeBoardUI`, `NpcContextMenuUI`, `ExplorerContextMenuUI`, `MerchantDialogUI`, `ClericDialogUI`, `SplitStackModal`, `DiscardConfirmModal`, `DisenchantConfirmModal`, `SideJobConfirmModal`, `StoryNoteUI`, `LetterUI`, `ExplorerNotesModalUI`, `FenceDoorFeeUI`, `ForestmanTollUI`, `OverworldMiniMap`, `TombBlockMiniMap`, `FullMapOverlay`, `ActiveBuffBarUI`, `SummonBuffBarsUI`, `PlayerSpellAuraVisual`, plus `main.py`'s `help_root`, `ko_root`, `fast_travel_root`, and `exit_confirm_root`) defer construction via `_ensure_built()` / `_ensure_*_ui()` until first opened or active, and `CatchBookUI.close_book()` destroys `_specimen_root` on close.
-   - `main.py` sets `OPENBLAS_NUM_THREADS=1` before importing `ursina`/`numpy` (saving ~480 MB of committed virtual memory on multi-core hosts) and calls `install_text_font_cache_fix()` (`world/mesh_utils.py`, PR #453) so Ursina's `Text.font` / `Text.resolution` setters only clear/reconfigure Panda3D's shared `DynamicTextFont` when `pixels_per_unit` actually changes—preventing orphaned 256×256 `DynamicTextPage` textures from leaking ~0.6–1.1 MB per zone visit.
-   - `world/mesh_utils.py` provides packed vertex buffers (`pack_vertex_arrays`, `make_packed_geom_node`), `release_static_mesh_buffers(mesh)` (drops CPU-side copies after a mesh is generated/combined), `destroy_scene_light()` (clears Panda3D `LightAttrib` nodes on **both** `ursina.scene` and `builtins.render`, PR #416, and prunes `application.sequences` targeting the destroyed light, PR #453), and `flush_panda_state_caches(flush_geom_cache=...)` (runs `RenderState.garbageCollect()` / `TransformState.garbageCollect()` on `ZoneRegistry.unload_scene()`, cold prop-chunk bakes, and overworld chunk unloads), alongside `CombatVisualManager.clear_projectiles()` destroying transient `_nova_waves` and `_bolt_flashes` on zone exits.
-   - Overworld ` cones` and `ellipsoids` clone shared unit-mesh templates (`_unit_cone_mesh`, `_unit_ellipsoid_mesh`), and herb nodes / ore deposits build **one unit-scale combined mesh per species / deposit type** attached via `instanceTo`.
-   - Ore/herb distance culling and snow-biome checks run at **10 Hz**. Monster visuals are evicted via `_evict_monster_visual(mid)` on removal; stationary overworld NPC rigs stream at `64u` / `90u`, and simulated explorer `WandererVisual` rigs stream at `66u` / `92u` (`0.5 s` cadence in `MMOVisuals._sync_streamed_wanderers`) and evict completely when entering interiors or dungeons.
+   - Ursina's `lit_with_shadows_shader` binds a strict light budget (`AtmosphereController` manages `sun_light`, `ambient_light`, and a pooled nearest-campfire/shrine light). Use `shader=unlit_shader, unlit=True` with warm emissive colors `(255, 214, 96)` for candles, lanterns, gems, and spell cores at zero light-slot cost.
+5. **Respect Distance Culling Radii & Skip Idle Entities:**
+   - Monster AI skips unengaged off-screen movement beyond **`68u`** (`CombatController._update_monster`); monster 3D rigs hide beyond **`56u`** (`100u` for `_GIANTS` like `GreenDragon`); overhead monster UI hides beyond **`22u–30u`**; overworld prop chunks cull beyond **`58u`** (`CHUNK_VIEW_RADIUS`) and terrain chunks beyond **`96u`**.
+   - `install_idle_entity_skip_fix()` (`world/mesh_utils.py`) installs `core/entity_updates.run_entity_updates`, skipping script-less entities before walking parent chains.
+6. **Ask Line-of-Sight Last & Throttle Disk Writes:**
+   - `Monster.try_cast_loadout` and channeled beams take a `has_sight` callback and invoke it only after confirming a spell is off cooldown and within range.
+   - `MesaUrsinaApp.persist()` syncs `PlayerProfile` immediately in memory but writes `save.json` at most once per `SAVE_MIN_INTERVAL_S` (`1.0 s`); quit, restart, and update paths pass `flush=True`.
+7. **Keep Memory Flat (~197 MB RSS): Asset-Folder Scope, Lazy Zones, Lazy Modals & Font/State GC:**
+   - Before instantiating `Ursina()`, `configure_ursina_environment()` (`main.py`) points `application.asset_folder` at `assets/` (preventing recursive `.venv/` globs) and sets `OPENBLAS_NUM_THREADS=1`, while `install_texture_del_fix()` and `install_text_font_cache_fix()` (`world/mesh_utils.py`) prevent orphaned `DynamicTextPage` textures during zone transitions.
+   - Interior and dungeon scenes are **not** imported or built at startup: `main.py` defers scene imports inside `_build_*_scene` factories registered on `ZoneSpec` (`core/zone_manager.py`, `unload_on_exit=True`), `ZoneRegistry.get_scene()` builds on first entry, and `unload_scene()` releases static mesh buffers (`release_static_mesh_buffers`), destroys scene lights (`destroy_scene_light`), tears down interior NPC nameplates, clears projectiles/flashes, and runs `flush_panda_state_caches()`. All **9** `TombDungeon` themes build lazily via `_get_dungeon(theme)` driven by `DUNGEON_SPECS` (`core/living_dungeons.py`).
+   - All dormant modals, dialogs, maps, and HUD overlays registered with `ModalManager` (`33` modals across `23` lazy `ui/*.py` modules) defer widget-tree construction via `_ensure_built()` until first opened, and `CatchBookUI.close_book()` destroys `_specimen_root` on close.
+8. **Share Unit Meshes & Throttle Dense Node Culling:**
+   - Overworld cones and ellipsoids clone shared unit-mesh templates (`_unit_cone_mesh`, `_unit_ellipsoid_mesh`), and herb nodes / ore deposits build **one unit-scale combined mesh per species / deposit type** attached via `instanceTo`. Ore/herb distance culling and snow-biome checks run at **10 Hz**; outdoor NPC rigs stream at `64u`/`90u` and `WandererVisual` rigs stream at `66u`/`92u` (`0.5 s` cadence), evicting completely indoors.
+9. **Never Swallow an Exception Silently:**
+   - Any deliberately ignored error in an `except Exception:` block must call `core/diagnostics.note_swallowed()`, which prints the traceback once per call site.
 
 ---
-
-- **Never swallow an exception silently:** a deliberately ignored error in an `except Exception:` block calls `core/diagnostics.note_swallowed()`, which prints the traceback once per call site.
 
 ## 7. Recipes
 
 ### Recipe A: Adding a New Hotkey
 1. Pick an unused key (check the table in Section 5 above).
-2. Open `main.py` and locate `MesaUrsinaApp._input_world(self, key)` for gameplay keys. A key that must work while a window or modal is open belongs in the matching earlier handler (`_input_screens`, `_input_windows`, `_input_modals`).
+2. Open `main.py` and locate `MesaUrsinaApp._input_world(self, key)` for gameplay keys. A key that must work while a window or modal is open belongs in the matching earlier handler (`_input_modals`, `_input_screens`, `_input_windows`).
 3. Add an `elif key == "<your_key>":` branch:
    ```python
-   elif key == "l":
+   elif key == "f9":
        cal = self.world_history.calendar.format_full()
        self.set_toast(f"Realm Date: {cal}", 2.8)
    ```
-4. Document the key in `HELP_TEXT` near the top of `main.py` (around L70–L108) so pressing `[H]` shows it in-game.
+4. Document the key in `HELP_TEXT` near the top of `main.py` so pressing `[H]` / `[?]` displays it in-game.
 
 ### Recipe B: Adding a CLI Flag for Quick Testing
-1. Open `main.py` and locate `build_parser()` (around L2296).
+`build_parser()` in `main.py` exposes fast-boot testing flags (`--biome <15 choices incl. farshore>`, `--time <0..24>`, `--season <spring|summer|autumn|winter>`, `--tavern`, `--cinder-city`, `--tomb` / `--caverns` / `--ossuary` / `--fane` / `--keep` / `--grotto` / `--sanctum`, `--tomb-seed <int>`, `--catch-book`, `--no-save`). To add another:
+1. Open `main.py` and locate `build_parser()`.
 2. Add your argument:
    ```python
    parser.add_argument("--temple", action="store_true", help="Spawn directly inside Crownwatch Temple")
    ```
-3. At the bottom of `MesaUrsinaApp.__init__` (`main.py` L261–L276), handle the flag:
+3. At the bottom of `MesaUrsinaApp.__init__`, dispatch into the zone transition:
    ```python
    elif getattr(args, "temple", False):
-       self.enter_temple()
+       self.enter_interior("temple")
    ```

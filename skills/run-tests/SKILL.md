@@ -24,9 +24,10 @@ The second command is the repo-wide AST undefined-name check. Module names follo
 ## 2. Pre-PR Verification Pipeline (Required Before `prm`)
 Run these in order (skip for `mesa-adventure-docs`-only PRs):
 
-1. **Rebuild Wiki data** if monsters, spells, biomes, items, professions, or 3D models changed. Headless tests check `wiki/data.json` parity, palettes, counts, and connected 3D item meshes, so a stale export gives false results:
+1. **Rebuild Wiki data & run mechanics QA** if monsters, spells, biomes, items, recipes, zones, or 3D models changed. Headless tests check `wiki/data.json` parity, palettes, counts, and connected 3D item meshes, so a stale export gives false results:
    ```powershell
    .venv\Scripts\python.exe -m wiki.export
+   .venv\Scripts\python.exe tools\qa\run_all.py
    ```
 2. **Full headless suite** (about 1.5 minutes). `tests/test_mesa.py` auto-discovers every `test_*.py` except `*smoke.py`; pass it as a path, because under `unittest discover` it adds nothing:
    ```powershell
