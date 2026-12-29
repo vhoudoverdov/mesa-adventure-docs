@@ -81,6 +81,8 @@ Ore veins take the Sunstone Masterwork Pickaxe and herbs the Sunstone Botanist's
 
 **Living-world layer (`core/far_shore_sim.py`, `core/far_shore_life.py`, `core/factions.py`, PR #521, #530):** `EmergenceManager.far_shore_sim` runs a zero-GPU hourly Ember Savannah simulation (`waterhole_level` wet/dry cycle, nomadic `herd_sector` drift, dragon restlessness, and cross-sea maritime demand multipliers), while `FactionStandingSim` tracks `hearthwind` clan standing (`Hostile` → `Sworn`) and feeds `#far_shore_rumor#` / `#faction_rumor#` into NPC speech. `core/far_shore_life.py` wires the sim onto the live savannah: `sync_wildlife()` migrates Ironhorn herds to `farshore.HERD_HOMES[herd_sector]` and updates Green Dragon restlessness, while `staple_offer()` / `barter_staple()` let Hearthwind clans buy realm staples at `hearthwind_staple_demand`.
 
+**Far Shore Frontier Footholds (`core/frontier_outposts_site.py`, `world/farshore_data.py`, PR #544):** Two level 60+ footholds — `wyrmfall_beachhead` `(1954, -22)` and `ember_redoubt` `(2068, 28)` (`FAR_SHORE_OUTPOST_SITES`, scenery kept clear via `in_outpost_clearing`) — extend the frontier tug-of-war overseas without altering near-side `frontline_counts()`. Chartering them requires a **Marshal's Commission** (2+ near-side T5 Citadels or a Grand Siege victory); veteran regiments can be shipped across the sea from chartered near-side forts (`ship_regiment()`), and if both footholds sit as unsabotaged Monster T5 Bastions they drive up `dragon_restlessness` and depress `crownwatch_exotic_demand`.
+
 **Not in this slice:** physical Hearthwind vendors, quests, hides and fur armour, a place to rest, and fast travel to the camp. Each is a natural next step.
 
 ---
