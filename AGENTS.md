@@ -8,8 +8,8 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 
 ## 1. Repository Boundaries & Sync Policy
 
-- **Ad-Hoc Updates Only:** Do **not** proactively edit `mesa-adventure-docs` during routine `mesa-adventure` feature work. Only update this documentation repository when the user explicitly asks to sync or update the docs.
-- **Treat `../mesa-adventure` as Read-Only:** Never modify, stage, commit, or revert files inside `../mesa-adventure` while performing a documentation update — the user actively develops there in parallel and may have uncommitted work in progress.
+- **Ad-Hoc Updates Only:** Edit this repository only when the user explicitly asks to sync or update the docs.
+- **Treat `../mesa-adventure` as Read-Only:** Never modify, stage, commit, or revert files inside `../mesa-adventure` while performing a documentation update — the user develops there in parallel and may have uncommitted work. Trims to its `AGENTS.md` ship as their own PR there.
 - **Preserve `refactor/` Experiments:** Keep portability prototypes under `refactor/` (e.g., `refactor/cpp/raylib/`) untouched during handbook syncs unless explicitly requested.
 - **Ad-Hoc Diagram & Chart Generation (`tools/generate_diagrams.py`):** Do **not** regenerate `diagrams/` on every routine Markdown chapter sync. Refresh them only when explicitly requested or when major architectural boundaries, combat/zone pipelines, or emergent economy baselines change:
   ```powershell
@@ -24,7 +24,7 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 This file tracks the exact `../mesa-adventure` commit the handbook reflects, so each sync covers only what changed since.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `29311cc` (`PR #544`, 2026-12-28). Post-T5 frontier endgame progression (offensive War Table assaults, relief columns, regiment veterancy, 4 T5 Citadel specializations, Fortified Corridors & mutual treasury relief, Coalition Warlord Grand Sieges & Marshal's Commission, symmetrical hostile mirrors, 2 Far Shore footholds with cross-sea regiment shipping, and post-skirmish garrison troop patrols) — **964 unit tests, 100 monsters, 100 spells, 441 catalog / 1390 all items, 14 biomes**.
+- **Last Synced `mesa-adventure` Commit:** `4fcb7d1` (`PR #547`, 2026-12-28). Hired fort workers (woodcutters, miners, herbalists) who gather goods and build the fort (#546), the half-price Greenwood Fence door fee with Vex along (#545), and an `AGENTS.md` trim (#547) — **970 unit tests, 100 monsters, 100 spells, 441 catalog / 1390 all items, 14 biomes**.
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR. Replace the previous entry; git history keeps earlier syncs.
 
@@ -77,7 +77,7 @@ Before finishing edits, check for downstream ripple effects across the handbook:
 4. **Markdown & Mermaid Hygiene:** Use standard GitHub-Flavored Markdown tables and supported `mermaid` diagrams (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`). Always quote Mermaid node labels containing parentheses or special characters (e.g., `id["Update Loop (60 FPS)"]`).
 
 ### Step 5 — Advance the Sync Baseline
-Update **Section 2 (`Current Handbook Baseline`)** in this `AGENTS.md` file with the latest `../mesa-adventure` commit SHA, PR `#`, date, and summary covered by your edits (and note any newly added chapter in the mapping table if applicable).
+Replace the §2 baseline entry as its Rule describes, and add any new chapter to the mapping table.
 
 ---
 
