@@ -25,23 +25,25 @@ Use this skill whenever adding a new overworld biome, modifying biome terrain/pr
    - Add map swatch/label support in `FullMapOverlay` and `OverworldMiniMap` if custom biome tinting is listed.
 5. **Dialogue Grammar (`core/dialogue_grammar.py`):**
    - Add `"<biome_id>": "Display Name"` to `_BIOME_PRETTY`.
-6. **Wiki Diorama & Pinned Test Assertions (`wiki/export.py`, `tests/test_world_biomes.py`):**
+6. **World Map & Wiki Diorama (`tools/render_world_map.py`, `wiki/export.py`, `tests/test_world_biomes.py`):**
+   - Add `"<biome_id>"` to `BIOME_CENTERS`, `GROUND`, and `ELEVATION` in `tools/render_world_map.py` (enforced by `tests/test_wiki_world_map.py`).
    - Add `"<biome_id>"` to `_BIOME_META` and an `elif biome_id == "<biome_id>":` miniature block in `_build_biome_diorama()` (`wiki/export.py`).
    - Update `test_biome_regions_and_blending` and, if `Landmark` count changed, update `assertEqual(len(self.world.landmarks), ...)` in `tests/test_world_biomes.py` (find with `Select-String -Path tests\test_world_biomes.py -Pattern 'world\.landmarks|BIOME_IDS'`).
 
 ## Modifying an Existing Biome or Connecting an Interior / Dungeon
 - **Adding a Landmark, Building, or Prop:** Consult [construct-buildings](../construct-buildings/SKILL.md) for pitched roof/awning rotation signs and gable alignment. Add geometry via `self._static_parent(...)` in `overworld_scene.py`, `CircleCollider` + `Landmark` in `overworld_data.py`, and update any pinned `len(self.world.landmarks)` test assertion.
-- **Peaceful Interior:** Model on `world/temple_data.py` + `world/temple_scene.py` (batch static geometry into `lit_b` and `unlit_b`).
-- **25-Room Roguelike Dungeon:** Add a new `theme` to `TombDungeon.generate` (`world/tomb_dungeon.py`) and `TombScene` (`world/tomb_scene.py`), and portal exterior in `world/tomb_exteriors.py`.
+- **Peaceful Interior:** Model on `world/temple_data.py` + `world/temple_scene.py` (or `world/shop_sites.py` + `world/shop_hall_scene.py` for single-hall storefronts). Batch static geometry into `lit_b` and `unlit_b`, register lazily via `self.zones.register(ZoneSpec(..., unload_on_exit=True, is_safe_zone=True))` in `main.py`, release buffers/lights via `world/mesh_utils.py`, and destroy interior NPC nameplates on teardown.
+- **25-Room Roguelike Dungeon:** Add a new `theme` to `TombDungeon.generate` (`world/tomb_dungeon.py`), `DUNGEON_SPECS` (`core/living_dungeons.py`), `TombScene` (`world/tomb_scene.py`), and portal exterior in `world/tomb_exteriors.py`.
 
 ## Verification
-1. Rebuild Wiki biome dioramas:
+1. Rebuild Wiki biome dioramas and run mechanics QA:
    ```powershell
    .venv\Scripts\python.exe -m wiki.export
+   .venv\Scripts\python.exe tools\qa\run_all.py
    ```
 2. Run targeted biome & interior/dungeon tests:
    ```powershell
-   .venv\Scripts\python.exe -m unittest -q -f -b tests/test_world_biomes.py
+   .venv\Scripts\python.exe -m unittest -q -f -b tests/test_world_biomes.py tests/test_wiki_world_map.py
    .venv\Scripts\python.exe -m unittest -q -f -b -k undefined_names tests/test_living_world_tooling.py
    ```
    *(If modifying interiors or 25-room dungeons, also run `.venv\Scripts\python.exe -m unittest -q -f -b tests/test_dungeons_interiors.py`.)*

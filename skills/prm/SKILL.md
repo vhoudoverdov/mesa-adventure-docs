@@ -16,7 +16,7 @@ Run the pre-PR pipeline in [run-tests](../run-tests/SKILL.md) §2 and confirm ev
 **Skip if already verified:** if `tests/test_mesa.py` and `tests/test_smoke.py` (and the Wiki export, when needed) were run and passed directly before `prm` was initiated, with no code changes since, do **not** run them again. Go straight to section 2 and cite those earlier results in the PR's Verification section. Re-run only if files changed after that run or the earlier results are uncertain.
 
 ## 2. Branch, Commit & Push
-- Never commit directly to `main`. Create a descriptive feature branch (`feat/<slug>` or `fix/<slug>`), stage all intended changes, commit, and push with `-u origin <branch>`:
+- Never commit directly to `main`. Create a descriptive branch (`feat/<slug>`, `fix/<slug>`, or `docs/<slug>`), stage all intended changes, commit, and push with `-u origin <branch>`:
   ```powershell
   git checkout -b feat/<slug>; git add -A; git commit -m "feat: <concise summary>"; git push -u origin feat/<slug>
   ```

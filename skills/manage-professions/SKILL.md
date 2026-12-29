@@ -33,11 +33,11 @@ Use this skill whenever adding or modifying Fish, Mineral, or Herb specimens, wo
 ## B. Creating a Brand-New Discovery Profession (8 Touchpoints)
 1. **Logic (`assets/professions/<prof>.py`):** Frozen `<Spec>` dataclass + `<PROF>_CATALOG`, node dataclass, `find_nearby_*`, `tick_*`, and gather handler calling `profile.get_profession("<prof>").add_xp(...)` and `profile.get_record(spec.id).record_catch(...)`.
 2. **3D Visuals (`assets/professions/<prof>_visuals.py`):** `create_<spec>_entity(spec, parent=None, scale=1.0, is_shiny=False, silhouette=False) -> tuple[Entity, list[Entity]]` (supporting normal, glowing shiny, and undiscovered dark silhouettes) + overworld node visual.
-3. **Starter Tool (`core/inventory.py`, `assets/items/catalog.py`, `ui/inventory_ui.py`):** Add tool item, include in `default_starter_inventory()` and `Inventory.ensure_starter_items()`, and add its 2D icon in `_build_item_icon` (follow `manage-items` for pinned item counts).
+3. **Starter & Tiered Tools (`core/inventory.py`, `assets/items/catalog.py`, `assets/items/tool_catalog.py`, `ui/inventory_ui.py`):** Add the tool item (`category="profession"`), include starter gear in `default_starter_inventory()` and `Inventory.ensure_starter_items()`, and add its 2D icon in `_build_item_icon` (follow `manage-items` for pinned item counts).
 4. **World Spawns (`world/overworld_data.py` & `world/overworld_scene.py`):** Populate nodes in `WorldData` and distance-culled visuals in `WorldScene`.
 5. **Thought Bubble (`ui/thought_bubble.py`):** Add overhead icon quads to `ProfessionThoughtBubble`.
 6. **App Loop (`main.py`):** Initialize `self.profile.get_profession("<prof>")`, tick nodes in `update()`, wire `[F]` in `_handle_contextual_action()`, and add proximity checks to `_compute_profession_thought()` and `_compute_contextual_hint()`.
-7. **Catch Book (`ui/catch_book.py` & `main.py`):** Add tab button/hotkey in `_TAB_GROUPS` (Gathering `[1]`–`[3]`, Crafting `[4]`–`[6]`, Collection `[7]`), catalog branch, and 3D specimen preview.
+7. **Catch Book (`ui/catch_book.py`, `assets/professions/core.py` & `main.py`):** Register in `PROFESSION_SPECS` and add a ribbon tab/hotkey in `CatchBookUI._TAB_GROUPS` (currently Gathering `[1]`–`[3]`, Crafting `[4]`–`[6]`, Collection `[7]`), catalog branch, and 3D specimen preview.
 8. **Wiki (`wiki/export.py`, `wiki/app.js`, `wiki/index.html`):** Append catalog loop in `_extract_professions()` and add filter chip in Wiki UI.
 
 ## C. Secondary Crafting Professions (Alchemy & Forgecraft)
@@ -45,9 +45,10 @@ Use this skill whenever adding or modifying Fish, Mineral, or Herb specimens, wo
 - **Forgecraft & Gear Salvage:** Mined minerals land as lazy `min_<id>[_shiny]` items (`assets/items/forgecraft_items.py`). `FORGE_RECIPES` and `salvage_gear` live in `assets/professions/forgecraft.py` (3rd campfire tab, Mining level/XP, Catch Book `[6] Forge`, Wiki `Items > Professions > Forging`). Tests: `tests/test_forgecraft.py`, `tests/test_salvage.py`.
 
 ## Verification
-1. Rebuild Wiki specimen data:
+1. Rebuild Wiki specimen data and run mechanics QA:
    ```powershell
    .venv\Scripts\python.exe -m wiki.export
+   .venv\Scripts\python.exe tools\qa\run_all.py
    ```
 2. Add/update tests in `tests/test_professions.py` and run targeted checks:
    ```powershell

@@ -1,4 +1,4 @@
-%% Auto-generated from mesa-adventure@aa87eea (2026-12-28)
+%% Auto-generated from mesa-adventure@2b2b0e3 (2026-12-29)
 flowchart TB
   subgraph ENV["World Drivers & Cycles"]
     Calendar["WorldCalendar<br/>Seasons (Spring/Summer/Autumn/Winter)"]
@@ -9,19 +9,19 @@ flowchart TB
   subgraph BIO["Ecology & Dungeons"]
     Ecology["EcologySim<br/>Monster/Fish/Herb/Ore stocks"]
     Dungeons["LivingDungeonsSim<br/>Delve danger & raid pressure"]
-    WorldEvt["WorldEventSim<br/>Weekly Ogre Warlord muster"]
+    WorldEvt["WorldEventSim<br/>Weekly OgreWarlord / YetiPatriarch"]
   end
-  subgraph AGENTS["Simulated Population & Guilds"]
-    Explorers["VirtualExplorerSim (24 explorers)<br/>Gather, delve, trade, bid"]
-    Guilds["GuildSim (6 Guilds)<br/>Moots & Realm Leaders deeds"]
-    Caravans["CaravanSim & WorkOrderSim<br/>Regional supply & commissions"]
+  subgraph AGENTS["Simulated Population, Guilds & Forts"]
+    Explorers["VirtualExplorerSim (35 MMO / 300 virtual)<br/>Gather, delve, trade, bid"]
+    Guilds["GuildSim (6 Guilds) & 8 Frontier Forts<br/>Moots, charters, workers & War Table"]
+    Caravans["CaravanSim, WorkOrders & PassiveHoldings<br/>Regional supply, commissions & stakes"]
   end
   subgraph ECON["Markets, Auction & Tavern"]
-    Market["MarketSim (10 goods)<br/>Supply/demand price indices"]
-    ItemMkt["ItemMarket + AuctionHouse<br/>Tastes, Treasure Ledger, bids"]
-    Tavern["InnPantry, InnStations & TavernRecords<br/>Daily Special, Darts/Dice, Notices"]
+    Market["MarketSim (12 goods)<br/>Supply/demand price indices"]
+    ItemMkt["ItemMarket, AuctionHouse, Fence & CardMarket<br/>Tastes, Treasure Ledger, bids, cards"]
+    Tavern["InnPantry, InnStations, CardCup & Festivals<br/>Daily Special, Darts/Dice, Notices"]
   end
-  Sink["Chronicle (WorldHistory), Rumor Ring & NPC Remarks<br/>(Silence Rule: zero toasts except Auction won/lost/sold)"]
+  Sink["Chronicle (WorldHistory), RumorNetwork & NPC Remarks<br/>(Silence Rule: zero toasts except player Auction/Fort/Cup stakes)"]
 
   Calendar --> Ecology
   Calendar --> Weather

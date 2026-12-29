@@ -17,10 +17,10 @@ Select-String -Path assets\magic\spells.py -Pattern 'class \w+|SPELL_CATALOG\s*=
 
 ## Creating or Modifying a Spell
 1. **Spell Definition (`assets/magic/spells.py`):**
-   - Subclass `MagicBolt` (projectiles), `RestorativeSpell` (heals/bless/regen), `WardSpell` (rising elemental resist rings), `SummonSpell` (ally/enemy summons), or `MagicAttack` (beams, AoE novas, ground hazards, time/utility magic).
-   - Assign `rank` (`SpellRank.APPRENTICE`, `ADEPT`, `ARCHMAGE`, or `WIZARD`), `id`, `name`, `school` (`"projectile"` | `"buff"` | `"restorative"`), `effect_type`, `target_type` (`"enemy"` | `"allies"` | `"self"` | `"self_or_allies"`), `casters` (`tuple[str, ...]` of monster `species_id`s — `casters[0]` drives the 3D Wiki showcase), `target_monsters`, charge pool (`max_uses`, `recharge_seconds`), and `color_rgb` / `core_rgb`.
-2. **Catalogs & Package Exports:**
-   - Register ranked Explorer's Guide spells in `SPELL_CATALOG` and ensure inclusion in `MAGIC_CATALOG` (`spells.py`).
+   - Subclass `MagicBolt` (projectiles), `RestorativeSpell` (heals/bless/regen), `WardSpell` (rising elemental resist rings), `SummonSpell` (ally/enemy summons), `SongSpell` (Bardic instrument songs), `MorphSpell` (shapeshifts), or `MagicAttack` / `NonProjectileSpell` (beams, AoE novas, ground hazards, afflictions, time/utility magic).
+   - Assign `rank` (`SpellRank.APPRENTICE`, `ADEPT`, `ARCHMAGE`, or `WIZARD`), `id`, `name`, `school` (`"projectile"` | `"channeled"` | `"hazard"` | `"nova"` | `"buff"` | `"restorative"` | `"summon"` | `"affliction"` | `"song"` | `"morph"` | `"utility"`), `effect_type`, `target_type` (`"enemy"` | `"allies"` | `"self"` | `"self_or_allies"`), `casters` (`tuple[str, ...]` of monster `species_id`s — `casters[0]` drives the 3D Wiki showcase), `target_monsters`, charge pool (`max_uses`, `recharge_seconds`), and `color_rgb` / `core_rgb`.
+2. **Catalogs, Spellbook & Package Exports:**
+   - Register ranked Explorer's Guide spells in `SPELL_CATALOG` and ensure inclusion in `MAGIC_CATALOG` (`spells.py`). Verify learnability exclusions in `core/spellbook.py` (`MONSTER_ONLY_SPELL_IDS` / `LEARNABLE_SPELL_IDS`) if the spell is monster-only or non-learnable.
    - Import and add the class to `__all__` in `assets/magic/__init__.py`.
 3. **Combat Resolution & Buff/Effect Wiring:**
    - **Projectiles / `GroundHazard` / `ChanneledBeam` / Novas (`assets/combat/controller.py`):** Verify player casts scale with `CharacterStats` Magic (`core/stats.py`), exclude `is_player_ally` from friendly fire, and respect `room_entry_grace_timer`.
@@ -34,9 +34,10 @@ Select-String -Path assets\magic\spells.py -Pattern 'class \w+|SPELL_CATALOG\s*=
    - Check `_extract_spells` (find line with `Select-String -Path wiki\export.py -Pattern 'def _extract_spells'`) if the spell introduces a custom visual silhouette beyond standard rank projectiles or orbiting aura bars.
 
 ## Verification
-1. Rebuild Wiki spell data:
+1. Rebuild Wiki spell data and run mechanics/spell audits:
    ```powershell
    .venv\Scripts\python.exe -m wiki.export
+   .venv\Scripts\python.exe tools\qa\run_all.py
    ```
 2. Add/update spell tests in `tests/test_combat_spells.py` and run targeted checks:
    ```powershell

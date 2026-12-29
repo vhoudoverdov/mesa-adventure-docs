@@ -1,8 +1,8 @@
 # 04 — Professions, Inventory & Currency
 
-Discovery professions are the relaxed heart of `mesa-adventure`. Fishing, Mining, and Herbalism all plug into one shared progression, record-keeping, Catch Book, and Explorer's Guide framework. **Cooking** is a fourth, *secondary* profession that consumes the fish and herbs those three produce, and **Alchemy** is a fifth that turns herbs plus apothecary reagents into potions. This chapter also owns the **character level / XP / stat-point** layer that lives on `PlayerProfile`.
+Discovery and crafting professions are the relaxed heart of `mesa-adventure`. **Fishing**, **Mining**, and **Herbalism** plug into one shared progression, record-keeping, Catch Book, and Explorer's Guide framework, while three campfire crafting professions—**Cooking**, **Alchemy**, and **Forgecraft** (plus Gear Salvage & Disenchanting)—turn gathered catches, herbs, and minerals into stews, hybrid-aspect potions, tactical ammunition, faceted gems, and arcane essences. This chapter also covers the **character level / XP / stat-point** and **Quest** systems on `PlayerProfile`.
 
-> **See also [08 — Items, Randomization, Character Stats & Economy](08-items-randomization-and-economy.md)** for the full 319-item RPG taxonomy, `ItemRarity` tiers, Diablo II-style affix/spell rolling (`assets/items/rolls.py`), 4-stat character sheet (`core/stats.py`), Grand Merchant Faire bartering, and Ctrl-to-Compare gear tooltips.
+> **See also [08 — Items, Randomization, Character Stats & Economy](08-items-randomization-and-economy.md)** for the full 441-item `ITEM_CATALOG` (`1,390` total items including lazy catalogs), `ItemRarity` tiers, Diablo-style affix/spell/socket rolling (`assets/items/rolls.py`), 4-stat character sheet (`core/stats.py`), vendor profiles, and Ctrl-to-Compare gear tooltips.
 
 ---
 
@@ -11,15 +11,25 @@ Discovery professions are the relaxed heart of `mesa-adventure`. Fishing, Mining
 ```mermaid
 classDiagram
     class PlayerProfile {
+        +int level = 1
+        +int xp = 0
+        +int unspent_stat_points = 0
+        +dict~str, int~ allocated_stats
         +set~str~ discovered_landmarks
         +dict~str, ProfessionProgress~ professions
         +dict~str, SpecimenRecord~ catalog
-        +list~dict~ player_camps
         +Inventory inventory
-        +Currency currency
-        +bool show_enemy_health_bars
-        +int owned_tavern_room
         +Inventory inn_stash
+        +Currency currency
+        +QuestLog quest_log
+        +Spellbook spellbook
+        +ActionBar action_bar
+        +CardCollection card_collection
+        +GardenPlot garden
+        +FishPond pond
+        +FarShoreState far_shore
+        +dict merc_roster
+        +str active_pet
         +EmergenceManager emergence
         +get_profession(key) ProfessionProgress
         +get_record(species_id) SpecimenRecord
@@ -45,13 +55,13 @@ classDiagram
     PlayerProfile "1" *-- "*" SpecimenRecord
 ```
 
-### Rarity & XP Curve (`core.py` L19–L45)
+### Rarity & XP Curve (`core.py`)
 - **`RARITY_ORDER`**: `("common", "uncommon", "rare", "mythic")`
 - **`RARITY_XP`**: `common = 25`, `uncommon = 55`, `rare = 120`, `mythic = 260`
   - Fishing & Mining double XP (`2x`) on Shiny specimens; Herbalism adds `+50%` Shiny bonus + `+8 XP` first-discovery bonus.
 - **`xp_for_next_level(level)`**: `90 + (level - 1) * 65 + ((level - 1) ** 2) * 20` (Lv 1→2 = `90 XP`, Lv 2→3 = `175 XP`, Lv 5→6 = `670 XP`).
-- **Universal Measurement Field (`SpecimenRecord.best_metric` / `best_cm`):** Every specimen across all 5 professions shares `profile.catalog[species_id]`. `best_metric` (persisted as `best_cm` for save compatibility) stores **centimeters (`cm`)** for Fish, **carats (`ct`)** for Minerals, **grams (`g`)** for Herbs, **healing (`HP`)** for Cooking dishes, and **duration (`s`)** for Alchemy potions.
-- **Declarative Profession Registry (`ProfessionSpec`, `PROFESSION_SPECS`, `PROFESSION_REGISTRY`, `PROFESSION_IDS` in `assets/professions/core.py`):** Each profession declares `(id, label, short_tab, hotkey_num, tab_x, metric_unit, shiny_label, is_gathering, stage_scale, stage_offset)`, driving `CatchBookUI` tabs (`[1]`–`[5]`) and the unified 5-profession level readout on the Character window's `StatsPage` (`ui/character_screens.py`).
+- **Universal Measurement Field (`SpecimenRecord.best_metric` / `best_cm`):** Every specimen across all professions shares `profile.catalog[species_id]`. `best_metric` (persisted as `best_cm` for save compatibility) stores **centimeters (`cm`)** for Fish, **carats (`ct`)** for Minerals, **grams (`g`)** for Herbs, **healing (`HP`)** for Cooking dishes, **duration (`s`)** for Alchemy potions, and **crafted output count** for Forgecraft recipes.
+- **Declarative Profession Registry (`ProfessionSpec`, `PROFESSION_SPECS`, `PROFESSION_REGISTRY`, `PROFESSION_IDS` in `assets/professions/core.py`):** Registers the 5 independently leveled skills (`fishing`, `mining`, `herbalism`, `cooking`, `alchemy`) for the Character window's `StatsPage`, while `CatchBookUI._TAB_GROUPS` (`ui/catch_book.py`) renders a **3-group right-edge ribbon**: Gathering (`[1]` Fish, `[2]` Mine, `[3]` Herb), Crafting (`[4]` Cook, `[5]` Brew, `[6]` Forge — sharing Mining's level/XP), and Collection (`[7]` Pets).
 
 ### Character Level, XP & Stat Points (`core/leveling.py`, `PlayerProfile`)
 Separate from per-profession `ProfessionProgress.level`, the **character** has its own level `1–99` (`MIN_LEVEL`/`MAX_LEVEL`):
@@ -69,9 +79,9 @@ Engine-agnostic quest layer, persisted as `PlayerProfile.quest_log` → `save.js
 - **Turn-in wording:** `story_quests.turn_in_verb()` says `Seek out` for a story NPC the player has not dealt with yet, otherwise `Return to`.
 - **Mercenary turn-in errand:** with a hired mercenary, the player outdoors and no fight in progress, the Quest Log page's bottom button pays the merc a fee to turn in every ready quest and go away for a while; see docs ch. 02 §2.5 and `core/merc_errand.py`.
 
-#### Story Quest Chain (`core/story_quests.py`, PR #470)
+#### Story Quest Chain (`core/story_quests.py`)
 "The Letter That Never Arrived" is a one-time chain of 15 quests in five acts, engine-agnostic (design: `mesa-adventure/docs/story_quest_plan.md`).
-- **Data:** `STORY_QUESTS` holds `StoryQuestSpec`s (`giver_npc`, `turn_in_npc`, `objectives` of `Goal(text, item, count, step)`, `consumes`, `grants`, `xp`, `copper`, an optional `Trade`, `hints` and a plain-language `summary`). `offer_note()` builds the window that introduces a quest, so the flavor text always comes with its goal (PR #478). `SITES` places the pickups (`overworld`, `tavern` guest room, or a dungeon `sanctum` once its guardians are dead or kneeling) and `ITEM_SITES` maps item ids to them.
+- **Data:** `STORY_QUESTS` holds `StoryQuestSpec`s (`giver_npc`, `turn_in_npc`, `objectives` of `Goal(text, item, count, step)`, `consumes`, `grants`, `xp`, `copper`, an optional `Trade`, `hints`, and a plain-language `summary`). `offer_note()` builds the window that introduces a quest alongside its `Goal:` line. `SITES` places the 13 world/interior/sanctum pickups (`overworld`, `tavern` guest room, or a dungeon `sanctum` once its guardians are dead or kneeling) and `ITEM_SITES` maps item ids to them.
 - **One at a time:** `next_spec()` reads `QuestLog.completed_counts` (never the trimmed `completed_ids`). `build_quest()` turns a spec into a `Quest` with `term="story"`.
 - **Objectives:** `have_item` counts only the **pack** (`QuestLog.pack` / `.stash`, set by `main` and never persisted; `count_items()` also counts shiny ingredients; `sync_items()` marks stashed items `(stashed)`). `story_step` objectives (ask Old Wick, ring the bell) are marked by `record_step()`.
 - **No stranding:** a pickup exists while its item is in neither pack nor stash, and a full pack leaves it in place. `turn_in()` changes nothing unless it fully succeeds.
@@ -81,35 +91,35 @@ Engine-agnostic quest layer, persisted as `PlayerProfile.quest_log` → `save.js
 
 ---
 
-## 2. Atomic Schemas of the Five Professions
+## 2. Gathering & Crafting Professions
 
 ### 2.1 Fishing (`assets/professions/fishing.py`)
-- **`FishSpecies` frozen dataclass (24 species in `FISH_CATALOG`):**
+- **`FishSpecies` frozen dataclass (29 wild species in `FISH_CATALOG` + 6 pond hybrids in `POND_CATALOG` = 35 in `FISH_BY_ID`):**
 
 | Field | Type | Valid Values / Notes |
 | :--- | :--- | :--- |
 | `id` | `str` | Unique across ALL professions (keys `PlayerProfile.catalog`!). |
 | `name` | `str` | Display name (e.g. `"Canyon Sunfish"`, `"Sporefin Axolotl"`). |
-| `biome` | `str` | Native biome ID. Note `roll_fish_catch` (`L463`) maps biomes without custom fish pools (`taiga -> alpine`, `prairie -> valley`, `badlands/caldera/dwarven -> mesa`), or matches direct pools (`coast`, `fen`, `hollow`, etc.). |
+| `biome` | `str` | Native biome ID. `roll_fish_catch` maps biomes without custom fish pools (`taiga -> alpine`, `prairie -> valley`, `badlands/caldera/dwarven -> mesa`), or matches direct pools (`coast`, `fen`, `hollow`, Far Shore `savannah`, etc.). |
 | `rarity` | `str` | `"common"` \| `"uncommon"` \| `"rare"` \| `"mythic"`. |
 | `min_cm`, `max_cm` | `float` | Length bounds (`cm`). Rolled via triangular distribution biased upward by Fishing level and `+0.14` if Shiny. |
-| `body_shape` | `str` | `"plump"` \| `"sleek"` \| `"whisker"` \| `"titan"`. Controls base proportions in `create_fish_entity` (`fishing_visuals.py` L59); species-specific `if sid == ...` blocks add bills, spines, or axolotl gills. |
+| `body_shape` | `str` | `"plump"` \| `"sleek"` \| `"whisker"` \| `"titan"`. Controls base proportions in `create_fish_entity` (`fishing_visuals.py`); species-specific `if sid == ...` blocks add bills, spines, or axolotl gills. |
 | `body_rgb`, `belly_rgb`, `fin_rgb` | `tuple[int,int,int]` | Normal `0..255` palette. |
 | `shiny_body_rgb`, `shiny_fin_rgb` | `tuple[int,int,int]` | Unlit glowing Shiny variant palette. |
 | `preferred_phases` | `tuple[str, ...]` | Subset of `("DAWN", "DAY", "SUNSET", "NIGHT")` or `()` for any time (`1.55x` spawn weight during preferred sky phase!). |
 | `lore` | `str` | Catch Book & Wiki flavor text. |
 
 - **`FishingSession` State Machine:** `IDLE` → `[F] near water` → `WAITING` (`2s` to `34s+` scaled by rarity, shiny, level `wait_mult`, and `"fish_fast"` World Pulse) → `BITE` (`1.10–1.65s + window_bonus_s` reaction window) → `[Space]/[F]` → `CAUGHT` (or slips off hook based on `reel_failure_chance`).
-- **How Fishing Spots Work:** There are **no** explicit "fishing node" objects! `find_cast_target(px, pz, facing_deg, world)` (`L500`) ray-scans `1.5–3.2u` ahead of the player and succeeds anywhere `sample_terrain_height(tx, tz) < sample_water_level(tx, tz) - 0.04`.
+- **How Fishing Spots Work:** There are **no** explicit "fishing node" objects! `find_cast_target(px, pz, facing_deg, world)` ray-scans `1.5–3.2u` ahead of the player and succeeds anywhere `sample_terrain_height(tx, tz) < sample_water_level(tx, tz) - 0.04`.
 
 ---
 
 ### 2.2 Mining (`assets/professions/mining.py`)
-- **`DepositTypeInfo` (`DEPOSIT_TYPES` dict, `L30`):** Physical rock/crystal outcrop types placed in the world (`"copper"`, `"silver"`, `"gold"`, `"quartz"`, `"amethyst"`, `"sunstone"`), defining `label`, `rock_rgb`, `vein_rgb`, `glow_rgb`, `crystal_style` (`"nugget"` \| `"spire"` \| `"geode"` \| `"relic"`), and `emissive_vein`.
-- **`MineralSpec` frozen dataclass (24 minerals in `MINERAL_CATALOG`):**
-  - `id`, `name`, `biome` (overworld biome ID or `"tomb"`), `deposit_type` (key in `DEPOSIT_TYPES`), `rarity`, `min_ct`, `max_ct`, `shape` (`"chunk"` \| `"crystal"` \| `"nugget"` \| `"geode"` \| `"prism"`), `base_rgb`, `vein_rgb`, `shiny_rgb`, `shiny_accent_rgb`, `lore`.
-- **`OreDeposit` world instance (`L477`):**
-  - Placed in `WorldData.ore_deposits` (`world/overworld_data.py` L841) and `TombRoomSpec.ore_deposits` (`world/tomb_dungeon.py`).
+- **`DepositTypeInfo` (`DEPOSIT_TYPES` dict, 7 types):** Physical rock/crystal outcrop types placed in the world (`"copper"`, `"silver"`, `"gold"`, `"quartz"`, `"amethyst"`, `"sunstone"`, `"wyrdstone"`), defining `label`, `rock_rgb`, `vein_rgb`, `glow_rgb`, `crystal_style` (`"nugget"` \| `"spire"` \| `"geode"` \| `"relic"`), and `emissive_vein`.
+- **`MineralSpec` frozen dataclass (26 minerals in `MINERAL_CATALOG`):**
+  - `id`, `name`, `biome` (overworld biome ID, `"cinderstead"`, or `"tomb"`), `deposit_type` (key in `DEPOSIT_TYPES`), `rarity`, `min_ct`, `max_ct`, `shape` (`"chunk"` \| `"crystal"` \| `"nugget"` \| `"geode"` \| `"prism"`), `base_rgb`, `vein_rgb`, `shiny_rgb`, `shiny_accent_rgb`, `lore`.
+- **`OreDeposit` world instance:**
+  - Placed in `WorldData.ore_deposits` (`world/overworld_data.py`), `CinderCityWorldData`, and `TombRoomSpec.ore_deposits` (`world/tomb_dungeon.py`).
   - Has a solid `CircleCollider(ox, oz, 0.82 * scale)`.
   - Once mined (`IDLE` → `CHIPPING` → `STRIKE` → `EXTRACTED`), sets `depleted_remaining = 28.0` seconds (`MiningSession.RESPAWN_SECONDS`), ticked every frame by `tick_deposits(...)`.
 
@@ -144,8 +154,8 @@ A man-made pool at `POND_CENTER = (-21, 124)` (`core/pond_site.py`), rented from
 Cooking gathers nothing from the world; at a **campfire** (`[F]`) the player opens the `CookingUI` window (`MAX_COOK_SLOTS = 5` inventory-style slots) and combines fish + herbs from the pack.
 - **`DishSpec`:** `id` (`dish_<slug>`), `name`, `rarity` (highest ingredient rarity), `ingredients` (2–5 distinct species × small counts), `heal_hp` / `masterwork_hp`, `min_level`, `biome`, `bowl_rgb`/`broth_rgb`/`garnish_rgb`, `lore`. `DISH_CATALOG` holds **50 seafood-stew recipes** built from `_RECIPES` by `_build_dish()`; `match_recipe(contents)` returns `(DishSpec, portions)` for an exact multiple of a recipe's counts.
 - **Rolls:** `cook_success_chance(level, dish) = clamp(0.70 + 0.04·(level − min_level), 0.45, 0.97)`; `masterwork_chance = 0` below `min_level`, then `+8%` per level up to `80%` (skill-scaled, never flat). Masterwork heals `MASTERWORK_HEAL_MULT = 1.6×`. `cook(profile, contents, rng) -> CookResult(dish, portions, normal, masterwork, failed, xp_gained, leveled_up, is_new_recipe)` awards XP (`RARITY_XP`, +50% for masterwork, +10 for a new recipe, small XP for ruined food) and records the dish in the Catch Book. Eating a dish also grants a regional **Well-Fed** utility buff (`DishItem.build_effect()`, `stack_group="well_fed"`, 240s normal / 360s Masterwork: Hearty Stamina, Canyon Grit, Mountain Vigor, Tide-Lucky, or Marsh Focus), and dragging a dish into `MercenaryInventoryUI` feeds 1 portion via `Mercenary.feed_dish` (healing + Well-Fed combat morale).
-- **Items:** `IngredientItem` (`ing_<species_id>`, subtype `fish|herb`) and dish items (`dish_<slug>`, `dish_<slug>_mw`) live in `COOKING_ITEM_CATALOG` and are resolved lazily by `get_item()`, so the 150 generated entries never enter vendor/loot pools or the pinned `ITEM_CATALOG` counts. Caught fish and gathered herbs are deposited as `ing_*` items by `add_ingredient_to_inventory()` (called from `main._stash_ingredient`; per-species icons from `ui/ingredient_icons.py`).
-- **UI flow:** drag a fish/herb onto the window (or right-click it in the pack) to add 1; click a slot to return its stack, right-click to return 1; `Cook` consumes ingredients; `Cancel`/`Esc`/leaving the zone returns everything. The window has text-fit panel layout, a padlock and close button, and shows a recipe hint only for mixes that match a known recipe. Dish 3D models have wispy fading steam and distinct per-dish Masterwork metal/tint palettes. The Catch Book (`ui/catch_book.py`) organizes tabs into a **2-row Gathering / Crafting layout** (PR #402): Row 1 Gathering (`[1]` Fish, `[2]` Mine, `[3]` Herb) and Row 2 Crafting (`[4]` Cook, `[5]` Brew, `[6]` Forge).
+- **Items:** `IngredientItem` (`ing_<species_id>[_shiny]`, subtype `fish|herb`) and dish items (`dish_<slug>`, `dish_<slug>_mw`) are generated lazily by `cooking_item_catalog()` (`228` entries resolved via `get_item()`), so they never enter vendor/loot pools or `ITEM_CATALOG`. Caught fish and gathered herbs are deposited as `ing_*` items by `add_ingredient_to_inventory()` (`main._stash_ingredient`; per-species icons from `ui/ingredient_icons.py`).
+- **UI flow:** drag a fish/herb onto the window (or right-click it in the pack) to add 1; click a slot to return its stack, right-click to return 1; `Cook` consumes ingredients; `Cancel`/`Esc`/leaving the zone returns everything. The window has a text-fit panel layout, a padlock and close button, and shows a recipe hint only for mixes that match a known recipe. Dish 3D models render wispy fading steam and per-dish Masterwork metal/tint palettes.
 
 ### 2.5 Alchemy (`assets/professions/alchemy.py`, `alchemy_visuals.py`, `assets/items/alchemy_items.py`, `ui/cooking_ui.py`, `ui/alchemy_icons.py`)
 Alchemy shares the campfire window with Cooking: `[F]` at a campfire opens it, `Tab` (or the header tabs) switches **Cooking <-> Alchemy** (`CookingUI.mode`). Switching returns every placed item to the pack. Quintessence is Alchemy's shiny equivalent.
@@ -164,7 +174,7 @@ Alchemy shares the campfire window with Cooking: `[F]` at a campfire opens it, `
 
 ### 2.6 Stashable Minerals, Forgecraft & Gear Salvage (`assets/professions/forgecraft.py`, `forgecraft_visuals.py`, `assets/items/forgecraft_items.py`)
 - **Stashable Minerals:** Every mined mineral lands in the player's pack as a lazy stackable `min_<id>[_shiny]` item (`MineralItem`, mapped to `ore` in `core/market.py`).
-- **Forgecraft (`FORGE_RECIPES`, 36):** Shares the campfire window as a third **Forge** tab (`Cooking | Alchemy | Forge [Tab]`) using Mining level/XP and matching by `deposit_type` (`copper`, `silver`, `gold`, `quartz`, `amethyst`, `sunstone`) plus at most one optional catalyst per batch (`requires_catalyst`: `lapidary_flux` or an essence slug). Produces consumable **Whetstones** (weapon damage), **Armor Plating** (vitality + elemental resists), **Focusing Crystals** (instant staff charge restoration + arcane buffs), **progressive elemental & tactical ranged ammunition** (Arrows, Broadheads, Barbed Bolts, Silvered Arrows/Bolts/Pellets, Ember/Frost/Venom/Voltaic ammo, Sunstone Piercer/Siege ammo), and **7 faceted socketable Gems** (combining mined minerals with Alchemy's `Lapidary Flux`). Mapped to `steel` in `core/market.py`, tracked in the Catch Book's Crafting row as `[6] Forge` (`ui/catch_book.py`, PR #402), and exported to the Wiki under **Items > Professions > Forging**.
+- **Forgecraft (`FORGE_RECIPES`, 36):** Shares the campfire window as a third **Forge** tab (`Cooking | Alchemy | Forge [Tab]`) using Mining level/XP and matching by `deposit_type` (`copper`, `silver`, `gold`, `quartz`, `amethyst`, `sunstone`, `wyrdstone`) plus at most one optional catalyst per batch (`requires_catalyst`: `lapidary_flux` or an essence slug). Produces consumable **Whetstones** (weapon damage), **Armor Plating** (vitality + elemental resists), **Focusing Crystals** (instant staff charge restoration + arcane buffs), **progressive elemental & tactical ranged ammunition** (Arrows, Broadheads, Barbed Bolts, Silvered Arrows/Bolts/Pellets, Ember/Frost/Venom/Voltaic ammo, Sunstone Piercer/Siege ammo), and **socketable Gems** (combining mined minerals with Alchemy's `Lapidary Flux`; 8 gems in `GEM_CATALOG` including Cut Wyrdstone). Mapped to `steel` in `core/market.py`, tracked in the Catch Book's Crafting ribbon as `[6] Forge`, and exported to the Wiki under **Items > Professions > Forging**.
 - **Gear Salvage & Disenchanting (PR #454):** Placing unequipped non-stackable gear (`weapon`/`armor`/`shield`/`trinket`) in the Forge tab switches it to **SALVAGE**, or **DISENCHANT** when any piece is Magic or better. `salvage_gear` returns mined ore, crystals, herbs, hides and catalysts by armor class (leather armor gives Small Pelts; bows and slings give herbs) and awards Mining XP. Familiar charms (`subtype == "pet"`) are refused.
   - **Essences (`ESSENCE_BY_RARITY`, `essence_yield`):** Magic gives 1 Faded Mote, Renowned 1 Storied Shard, Sacred 1 Hallowed Ember. Renowned/Sacred gear with `roll_quality >= HIGH_ROLL_QUALITY` (`0.75`) gives 2.
   - **Safeguards:** `needs_salvage_confirm` (Magic or better, or any sockets) opens `DisenchantConfirmModal`; the confirmed break-down only runs if the tray is unchanged. Socketed gems are always returned. `salvage_outputs(level, items, rng)` is the XP-free dry run the window uses (same seed) to refuse when the results would not fit in the pack.
@@ -185,8 +195,8 @@ Alchemy shares the campfire window with Cooking: `[F]` at a campfire opens it, `
 ## 3. Inventory & Currency (`core/inventory.py`, `core/currency.py`)
 
 ### Inventory (`core/inventory.py`)
-- **`InventoryItem` fields:** `item_id`, `name`, `category` (`"weapon"` \| `"tool"` \| `"consumable"` \| `"material"` \| `"quest"` \| `"misc"`), `icon_key` (`"short_sword"` \| `"pickaxe"` \| `"fishing_rod"` \| `"generic"`), `description`, `quantity`, `stackable`, `stats: dict[str, str]`.
-- **`InventoryBag`**: Default `25` slots (`5×5`). Supports `add_item` (stacks if `stackable=True`), `move_or_swap(src, dst)`, sparse JSON serialization (`slots` dict keyed by string slot index), and persists `paper_doll: True` (`to_dict`/`from_dict`, PR #416) so off-grid equipped gear (`capacity > 25`) never overcounts `used_slots` after reload (`QuestLog.completed_ids` likewise trims `<= 200` in-memory on every `complete()`/`turn_in()`).
+- **`InventoryItem` fields:** `item_id`, `name`, `category` (`"weapon"`, `"armor"`, `"shield"`, `"trinket"`, `"profession"`, `"ammo"`, `"consumable"`, `"ingredient"`, `"material"`, `"quest"`, `"spell"`), `subtype`, `rarity` (`ItemRarity`), `value_copper`, `icon_key`, `description`, `quantity`, `stackable`, `equipped`, `stats: dict[str, str]`, plus optional rolled/socket/set fields (`charges`/`max_charges`, `spell_id`, `ammo_type`, `rolled_min_damage`/`rolled_max_damage`, `roll_quality`, `affixes`, `sockets`/`socketed_gems`, `set_id`, `hot_until`).
+- **`InventoryBag`**: Default `25` slots (`5×5`). Supports `add_item` (stacks if `stackable=True`), `move_or_swap(src, dst)`, sparse JSON serialization (`slots` dict keyed by string slot index), and persists `paper_doll: True` (`to_dict`/`from_dict`) so off-grid equipped gear (`capacity > 25`) never overcounts `used_slots` after reload (`QuestLog.completed_ids` likewise trims `<= 200` in-memory on every `complete()`/`turn_in()`).
 - **`Inventory`**: Holds `bags: list[InventoryBag]` (ready for multi-bag expansion) and `ensure_starter_items()` so older saves automatically receive starter tools (`Short Sword`, `Pickaxe`, `Fishing Rod`).
 - **Paper-doll vs. grid:** equipped gear stays in its bag slot with `item.equipped = True`, but equipped paper-doll gear is **hidden from the grid** (`off-grid` slots hold only equipped items; unequipping returns an item to the grid, failing with *No room in your pack* when full). Equipping a 2H weapon unequips the shield and vice-versa (`is_two_handed_item()`). Armor occupies five slots, `armor:head|chest|legs|hands|feet` (`ARMOR_SLOT_NAMES`, `PAPER_DOLL_SLOT_KEYS`); `get_equipped` iterates all five.
 - **Stack splitting:** `ui/split_stack_modal.py` splits stacks into sub-stacks that can be placed on hidden-gear grid cells, across inventories (pack ↔ merchant ↔ mercenary windows) and sold; vendors buy **whole stacks** at once. Drag ghosts, tooltips and the split dialog render above every window.
@@ -207,18 +217,18 @@ Because `CatchBookUI`, `dialogue_grammar.py`, and `wiki/export.py` iterate `FISH
 
 1. **New Fish:**
    - Append a `FishSpecies(id="...", ...)` entry to `FISH_CATALOG` in `assets/professions/fishing.py` (`FISH_BY_ID` rebuilds automatically).
-   - *(Optional)* Add a custom silhouette block `elif sid == "your_fish_id":` in `create_fish_entity` (`assets/professions/fishing_visuals.py` L99) so it looks distinct from other fish of the same `body_shape`.
+   - *(Optional)* Add a custom silhouette block `elif sid == "your_fish_id":` in `create_fish_entity` (`assets/professions/fishing_visuals.py`) so it looks distinct from other fish of the same `body_shape`.
 2. **New Mineral:**
-   - *(Optional)* If introducing a new outcrop rock type, add a `DepositTypeInfo` to `DEPOSIT_TYPES` in `assets/professions/mining.py` (L30).
+   - *(Optional)* If introducing a new outcrop rock type, add a `DepositTypeInfo` to `DEPOSIT_TYPES` in `assets/professions/mining.py`.
    - Append a `MineralSpec(id="...", ...)` entry to `MINERAL_CATALOG` in `assets/professions/mining.py`.
-   - *(Optional)* Add custom crystal geometry `elif mid == "your_mineral_id":` in `create_mineral_entity` (`assets/professions/mining_visuals.py` L112).
-   - If using a new biome/deposit combination, place an `OreDeposit` tuple in `overworld_nodes` (`world/overworld_data.py` L841).
+   - *(Optional)* Add custom crystal geometry `elif mid == "your_mineral_id":` in `create_mineral_entity` (`assets/professions/mining_visuals.py`).
+   - If using a new biome/deposit combination, place an `OreDeposit` tuple in `overworld_nodes` (`world/overworld_data.py`).
 3. **New Herb:**
-   - Append a `HerbSpec(id="...", ...)` entry to `HERB_CATALOG` in `assets/professions/herbalism.py`.
-   - *(Optional)* Add custom flower/leaf geometry `elif hid == "your_herb_id":` in `create_herb_entity` (`assets/professions/herbalism_visuals.py` L58)—otherwise it falls back to one of the 5 base shapes (`bloom`, `fern`, `herb`, `berry`, `lotus`).
-   - Add a spawn tuple `("node_id", "your_herb_id", "biome_id", x, z, scale, rot_deg)` to `overworld_herbs` in `world/overworld_data.py` (L898).
-4. **Update Test Counts (if pinned) & Export Wiki:**
-   - Check `tests/test_mesa.py`—if a test asserts `len(HERB_CATALOG) >= 24` or exact catalog length, update the assertion, then run `python wiki/export.py` and `python -m unittest tests/test_mesa.py`.
+   - Append a `HerbSpec(id="...", ...)` entry to `HERB_CATALOG` in `assets/professions/herbalism.py` and register its aspects in `HERB_ASPECTS` (`assets/professions/alchemy.py`).
+   - *(Optional)* Add custom flower/leaf geometry `elif hid == "your_herb_id":` in `create_herb_entity` (`assets/professions/herbalism_visuals.py`)—otherwise it falls back to one of the 5 base shapes (`bloom`, `fern`, `herb`, `berry`, `lotus`).
+   - Add a spawn tuple `("node_id", "your_herb_id", "biome_id", x, z, scale, rot_deg)` to `overworld_herbs` in `world/overworld_data.py`.
+4. **Export Wiki & Run Verification:**
+   - Update any pinned catalog count assertions in `tests/test_professions.py`, then run `.venv\Scripts\python.exe -m wiki.export`, `.venv\Scripts\python.exe tools\qa\run_all.py`, and `.venv\Scripts\python.exe -m unittest -q -b tests/test_professions.py`.
 
 ---
 
@@ -239,19 +249,19 @@ If you ever want to add a whole new discovery profession, follow these exact 8 t
 2. **3D Visual Builder (`assets/professions/entomology_visuals.py`):**
    - Implement `create_bug_entity(spec, parent=None, scale=1.0, is_shiny=False, silhouette=False) -> tuple[Entity, list[Entity]]` (matching `create_herb_entity`'s exact signature so `CatchBookUI` and `wiki/export.py` can render normal, shiny, and undiscovered silhouettes!).
    - Implement `BugNodeVisual` for overworld nodes.
-3. **Starter Tool in Inventory (`core/inventory.py` & `ui/inventory_ui.py`):**
-   - Add `make_starter_bug_net()` to `default_starter_inventory()` and `Inventory.ensure_starter_items()` in `core/inventory.py`.
-   - Add `elif icon_key == "bug_net":` in `_build_item_icon` (`ui/inventory_ui.py` L20).
+3. **Starter Tool in Inventory (`core/inventory.py`, `assets/items/catalog.py`, `ui/inventory_ui.py`):**
+   - Define the tool item (`category="profession"`) and add `make_starter_bug_net()` to `default_starter_inventory()` and `Inventory.ensure_starter_items()` in `core/inventory.py`.
+   - Add `elif icon_key == "bug_net":` in `_build_item_icon` (`ui/inventory_ui.py`).
 4. **World Spawns (`world/overworld_data.py` & `world/overworld_scene.py`):**
    - Add `self.bug_nodes: list[BugNode] = []` in `WorldData.__init__` and populate coordinates across biomes.
    - Instantiate `BugNodeVisual`s in `WorldScene.__init__` and cull/animate them in `WorldScene.update`.
 5. **Overhead Thought Bubble (`ui/thought_bubble.py`):**
-   - Build `self.entomology_icon` quads in `ProfessionThoughtBubble.__init__` and accept `"entomology"` in `ProfessionThoughtBubble.update` (L104).
+   - Build `self.entomology_icon` quads in `ProfessionThoughtBubble.__init__` and accept `"entomology"` in `ProfessionThoughtBubble.update`.
 6. **Wire `[F]` Interaction & Loop in `main.py`:**
-   - Initialize `self.profile.get_profession("entomology")` in `MesaUrsinaApp.__init__` (L137).
-   - Call `tick_bugs(self.world_data.bug_nodes, dt)` in `MesaUrsinaApp.update` (L1891).
-   - Add `_handle_bug_button()` and call it inside `_handle_contextual_action()` (`main.py`), plus register proximity resolution in `_resolve_interaction()` (which is frame-cached and shared by both the `[F]` hint pill and `ProfessionThoughtBubble`).
+   - Initialize `self.profile.get_profession("entomology")` in `MesaUrsinaApp.__init__`.
+   - Call `tick_bugs(self.world_data.bug_nodes, dt)` in `MesaUrsinaApp.update`.
+   - Add `_handle_bug_button()` inside `_handle_contextual_action()`, and register proximity resolution in `core/interactions.py` (frame-cached and shared by both the `[F]` hint pill and `ProfessionThoughtBubble`).
 7. **Register `ProfessionSpec` & Wire `CatchBookUI` (`assets/professions/core.py`, `ui/catch_book.py`):**
-   - Append `ProfessionSpec("entomology", "ENTOMOLOGY", "Bug", 6, ...)` to `PROFESSION_SPECS` in `assets/professions/core.py` (which automatically adds the Catch Book tab button, hotkey, metric unit, stage scale/offset, and `StatsPage` summary row), and add `"entomology"` branches in `CatchBookUI._active_catalog()` and `_rebuild_3d_specimen()` using `create_bug_entity(..., silhouette=not rec.discovered)`. Note that `CatchBookUI.close_book()` destroys `self._specimen_root` on close so preview entities never linger in RAM.
+   - Append `ProfessionSpec("entomology", "ENTOMOLOGY", "Bug", 8, ...)` to `PROFESSION_SPECS` in `assets/professions/core.py`, add its ribbon entry to `CatchBookUI._TAB_GROUPS` (`[1]`–`[7]` are already assigned), and add `"entomology"` branches in `CatchBookUI._active_catalog()` and `_rebuild_3d_specimen()` using `create_bug_entity(..., silhouette=not rec.discovered)`. `CatchBookUI.close_book()` destroys `self._specimen_root` on close so preview entities never linger in RAM.
 8. **Add to Explorer's Guide Exporter (`wiki/export.py` & `wiki/app.js`):**
-   - Append a `for bug in BUG_CATALOG:` loop in `_extract_professions()` (`wiki/export.py` L1140) with `"profession": "entomology"`, and add the `"entomology"` filter chip in `wiki/app.js` / `wiki/index.html`.
+   - Append a `for bug in BUG_CATALOG:` loop in `_extract_professions()` (`wiki/export.py`) with `"profession": "entomology"`, and add the `"entomology"` filter chip in `wiki/app.js` / `wiki/index.html`.

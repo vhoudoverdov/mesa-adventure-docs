@@ -15,9 +15,9 @@ Use this skill whenever adding or modifying weapons (swords, daggers, axes, stav
 
 ## Creating or Modifying an Item
 1. **Catalog & Roll Definition (`assets/items/`):**
-   - **Common Weapons / Tools / Consumables:** Subclass `SwordItem`, `DaggerItem`, `AxeItem`, `StaffItem`, `PotionItem`, or `ProfessionItem` in `assets/items/catalog.py`. Spec-driven swords, maces, and shields live in `sword_catalog.py`, `mace_catalog.py`, and `shield_catalog.py`.
+   - **Common Weapons / Tools / Consumables / Gems:** Subclass `SwordItem`, `DaggerItem`, `AxeItem`, `StaffItem`, `PotionItem`, or `ProfessionItem` in `assets/items/catalog.py`. Spec-driven catalogs live in `sword_catalog.py`, `mace_catalog.py`, `shield_catalog.py`, `ranged_dagger_catalog.py` (bows, daggers, ammo), `tool_catalog.py` (Tier 1–4 profession tools), and `gem_catalog.py` (socketable gems).
    - **Common Armor (`head` | `chest` | `legs` | `hands` | `feet` × `cloth` | `leather` | `chain` | `plate`):** Update `ARMOR_SPECS` / `ARMOR_CATALOG` in `assets/items/armor_catalog.py` (or `handfoot_catalog.py` for hands/feet).
-   - **Common Trinkets (`neck` | `ring` | `charm`):** Update `TRINKET_SPECS` / `TRINKET_CATALOG` in `assets/items/trinket_catalog.py`.
+   - **Common Trinkets (`neck` | `ring` | `charm`):** Update `TRINKET_SPECS` / `TRINKET_CATALOG` in `assets/items/trinket_catalog.py` (cosmetic familiars live in `pet_catalog.py`; drop-only and rare-vendor pets are lazy and excluded from `ITEM_CATALOG`).
    - **Magic / Renowned / Sacred Gear:** Define in `assets/items/magic_catalog.py` (`MAGIC_ARMOR_CATALOG`, `MAGIC_STAFF_CATALOG`, `MAGIC_TRINKET_CATALOG`, `MAGIC_SWORD_CATALOG`, `MAGIC_ITEM_CATALOG`) using `StatRollSpec` and `SpellPoolEntry` (`assets/items/rolls.py`).
    - Register in `ITEM_CATALOG` (`assets/items/catalog.py`), ensure `make_inventory_item(item_id, rng=...)` constructs it cleanly, and export public classes/catalogs in `assets/items/__init__.py`.
 2. **Weapon Combat Specs & Character Stats (if applicable):**
@@ -37,9 +37,10 @@ Use this skill whenever adding or modifying weapons (swords, daggers, axes, stav
    Update only the counts impacted by your addition.
 
 ## Verification
-1. Rebuild `wiki/data.json`:
+1. Rebuild `wiki/data.json` and run mechanics QA:
    ```powershell
    .venv\Scripts\python.exe -m wiki.export
+   .venv\Scripts\python.exe tools\qa\run_all.py
    ```
 2. Run the items/economy suite and undefined-name check:
    ```powershell
