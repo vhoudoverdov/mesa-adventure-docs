@@ -93,6 +93,9 @@ mesa-adventure/
 │   ├── ko_pose.py                   # Procedural KO collapse poses ("kneel" / "fallback") shared by the player and mercenary rigs
 │   ├── steering.py                  # WalkerNav & steer_step(): zero-RNG obstacle-detour steering for monsters, allies, troops & explorers
 │   ├── fort_paths.py                # FortPaths: 8-node Floyd-Warshall gate-and-corner waypoint router around walled frontier forts
+│   ├── fort_works.py                # Fort Works, Great Works & raider works: catalogue, costs, plots, RaiderWorks state
+│   ├── supply_wagons.py             # Supply wagon sim: loads, trips, ambush & rescue odds (saved)
+│   ├── wagon_routes.py              # Cached A* road between two wagon stops; wagon_xz() for 3D, maps & ambushes
 │   ├── blocking.py                  # Active shield blocking: raise timing, 75° arc & Dexterity-scaled block_chance()
 │   ├── spellbook.py                 # Spellbook: learned spells, charges, refill, Spell Page odds & bad-luck protection
 │   ├── action_bar.py                # ActionBar: five hotkey slots holding "spell:<id>" or "item:<id>"
@@ -202,7 +205,7 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 69 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 1015 unit tests
+    ├── test_mesa.py                 # Auto-discovers 70 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 1046 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (35 smoke tests across 19 modules; excludes standalone `test_story_quests_smoke.py`)
 ```
 
