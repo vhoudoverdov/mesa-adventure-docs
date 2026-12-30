@@ -105,12 +105,13 @@ mesa-adventure/
 │   ├── economy.py                   # Central value model: item appraisal, vendor buy/sell spread, income & service prices
 │   ├── emergence.py                 # EmergenceManager (moods, pantry, records, arcs, pulses, notices, ecosystem, world events)
 │   ├── world_events.py              # Reusable hourly WorldEventSim & WorldEventSpec registry (rotating weekly world bosses: Ogre Warlord, Yeti Patriarch)
+│   ├── cinder_wards.py / cinder_life.py  # The Ward War of Old Cinderstead: hourly sim, and its runtime around the player (chapter 06, Recipe R)
 │   ├── dialogue_grammar.py          # Recursive #slot# context-free grammar dialogue generator
 │   ├── history.py                   # WorldCalendar (100d/yr, 24h/d) & WorldHistory Chronicle
 │   ├── save_data.py                 # Atomic compact-JSON load_profile() / save_profile(); copies an unreadable save aside (~/.mesa-adventure/save.json)
 │   ├── diagnostics.py               # note_swallowed(): print the traceback of a deliberately ignored exception once per call site
 │   ├── entity_updates.py            # run_entity_updates(): per-frame entity pass that skips script-less entities before walking parents
-│   ├── interactions.py              # Unified priority-ordered contextual [F] interaction resolver (frame-cached; includes `garden_gate` / `garden` / `pond` kinds; DUNGEON_EXIT_BIOME_LABELS derived from DUNGEON_SPECS)
+│   ├── interactions.py              # Unified priority-ordered contextual [F] interaction resolver (frame-cached; includes `garden_gate` / `garden` / `pond` kinds; DUNGEON_EXIT_BIOME_LABELS derived from ROGUELIKE_DUNGEONS)
 │   ├── garden_plot.py               # GardenPlot: rented herb bed beside the inn (growth, season rent)
 │   ├── season_lease.py              # Season rent shared by the inn's player plots (garden bed, fish pond)
 │   ├── fish_pond.py                 # FishPond: stock wild fish, wait, fish out the bred batch (pure logic)
@@ -126,6 +127,8 @@ mesa-adventure/
 │   ├── story_props.py               # Small 3D story pickups with a bobbing glint
 │   ├── overworld_scene.py           # 6x6 terrain chunks, 34u prop batching, distance culling, Faire, camps, clouds
 │   ├── atmosphere.py                # SkyState keyframe & biome-weighted sky/fog/sun/campfire light controller
+│   ├── cinder_city_data.py / _scene.py / _dressing.py  # Old Cinderstead: layout & rosters, streets & houses, faction props & moving parts
+│   ├── cinder_marks_data.py / _visuals.py  # The growing Cinderstead Outskirts camp & overworld Wyrdstone beacons
 │   ├── tomb_dungeon.py              # 25-room Roguelike graph generator, 9 dungeon themes, TombRoomWorldData & interactives
 │   ├── tomb_layouts.py              # Pure-Python procedural room-layout generator (10 templates, 4 shapes, floor zones, wall features, interactives, BFS connectivity)
 │   ├── tomb_scene.py                # Batched 3D tomb room builder, doors/boss arches, braziers/sconces, ruin dressing, floor zones, return portal
@@ -199,8 +202,8 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 68 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 980 unit tests
-    └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (30 smoke tests across 18 modules; excludes standalone `test_story_quests_smoke.py`)
+    ├── test_mesa.py                 # Auto-discovers 69 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 1015 unit tests
+    └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (35 smoke tests across 19 modules; excludes standalone `test_story_quests_smoke.py`)
 ```
 
 ---
