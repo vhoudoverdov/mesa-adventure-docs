@@ -233,10 +233,10 @@ Don't forget to add `or self.compass_pane.is_pointer_over()` to the left-click a
 
 `mesa-adventure` maintains **two complementary test suites** (installs pinned from `requirements.lock` in CI):
 
-1. **Headless Unit Tests (`tests/test_mesa.py` — 980 unit tests auto-discovered across 68 modular `test_*.py` suites):**
+1. **Headless Unit Tests (`tests/test_mesa.py` — 1015 unit tests auto-discovered across 69 modular `test_*.py` suites):**
    - `test_mesa.py` uses `load_tests()` to auto-discover every `tests/test_*.py` module excluding `*_smoke.py`. Always pass it by path (`.venv\Scripts\python.exe -m unittest -q -b tests/test_mesa.py`): under `unittest discover`, `load_tests` receives a `pattern` and adds nothing so tests never run twice. During iteration, run only the touched module (e.g. `test_world_biomes`, `test_dungeons_interiors`, `test_monsters_companions`, `test_combat_spells`, `test_items_economy`, `test_professions`, `test_frontier_outposts`, `test_steering`, `test_living_world_tooling`). Shared cached fixtures (`clone_world_data()`, `get_wiki_data()`, `cached_dungeon()`, `get_shared_emergence_year_run()`) live in `tests/_mesa_base.py`.
    - Zero window/GPU initialization; exercises pure-Python world math across all **14 biomes** & The Far Shore, procedural dungeon generation & Old Cinderstead, all **100 monster species** & obstacle steering, **100 spells**, **441 catalog items** (`1,390` all items), 4-stat character curves, 6 professions, 25+ emergence simulations, single-component & zero-coplanar 3D geometry audits, AST undefined-name static analysis, and atomic `save.json` round-trips.
-2. **Offscreen Ursina Startup & Gameplay Smoke Runner (`tests/test_smoke.py` — 30 E2E smoke tests across 18 smoke modules, plus 2 standalone story-quest smoke tests):**
+2. **Offscreen Ursina Startup & Gameplay Smoke Runner (`tests/test_smoke.py` — 35 E2E smoke tests across 19 smoke modules, plus 2 standalone story-quest smoke tests):**
    - Calls `main.configure_ursina_environment()`, boots a single shared `--no-save` `MesaUrsinaApp` inside a Panda3D `offscreen` window (`tests/_shared_smoke_app`), and runs `TestOffscreenStartupSmoke`, `TestReviveHaloSmoke`, plus 17 `test_*_smoke.py` modules in one process (auction house, bank, black market, Blood Moon, card table, dwarven miners, fort & holdings, map modes, mercenary errand, pets, quest log, spellbook, Tab focus, UI font, vendors, War Table, world events).
    - `tests/test_story_quests_smoke.py` (2 tests) is excluded from the shared runner; run it standalone after quest changes.
 

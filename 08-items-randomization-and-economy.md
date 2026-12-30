@@ -220,7 +220,7 @@ Rare familiars (PR #450): a profile with `familiar_pool` (Vespera and Quill) rol
 - **Ctrl-to-Compare**: While hovering over any unequipped gear item in either `InventoryUI` or `MerchantShopUI`, holding **`Ctrl`** pops a side-by-side **`CURRENTLY EQUIPPED`** comparison tooltip for that exact equipment slot (`Inventory.get_equipped_for_item()`).
 
 ### Tomb Chest Floor Loot (`assets/combat/controller.py`, `assets/combat/visuals.py`)
-- Breaking a `LootChest` inside any roguelike dungeon arcs physical **3D ground item drops** (`spawn_tomb_chest_items()`) onto the chamber floor.
+- Breaking a `LootChest` inside any roguelike dungeon or Old Cinderstead arcs physical **3D ground item drops** (`spawn_tomb_chest_items()`) onto the chamber floor.
 - Landed drops display a floating **tethered stat callout pane** color-coded by `ItemRarity`, and are picked up with `[F]`.
 - **Hide & Timber drops:** `HIDE_DROPS` (`assets/items/hide_items.py`: stoats/squirrels -> Small Pelt, snow wolves -> 1–2 Wolf Pelts, bears -> 2–3 Bear Hides) and `WOOD_DROPS` (`assets/items/wood_items.py`: goblins, orcs, ogres, ogre mages -> cut timber) roll in `spawn_monster_item_drop` before the `critter` early return, sharing flat silhouettes between `ui/ingredient_icons.py` and 3D ground models (`_build_hide_drop` / `_build_wood_drop`).
 
