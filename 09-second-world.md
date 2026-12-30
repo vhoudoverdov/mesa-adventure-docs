@@ -1,18 +1,18 @@
 # 09 — The Far Shore (Expansion Region)
 
-The **Far Shore** is a high-level (`Lv 60+`) maritime expansion continent across the southern sea (`world/farshore_data.py`, `world/farshore_props.py`, `world/hearthwind_props.py`, `core/far_shore.py`, `core/far_shore_life.py`, `core/far_shore_sim.py`), integrated into the existing overworld and single-file save via strict `SPLIT_X = 1000.0` coordinate isolation.
+The **Far Shore** is a high-level (`Lv 60+`) maritime expansion continent across the southern sea (`world/farshore_data.py`, `world/farshore_props.py`, `world/hearthwind_props.py`, `world/jungle_props.py`, `core/far_shore.py`, `core/far_shore_life.py`, `core/far_shore_sim.py`), integrated into the existing overworld and single-file save via strict `SPLIT_X = 1000.0` coordinate isolation.
 
 ---
 
 ## 1. Region Architecture & Spatial Isolation (`SPLIT_X = 1000.0`)
 
-- **One World, One Save, One Economy:** The mainland Realm spans `X, Z ∈ [-230, +230]`, while the Far Shore occupies a `300 × 300u` expanse centered at `CENTER_X = 2000.0` (`X ∈ [1850, 2150]`, `Z ∈ [-150, +150]`). Nothing is simulated or meshed in the sea gap between them, and no entity can walk or swim across `SPLIT_X = 1000.0`.
-- **Transparent Terrain Dispatch:** `world/overworld_data.py` checks `farshore.is_far(x)` (`x > SPLIT_X`) on terrain height, water level, biome weights, dominant biome, and world-clamp queries, dispatching transparently to `world/farshore_data.py` (`BIOME_IDS = ("farshore", "savannah")`).
+- **One World, One Save, One Economy:** The mainland Realm spans `X, Z ∈ [-230, +230]`, while the Far Shore occupies a `450 × 450u` expanse centered at `(CENTER_X = 2000.0, CENTER_Z = 75.0)` (`X ∈ [1775, 2225]`, `Z ∈ [-150, +300]`, `_FAR_GRID_DIV = 6`). Nothing is simulated or meshed in the sea gap between them, and no entity can walk or swim across `SPLIT_X = 1000.0`.
+- **Transparent Terrain Dispatch:** `world/overworld_data.py` checks `farshore.is_far(x)` (`x > SPLIT_X`) on terrain height, water level, biome weights, dominant biome, and world-clamp queries, dispatching transparently to `world/farshore_data.py` (`BIOME_IDS = ("farshore", "savannah", "jungle")`).
 - **Travel, Respawn & Realm Isolation:**
   - **Navigator Orlan's Sailboat** is the sole passage between Coral Cove and Wyrmfall Strand. `[U]` Fast Travel (across `SPLIT_X`) and `WizardPortal` are refused on the Far Shore, and loading a save always starts on the mainland (`--biome farshore` boots directly on the beach for development).
   - A player **KO** on the Far Shore respawns on Wyrmfall Strand's landing beach rather than Crownwatch Temple.
   - Realm-only ambient systems (`BloodMoonSim`, mainland `WeatherFronts` rain streaks, mainland `MMOSimulator` explorer patrols, and mainland `FullMapOverlay` / `OverworldMiniMap` layers) check `farshore.is_far(px)` so mainland events never leak across the sea.
-- **Streaming & Colliders:** Terrain chunks, static prop chunks, and monster rigs stream and distance-cull automatically using the same `WorldScene` pipeline as the mainland. Open savannah grass tufts and ribcage bones have no colliders; solid colliders are registered for the landing jetty, **Hearthwind Camp** yurts/tusk-gate/racks, and the two **Far Shore Frontier Footholds** (`wyrmfall_beachhead`, `ember_redoubt`).
+- **Streaming & Colliders:** Terrain chunks, static prop chunks, and monster rigs stream and distance-cull automatically using the same `WorldScene` pipeline as the mainland. Open savannah grass tufts, bromeliads, ground ferns, and ribcage bones have no colliders; solid colliders are registered for the landing jetty, **Hearthwind Camp** yurts/tusk-gate/racks, the two **Far Shore Frontier Footholds** (`wyrmfall_beachhead`, `ember_redoubt`), and Primeval Jungle canopy tree trunks (`JUNGLE_TREES`), curved palms (`jungle_palm`), tree ferns (`tree_fern`), and rotated fallen logs (`mossy_log`).
 
 ---
 
@@ -34,6 +34,17 @@ The **Far Shore** is a high-level (`Lv 60+`) maritime expansion continent across
 Five high-level savannah species (`farshore_data.WILDLIFE_SPAWNS`) roam inland of Wyrmfall Strand:
 - **Green Dragon (`green_dragon`, Lv 63 elite `Beast`):** Giant apex predator rendered out to `100u` (`_GIANTS` in `assets/combat/visuals.py`), breathing sweeping cones of `dragon_fire` projectiles between `3.6u` and `13.0u`. Three hold the plain ~`40u` inland of the landing beach.
 - **Ironhorn (`ironhorn`), Scavenger (`scavenger`), Ember Cobra (`ember_cobra`) & Grass Python (`grass_python`):** Migratory herd beasts, pack carrion-hunters, and venomous savannah serpents built in `assets/monsters/visuals/savannah.py`, clustering around waterholes and drifting across sectors with `FarShoreSim`.
+
+### Primeval Jungle (`jungle`, `Z ≈ 136..285`, `world/jungle_props.py`, `assets/monsters/dinosaurs.py`)
+North of the Ember Savannah, dry golden grass blends smoothly across a `36u` ecotone (`jungle_weight`) into humid, jade-misted **Primeval Jungle** (`Mist Lagoon` landmark, 3 sunken jungle lagoons `JUNGLE_PONDS`, dark volcanic northern rim cliffs, 74 emergent 8-puff canopy giants with buttress roots and hanging vines, curved palms, two-tier tree ferns, bromeliad fern rosettes, mossy logs, and 1,100 ground ferns):
+- **Four `Lv 64–68` Dinosaurs (`JUNGLE_SPAWNS`, `assets/monsters/visuals/dinosaurs.py`, `_GIANTS`):**
+  - **Jungle Raptor (`raptor`, Lv 64 skirmisher):** Two-legged pack hunter with sickle claws and feathered crest; calls packmates, flanks, and leaps in with a pounce.
+  - **Frilled Spitter (`spitter`, Lv 65 elite caster):** Crested bipedal dilophosaur that snaps open a bright neck frill before spitting venomous globs (`archmage_venom_mist`).
+  - **Thornback (`thornback`, Lv 66 elite brute, passive):** Four-legged armored stegosaur with dorsal plates that coils and swings a four-spiked tail slam when provoked.
+  - **Tyrant Rex (`tyrant_rex`, Lv 68 elite brute):** Towering bipedal apex predator patrolling the deep northern basin with a roaring windup before a crushing bite.
+- **Botanicals, Lagoon Fish & Campfire Dishes (Tier 4 Masterwork Tools):**
+  - **5 native jungle herbs** across 18 wild nodes (`giant_silver_fern`, `bloodleaf_ginger`, `amber_orchid`, `crimson_pitcher`, `moonvine_blossom`), wired into Alchemy `HERB_ASPECTS`, `core/ecology.py` (`herb:jungle`), and Far Shore maritime trade (`is_far_good`).
+  - **3 native lagoon fish** (`amber_alligator_gar`, `primeval_arowana`, `fossil_dunkle`; `fish:jungle`) and **4 campfire dishes** (`amber_gar_fern_stew`, `arowana_ginger_pot`, `jungle_pitcher_bisque`, `primeval_dunkle_feast`).
 
 ---
 
