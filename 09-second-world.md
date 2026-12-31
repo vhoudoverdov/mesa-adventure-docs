@@ -12,7 +12,7 @@ The **Far Shore** is a high-level (`Lv 60+`) maritime expansion continent across
   - **Navigator Orlan's Sailboat** is the sole passage between Coral Cove and Wyrmfall Strand. `[U]` Fast Travel (across `SPLIT_X`) and `WizardPortal` are refused on the Far Shore, and loading a save always starts on the mainland (`--biome farshore` boots directly on the beach for development).
   - A player **KO** on the Far Shore respawns on Wyrmfall Strand's landing beach rather than Crownwatch Temple.
   - Realm-only ambient systems (`BloodMoonSim`, mainland `WeatherFronts` rain streaks, mainland `MMOSimulator` explorer patrols, and mainland `FullMapOverlay` / `OverworldMiniMap` layers) check `farshore.is_far(px)` so mainland events never leak across the sea.
-- **Streaming & Colliders:** Terrain chunks, static prop chunks, and monster rigs stream and distance-cull automatically using the same `WorldScene` pipeline as the mainland. Open savannah grass tufts, bromeliads, ground ferns, and ribcage bones have no colliders; solid colliders are registered for the landing jetty, **Hearthwind Camp** yurts/tusk-gate/racks, the two **Far Shore Frontier Footholds** (`wyrmfall_beachhead`, `ember_redoubt`), and Primeval Jungle canopy tree trunks (`JUNGLE_TREES`), curved palms (`jungle_palm`), tree ferns (`tree_fern`), and rotated fallen logs (`mossy_log`).
+- **Streaming & Colliders:** Terrain chunks, static prop chunks, and monster rigs stream and distance-cull automatically using the same `WorldScene` pipeline as the mainland. Open savannah grass tufts, bromeliads, ground ferns, and ribcage bones have no colliders; solid colliders are registered for the landing jetty, **Hearthwind Camp** yurts/tusk-gate/racks, and Primeval Jungle canopy tree trunks (`JUNGLE_TREES`), curved palms (`jungle_palm`), tree ferns (`tree_fern`), and rotated fallen logs (`mossy_log`).
 
 ---
 
@@ -61,7 +61,7 @@ Navigator Orlan (`coral_navigator_orlan`, Coral Cove shoreline `(43.0, 0.01, -15
 
 ---
 
-## 4. Hearthwind Camp, Waterholes & Far Shore Footholds
+## 4. Hearthwind Camp & Waterholes
 
 ### Hearthwind Camp (`world/hearthwind_props.py`, `core/far_shore_life.py`)
 On the north-east edge of the Ember Savannah live the nomadic **Hearthwind clans** — round felt yurts, hide lean-tos, drying racks, horn-and-bone totems, and a central communal fire, with zero stone masonry or Crownwatch storefronts:
@@ -78,9 +78,8 @@ Every Far Shore resource requires a **Tier 4 Masterwork tool** (`Starweave Deep-
 - **Six Savannah Waterholes:** Sunken reed-rimmed ponds where nearby wildlife gathers to drink and anglers catch three native species: **Dustwallow Lungfish** (`uncommon`), **Redtusk Tigerfish** (`rare`), and **Sunwell Sovereign** (`mythic`).
 - **Minerals & Botanicals:** High-tier ore veins (`ORE_NODES`) and herb spawns (`HERB_NODES`) scattered across the bluffs and plain.
 
-### Living Savannah & Overseas Frontier Footholds (`core/far_shore_sim.py`, `core/frontier_outposts_site.py`)
+### Living Savannah (`core/far_shore_sim.py`)
 - **Hourly Savannah Simulation (`EmergenceManager.far_shore_sim`):** Tracks `waterhole_level` wet/dry cycles, nomadic `herd_sector` drift (`core/far_shore_life.py` `sync_wildlife()` shifts live Ironhorn home anchors across `HERD_HOMES`), `dragon_restlessness`, and cross-sea trade multipliers (`hearthwind_staple_demand`, `crownwatch_exotic_demand`), coupled with `hearthwind` standing in `FactionStandingSim`.
-- **Two Far Shore Frontier Footholds (`FAR_SHORE_OUTPOST_SITES`):** **Wyrmfall Beachhead** `(1954, -22)` and **Ember Redoubt** `(2068, 28)` extend the 5-tier frontier struggle overseas (`ALL_OUTPOST_SITES = 8`, keeping `clear_half_x = clear_half_z = 8.9` free of savannah props via `in_outpost_clearing`). They build the same T2–T5 `FortEnclosure` palisades, gates, stone/dread towers, and `FortPaths` gate routing as mainland forts (with no campfires), require a **Marshal's Commission** (2+ mainland T5 Citadels or a Grand Siege win) to charter, accept overseas regiment transfers (`ship_regiment()`), and project `"wyrm"` pressure into `dragon_restlessness` when held as unsabotaged Monster T5 Bastions.
 
 ---
 
@@ -89,5 +88,4 @@ Every Far Shore resource requires a **Tier 4 Masterwork tool** (`Starweave Deep-
 When adding terrain features, props, spawns, or mechanics touching the Far Shore:
 1. **Never Straddle `SPLIT_X = 1000.0`:** Vectorized NumPy height/biome queries in `world/overworld_data.py` dispatch once per call on `x > SPLIT_X`; keep mainland (`[-230, +230]`) and Far Shore (`[1850, 2150]`) sample arrays strictly separate.
 2. **Guard Player-Centered Realm Systems:** Any overworld spawner, weather effect, teleport, or HUD map layer acting around `(px, pz)` must check `farshore.is_far(px)` (`world/farshore_data.py`).
-3. **Keep Fort Clearings Open:** Check `in_outpost_clearing(x, z)` when scattering savannah grass, bones, or rocks so props never clip into `wyrmfall_beachhead` or `ember_redoubt` walls and gates.
-4. **Maintain Lv 60+ & Tier-4 Tuning:** Tune new Far Shore monsters for `Lv 60+` (`core/leveling.py`) and gate new gathering nodes at `required_tool_tier = 4`, then run `.venv\Scripts\python.exe tools\qa\run_all.py` and `.venv\Scripts\python.exe -m unittest -q -b tests/test_far_shore.py`.
+3. **Maintain Lv 60+ & Tier-4 Tuning:** Tune new Far Shore monsters for `Lv 60+` (`core/leveling.py`) and gate new gathering nodes at `required_tool_tier = 4`, then run `.venv\Scripts\python.exe tools\qa\run_all.py` and `.venv\Scripts\python.exe -m unittest -q -b tests/test_far_shore.py`.
