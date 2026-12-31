@@ -13,7 +13,7 @@ description: >-
 
 Python is the source of truth for everything except the entries in `mesa-adventure-cpp/CPP_ONLY.md`. Only touch `mesa-adventure-cpp` when the user asks for it by name. Read `mesa-adventure/AGENTS.md` and `mesa-adventure-cpp-docs/AGENTS.md` first, then only the chapters you need.
 
-**Parity state:** ported through Python `5a201db` (#559, 2026-12-30), C++ `2a7a0ba`. **Update this line at the end of every run**; it is the next run's baseline.
+**Parity state:** ported through Python `9c93d1d` (#561, 2026-12-31), C++ `0330dbf`. **Update this line at the end of every run**; it is the next run's baseline.
 
 ## C++-only features
 Parity means everything in Python is also in C++, **not** that the two are identical. `mesa-adventure-cpp/CPP_ONLY.md` lists the intended differences. Read it before scoping.
