@@ -24,7 +24,7 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 This file tracks the exact `../mesa-adventure` commit the handbook reflects, so each sync covers only what changed since.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `84d3c7c` (`PR #557`, 2026-12-30). T5 fort resilience tuning (tier-scaled defense caps, T4–T5 breach-before-fall, extended raid windows, worker refit synergy, cheapest-first desertion, T5 War Table `FIELD_CAP_T5 = 10` & reserve top-up) — **1067 unit tests, 104 monsters, 100 spells, 441 catalog / 1422 all items, 14 biomes**.
+- **Last Synced `mesa-adventure` Commit:** `5a201db` (`PR #559`, 2026-12-30). Fort Works and Great Works as annexes outside the walls that rise in 8 phases, wood and ore fields beside every fort, workers' hatchet, pickaxe and hammer, action bar behind windows (#559); fort workers cleared at night and nameless (#558) — **1070 unit tests, 104 monsters, 100 spells, 441 catalog / 1422 all items, 14 biomes**.
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR. Replace the previous entry; git history keeps earlier syncs.
 
