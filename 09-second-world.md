@@ -1,13 +1,13 @@
 # 09 — The Far Shore (Expansion Region)
 
-The **Far Shore** is a high-level (`Lv 60+`) maritime expansion continent across the southern sea (`world/farshore_data.py`, `world/farshore_props.py`, `world/hearthwind_props.py`, `world/jungle_props.py`, `core/far_shore.py`, `core/far_shore_life.py`, `core/far_shore_sim.py`), integrated into the existing overworld and single-file save via strict `SPLIT_X = 1000.0` coordinate isolation.
+The **Far Shore** is a high-level (`Lv 60+`) maritime expansion continent across the southern sea (`world/farshore_data.py`, `world/farshore_props.py`, `world/hearthwind_props.py`, `world/jungle_props.py`, `world/flats_data.py`, `world/flats_props.py`, `core/far_shore.py`, `core/far_shore_life.py`, `core/far_shore_sim.py`), integrated into the existing overworld and single-file save via strict `SPLIT_X = 1000.0` coordinate isolation.
 
 ---
 
 ## 1. Region Architecture & Spatial Isolation (`SPLIT_X = 1000.0`)
 
-- **One World, One Save, One Economy:** The mainland Realm spans `X, Z ∈ [-230, +230]`, while the Far Shore occupies a `450 × 450u` expanse centered at `(CENTER_X = 2000.0, CENTER_Z = 75.0)` (`X ∈ [1775, 2225]`, `Z ∈ [-150, +300]`, `_FAR_GRID_DIV = 6`). Nothing is simulated or meshed in the sea gap between them, and no entity can walk or swim across `SPLIT_X = 1000.0`.
-- **Transparent Terrain Dispatch:** `world/overworld_data.py` checks `farshore.is_far(x)` (`x > SPLIT_X`) on terrain height, water level, biome weights, dominant biome, and world-clamp queries, dispatching transparently to `world/farshore_data.py` (`BIOME_IDS = ("farshore", "savannah", "jungle")`).
+- **One World, One Save, One Economy:** The mainland Realm spans `X, Z ∈ [-230, +230]`, while the Far Shore occupies `X ∈ [1625, 2225]`, `Z ∈ [-150, +300]` around `(CENTER_X = 2000.0, CENTER_Z = 75.0)`; `WEST_EXTRA = 150.0` adds the Drowning Flats beyond the western ridge, so maps use `MAP_X` / `MAP_HALF_X` rather than the centre. Nothing is simulated or meshed in the sea gap between them, and no entity can walk or swim across `SPLIT_X = 1000.0`.
+- **Transparent Terrain Dispatch:** `world/overworld_data.py` checks `farshore.is_far(x)` (`x > SPLIT_X`) on terrain height, water level, biome weights, dominant biome, and world-clamp queries, dispatching transparently to `world/farshore_data.py` (`BIOME_IDS = ("farshore", "savannah", "jungle", "flats")`).
 - **Travel, Respawn & Realm Isolation:**
   - **Navigator Orlan's Sailboat** is the sole passage between Coral Cove and Wyrmfall Strand. `[U]` Fast Travel (across `SPLIT_X`) and `WizardPortal` are refused on the Far Shore, and loading a save always starts on the mainland (`--biome farshore` boots directly on the beach for development).
   - A player **KO** on the Far Shore respawns on Wyrmfall Strand's landing beach rather than Crownwatch Temple.
@@ -23,8 +23,8 @@ The **Far Shore** is a high-level (`Lv 60+`) maritime expansion continent across
          ▲                                                               ▲
          ▲     ○        ░░ tall dry gold grass ░░     ○      ⛺ ⛺       ▲  ⛺ Hearthwind Camp
          ▲          ○                                       ⛺ ♨ ⛺      ▲  ○  6 Waterholes
-         ▲   ⚔ Wyrmfall               ○                  ⚔ Ember        ▲  ⚔  2 Frontier Forts
-         ▲     Beachhead       🐉         🐉         🐉    Redoubt       ▲  🐉 Lv 60+ Giants
+         ▲                            ○                                 ▲
+         ▲                     🐉         🐉         🐉                  ▲  🐉 Lv 60+ Giants
  z≈-38   ▲ ~~~~~~~~~~~~~~~~~~~~~~~ dune crest ~~~~~~~~~~~~~~~~~~~~~~~~~~ ▲
  z≈-50     . . . . . . WYRMFALL STRAND: pale sand, bones, ★ landing . . .
  z≈-56   ≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈ jetty ║ ship ≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈
@@ -45,6 +45,33 @@ North of the Ember Savannah, dry golden grass blends smoothly across a `36u` eco
 - **Botanicals, Lagoon Fish & Campfire Dishes (Tier 4 Masterwork Tools):**
   - **5 native jungle herbs** across 18 wild nodes (`giant_silver_fern`, `bloodleaf_ginger`, `amber_orchid`, `crimson_pitcher`, `moonvine_blossom`), wired into Alchemy `HERB_ASPECTS`, `core/ecology.py` (`herb:jungle`), and Far Shore maritime trade (`is_far_good`).
   - **3 native lagoon fish** (`amber_alligator_gar`, `primeval_arowana`, `fossil_dunkle`; `fish:jungle`) and **4 campfire dishes** (`amber_gar_fern_stew`, `arowana_ginger_pot`, `jungle_pitcher_bisque`, `primeval_dunkle_feast`).
+
+### The Drowning Flats (`flats`, `world/flats_data.py`, `world/flats_props.py`, `assets/monsters/drowning_flats.py`)
+A north-south basin of mud, coral and wrecks west of both the savannah and the jungle, entered through four low `PASSES` in the western ridge.
+
+- **The tide keeps to the clock:** `tide_at(hour)` gives the water level, from `LOW_TIDE = -1.15` to `HIGH_TIDE = 0.0` (level with the open sea, so nothing outside the basin floods). `main` calls `flats.set_hour(time_of_day)` every frame, and `TIDE.level` is what terrain, water, fishing and mining read.
+
+  | Hours | Phase | Ground |
+  | :--- | :--- | :--- |
+  | 10:00–14:00 | `low` | Bare mud; only the four pools and the Tidemother's pit hold water |
+  | 14:00–17:00 | `rising` | Channels flood first |
+  | 17:00–07:00 | `high` | Drowned, except seven rock `ISLANDS` and the wreck decks |
+  | 07:00–10:00 | `falling` | Draining |
+
+- **Reading it in play:** the minimap header shows the phase, and a toast announces each turn plus a warning in the last hour of low water (`tide_notice`).
+- **Wreck decks and seams:** three wrecks carry locked chests on decks that only a water walker at high tide can reach. Seven pearl, silver and gold seams can be mined only while bare. Water Walking warns `15s` before it ends and lets the feet sink.
+- **Hunters:** all are fast in water and slow on mud, and every special attack is announced.
+
+  | Species | Level | Behaviour |
+  | :--- | :---: | :--- |
+  | Reef Lobster (`reef_lobster`) | 65 | Outpaces a wading sprint; grabs and holds for `1.5s` while others close in |
+  | Mud Crayfish (`mud_crayfish`) | 63 | Waits in a burrow, bursts out, rams (shove), flicks away when struck, digs back in at home |
+  | Sea Scorpion (`sea_scorpion`, elite) | 66 | Circles, then stabs; hunts only in water and crawls for its pool when stranded |
+  | Trapjaw Worm (`trapjaw_worm`) | 64 | Buried; bites straight up where its prey stood, but not through rock or decking |
+  | Old Tidemother (`tidemother`, boss) | 70 | Penned and armoured in her pit at low tide, free at high; sends a wave that islands block |
+
+- **Catches and dishes (Tier 4 rod):** `mudbank_flounder`, `ripcurrent_barracuda` and `drowned_king_eel`; `black_tide_pearl` and `saltglass_silver`; `low_water_flounder` and `drowned_king_chowder`.
+- **Development:** `--biome flats` boots there. Tests: `tests/test_drowning_flats.py`.
 
 ---
 
@@ -86,6 +113,6 @@ Every Far Shore resource requires a **Tier 4 Masterwork tool** (`Starweave Deep-
 ## 5. Extension Cookbook & Guardrails
 
 When adding terrain features, props, spawns, or mechanics touching the Far Shore:
-1. **Never Straddle `SPLIT_X = 1000.0`:** Vectorized NumPy height/biome queries in `world/overworld_data.py` dispatch once per call on `x > SPLIT_X`; keep mainland (`[-230, +230]`) and Far Shore (`[1850, 2150]`) sample arrays strictly separate.
+1. **Never Straddle `SPLIT_X = 1000.0`:** Vectorized NumPy height/biome queries in `world/overworld_data.py` dispatch once per call on `x > SPLIT_X`; keep mainland (`[-230, +230]`) and Far Shore (`[1625, 2225]`) sample arrays strictly separate.
 2. **Guard Player-Centered Realm Systems:** Any overworld spawner, weather effect, teleport, or HUD map layer acting around `(px, pz)` must check `farshore.is_far(px)` (`world/farshore_data.py`).
 3. **Maintain Lv 60+ & Tier-4 Tuning:** Tune new Far Shore monsters for `Lv 60+` (`core/leveling.py`) and gate new gathering nodes at `required_tool_tier = 4`, then run `.venv\Scripts\python.exe tools\qa\run_all.py` and `.venv\Scripts\python.exe -m unittest -q -b tests/test_far_shore.py`.

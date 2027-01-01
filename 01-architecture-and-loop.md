@@ -126,6 +126,7 @@ mesa-adventure/
 ├── world/                           # Overworld math, dungeons, interiors, lighting & modular prop libraries
 │   ├── overworld_data.py            # 14 biomes, heightfields, bridges, colliders, landmarks, ore/herb/monster spawns
 │   ├── farshore_data.py / farshore_props.py  # The Far Shore region (chapter 09): heightfield, ground colours, scenery, jetty, sailboats
+│   ├── flats_data.py / flats_props.py        # The Drowning Flats (chapter 09): tide clock, tidal ground, spawns; coral, kelp, wrecks
 │   ├── cemetery_data.py / cemetery_props.py      # Gallowmere Cemetery layout, terrain blend, colliders & gate / static geometry
 │   ├── story_props.py               # Small 3D story pickups with a bobbing glint
 │   ├── overworld_scene.py           # 6x6 terrain chunks, 34u prop batching, distance culling, Faire, camps, clouds
@@ -176,6 +177,7 @@ mesa-adventure/
 │   ├── ingredient_icons.py / item_icon_variants.py  # Per-species fish/herb icons & 20-variant armor/staff/necklace/charm icons
 │   ├── world_plate.py               # Depth-tested world-space nameplates (hidden behind buildings/tents)
 │   ├── spell_fx_shapes.py          # SINGLE SOURCE OF TRUTH for spell FX geometry/animation shared by player auras & monster auras (fervor cross, arrows, rising rings, orbit motes, frozen clock)
+│   ├── pixel_map.py                 # Pixel-art world map painter (numpy + Pillow, no Ursina), shared by [M] and the wiki
 │   ├── map_ui.py                    # FullMapOverlay, OverworldMiniMap (draggable), TombBlockMiniMap (draggable) & zone/clock pill (`IndoorClockPill`), `next_map_mode`
 │   ├── story_note_ui.py             # StoryNoteUI: story offer / turn-in / trade window
 │   ├── letter_ui.py                 # LetterUI: full-size reading view for story letters and notes
@@ -190,7 +192,7 @@ mesa-adventure/
 │
 ├── tools/                           # Headless diagnostic simulators & stress-test profilers
 │   ├── sim_economy.py / sim_emergent_systems.py  # Multi-run market & full-year living-world emergence simulators
-│   ├── render_world_map.py                       # Draws the wiki World Atlas voxel diorama (run by hand)
+│   ├── render_world_map.py                       # Renders the wiki World Atlas with ui/pixel_map.py (run by hand)
 │   ├── audit_spells.py                           # Ad hoc spell directionality & damage-ladder audit
 │   ├── sim_combat.py / sim_loot_crafting.py      # 10,000-fight 20 Hz arena meta simulator & L1-L99 loot/crafting Monte Carlo
 │   ├── sim_emergence_10yr.py / fuzz_state_persistence.py  # 1,000-day adversarial emergence & 50,000-op save/load state fuzzer
@@ -205,7 +207,7 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 71 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 1071 unit tests
+    ├── test_mesa.py                 # Auto-discovers 75 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 1103 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (35 smoke tests across 19 modules; excludes standalone `test_story_quests_smoke.py`)
 ```
 

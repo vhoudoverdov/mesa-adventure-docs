@@ -32,7 +32,7 @@ The mainland overworld spans `[-230, +230] × [-230, +230]` (`+X` East, `+Z` Nor
 - **Stray-puddle fill:** `sample_terrain_height` fills tiny unintended water pockets. On first use `_get_puddle_mask()` flood-fills world water on a `0.5u` grid and raises any body under `PUDDLE_MAX_AREA` (`25` sq units) `0.06u` above water level (`StrayPuddleTests` in `tests/test_world_biomes.py`).
 - **Water chunk meshing (`_build_single_water_chunk`, `world/overworld_scene.py`):** Translucent static water quads (fragment ripple only, no vertex bobbing) are emitted only where `cell_min_y < cell_wy - 0.03`, preventing shallow shore quads from Z-fighting under grass.
 - **Spatial Hash Collider Grids (`_col_grid`) & Fort Waypoints (`core/fort_paths.py`):** Static `CircleCollider`s, `BoxCollider`s, and `BridgeDeck`s are bucketed into `16×16` cells so `resolve_collisions` checks only `3×3` neighboring cells (`O(1)`). Use `add_collider`/`remove_collider` and `add_box_collider`/`remove_box_collider` at runtime; `WorldData.set_frontier_outposts(snapshot)` swaps stage/tier-matched fort `BoxCollider`s (including `FortEnclosure` walls/towers) and rebuilds `_fort_paths` (`core/fort_paths.py`) so `WorldData.fort_waypoint(x, z, tx, tz)` routes outdoor walkers through fort gates or around corners.
-- **The Far Shore:** East of `SPLIT_X = 1000.0`, terrain, water, ground, clamp, and biome queries dispatch to `world/farshore_data.py` (`farshore`, `savannah`). Never pass query arrays that straddle `SPLIT_X` (chapter 09).
+- **The Far Shore:** East of `SPLIT_X = 1000.0`, terrain, water, ground, clamp, and biome queries dispatch to `world/farshore_data.py` (`farshore`, `savannah`, `jungle`, `flats`). Never pass query arrays that straddle `SPLIT_X` (chapter 09).
 
 ---
 
@@ -204,8 +204,9 @@ Touch these 6 areas in order:
    - Populate signature trees/structures around `NEWBIOME_CENTER` in `_props_<biome>()` called from `_populate_props()`.
 3. **`world/atmosphere.py`**:
    - Add `"newbiome": {"sky": ..., "sun": ..., "amb": ..., "fog": ..., "fog_range": (40.0, 135.0)}` to `_BIOME_MODS`.
-4. **`ui/map_ui.py` & `tools/render_world_map.py`**:
-   - Add map swatch/label support in `FullMapOverlay` / `OverworldMiniMap`, and add `"newbiome"` to `BIOME_CENTERS`, `GROUND`, and `ELEVATION` in `tools/render_world_map.py` (checked by `tests/test_wiki_world_map.py`).
+4. **`ui/pixel_map.py`, `ui/map_ui.py` & `tools/render_world_map.py`**:
+   - Give the biome its ground colours, a few props (`PROP_GROUPS`) and a painted name in `ui/pixel_map.py`, and list each new landmark in `LANDMARK_ICONS` or `HIDDEN_LANDMARKS` (checked by `tests/test_pixel_map.py`). Check its minimap colours in `OverworldMiniMap`.
+   - Re-run `tools/render_world_map.py` and commit `wiki/world-map.webp` and `wiki/world-map-regions.js` (`tests/test_wiki_world_map.py` fails while they are stale).
 5. **`core/dialogue_grammar.py`**:
    - Add `"newbiome": "Pretty Name"` to `_BIOME_PRETTY`.
 6. **`wiki/export.py` & `tests/test_world_biomes.py`**:
