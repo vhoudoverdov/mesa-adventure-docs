@@ -116,7 +116,7 @@ Engine-agnostic quest layer, persisted as `PlayerProfile.quest_log` → `save.js
 
 ### 2.2 Mining (`assets/professions/mining.py`)
 - **`DepositTypeInfo` (`DEPOSIT_TYPES` dict, 7 types):** Physical rock/crystal outcrop types placed in the world (`"copper"`, `"silver"`, `"gold"`, `"quartz"`, `"amethyst"`, `"sunstone"`, `"wyrdstone"`), defining `label`, `rock_rgb`, `vein_rgb`, `glow_rgb`, `crystal_style` (`"nugget"` \| `"spire"` \| `"geode"` \| `"relic"`), and `emissive_vein`.
-- **`MineralSpec` frozen dataclass (26 minerals in `MINERAL_CATALOG`):**
+- **`MineralSpec` frozen dataclass (28 minerals in `MINERAL_CATALOG`):**
   - `id`, `name`, `biome` (overworld biome ID, `"cinderstead"`, or `"tomb"`), `deposit_type` (key in `DEPOSIT_TYPES`), `rarity`, `min_ct`, `max_ct`, `shape` (`"chunk"` \| `"crystal"` \| `"nugget"` \| `"geode"` \| `"prism"`), `base_rgb`, `vein_rgb`, `shiny_rgb`, `shiny_accent_rgb`, `lore`.
 - **`OreDeposit` world instance:**
   - Placed in `WorldData.ore_deposits` (`world/overworld_data.py`), `CinderCityWorldData`, and `TombRoomSpec.ore_deposits` (`world/tomb_dungeon.py`).

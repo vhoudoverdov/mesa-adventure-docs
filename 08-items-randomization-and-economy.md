@@ -55,7 +55,7 @@ classDiagram
     Item <|-- ProfessionToolItem
 ```
 
-### Live Catalog Breakdown (`441` `ITEM_CATALOG` items / `1422` `all_items_catalog()` total)
+### Live Catalog Breakdown (`441` `ITEM_CATALOG` items / `1446` `all_items_catalog()` total)
 | Module | Contents | Count |
 | :--- | :--- | :---: |
 | `assets/items/catalog.py` | Historical 1H/2H Swords (Short Sword, Estoc, Falchion, Tulwar, Shamshir, Longsword, Claymore, Zweihander), Tundra Gothic Axe, **Paired Finesse Daggers** (`TwinDaggersItem` + Renowned `Whispersteel Twin Dirks` & Sacred `Eclipse-Fang Twin Daggers`), **1H Crossbows & Slingshot + 50-round Ammo bundles** (`ExplorerCrossbowItem`, Renowned `Gilded Windlass Crossbow`, Sacred `Catacomb Siege Arbalest`, `HedgerowSlingshotItem`, `CrossbowBoltsItem`, `SlingshotPelletsItem`), Simple Wooden Staff, Cantor's Apprentice Stave, Profession Tools (Pickaxe, Fishing Rod), `FragmentOfDeadStarItem` | 23 |
@@ -70,15 +70,15 @@ classDiagram
 | `assets/items/gem_catalog.py` | **8 socketable gems** (`gem_ember_ruby`, `gem_frost_sapphire`, `gem_venom_emerald`, `gem_gilded_topaz`, `gem_ward_diamond`, `gem_astral_amethyst`, `gem_blood_garnet`, `gem_wyrdstone`) | 8 |
 | `assets/items/pet_catalog.py` | **6 cosmetic familiar charms** (`PetCharmItem`, `subtype="pet"`, click-to-summon, `equip_slot_key() -> None`): **2 Common vendor charms** in `ITEM_CATALOG` (*Truffle Piglet Figurine* 60c, *Pocket Dragonling Scale* 220c), plus **1 drop/auction-only** (*Azure Whelp Scale*, 1-in-2000 kill / 1-in-400/h Auction listing) and **3 rare weekly vendor familiars** (*Snowbell Charm* 1/8, *Inkfeather Quill* 1/10, *Wyrdstone Sliver* 1/25) outside `ITEM_CATALOG` | 2 *(+ 4 lazy)* |
 | `assets/items/magic_catalog.py` | **107 Magic, Renowned & Sacred items** (`59` Magic + `34` Renowned + `14` Sacred, up to `L80`): **38 magic staves/focuses** (incl. 25 wands/distaves/rods), **50 magic+ armors** (incl. 4 Bard leather pieces), **16 magic+ trinkets** (incl. 5 Bard-only **Musical Instruments** rolling Song spells exclusively), and **3 Arcane Edge swords** | 107 |
-| `assets/items/cooking_items.py` | **228 ingredient/dish items** (`ing_*` plain/shiny wild & pond fish + herbs, `dish_*` & `dish_*_mw` stews via `cooking_item_catalog()`), resolved lazily via `get_item()` and excluded from `ITEM_CATALOG` | *(lazy: 228)* |
+| `assets/items/cooking_items.py` | **262 ingredient/dish items** (`ing_*` plain/shiny wild & pond fish + herbs, `dish_*` & `dish_*_mw` stews via `cooking_item_catalog()`), resolved lazily via `get_item()` and excluded from `ITEM_CATALOG` | *(lazy: 262)* |
 | `assets/items/alchemy_items.py` | **308 reagent/potion items** (`alchemy_item_catalog()`; `pot_*`, `rg_*`), excluded from `ITEM_CATALOG` (`VENDOR_REAGENT_IDS` sold at apothecaries; disenchant essences never sold) | *(lazy: 308)* |
-| `assets/items/forgecraft_items.py` | **94 stashable minerals & forged consumables** (`forgecraft_item_catalog()`; `min_*`, `forge_*`), excluded from `ITEM_CATALOG` | *(lazy: 94)* |
+| `assets/items/forgecraft_items.py` | **98 stashable minerals & forged consumables** (`forgecraft_item_catalog()`; `min_*`, `forge_*`), excluded from `ITEM_CATALOG` | *(lazy: 98)* |
 | `assets/items/spell_pages.py` | **90 Spell Pages** (`SpellPageItem`, `page_<spell_id>`, raw value `20/45/90/180c` by rank), disenchant-only, excluded from `ITEM_CATALOG` | *(lazy: 90)* |
-| `assets/items/card_items.py` | **200 Bestiary Cards** (`MonsterCardItem`, `card_<species_id>` & `card_<species_id>_holo` for all 99 non-chest monsters + legacy `dwarven_miner`; Holo worth `25×` base trade value, scaled by `CardMarket`), excluded from `ITEM_CATALOG` | *(lazy: 200)* |
+| `assets/items/card_items.py` | **218 Bestiary Cards** (`MonsterCardItem`, `card_<species_id>` & `card_<species_id>_holo` for all 108 non-chest monsters + legacy `dwarven_miner`; Holo worth `25×` base trade value, scaled by `CardMarket`), excluded from `ITEM_CATALOG` | *(lazy: 218)* |
 | `assets/items/hide_items.py` | **3 animal hides** (`hide_small_pelt`, `hide_wolf_pelt`, `hide_bear`, raw `16/40/60c`), excluded from `ITEM_CATALOG` | *(lazy: 3)* |
 | `assets/items/wood_items.py` | **3 cut timber items** (`wood_pine`, `wood_oak`, `wood_ironwood`, raw `16/36/58c`), excluded from `ITEM_CATALOG` | *(lazy: 3)* |
 | `assets/items/quest_items.py` | **18 `QuestItem`s** (17 story quest items + Orlan's Southern Chart `quest_sea_chart`, no coin value) + **Charm of the Last Light** Renowned reward (`19` total), excluded from `ITEM_CATALOG` | *(lazy: 19)* |
-| **`ITEM_CATALOG` total** (`all_items_catalog()` = **`1422`**) | `441` catalog + `981` lazy items | **441** |
+| **`ITEM_CATALOG` total** (`all_items_catalog()` = **`1446`**) | `441` catalog + `1005` lazy items | **441** |
 
 > **Icon variants:** armor class/slot, staves, necklaces and charms each pick one of 20 2D icon variants from a stable hash of the item id (`core/icon_variants.py`). Items may instead **pin** a variant and carry an RGB tint: `with_icon_pinned_variant(icon_key, variant, tint)` emits `<base>@<n>!<rrggbb><rrggbb>` (primary + accent, 12 hex digits; `split_icon_tint()` / `split_icon_variant()` parse it). The hands/feet catalog uses this (`icon_variant = 1 + (idx*7+2) % 19`, `icon_tint = (primary_rgb, accent_rgb)`) so all **56** items get distinct 2D art from the 20 `armor_<class>_<hands|feet>` silhouettes.
 
