@@ -119,6 +119,9 @@ mesa-adventure/
 │   ├── season_lease.py              # Season rent shared by the inn's player plots (garden bed, fish pond)
 │   ├── fish_pond.py                 # FishPond: stock wild fish, wait, fish out the bred batch (pure logic)
 │   ├── pond_site.py                 # Dependency-free fish pond footprint & reach
+│   ├── daily_forage.py              # DailyForageSim: beachcombing, low-tide and after-rain spots, one search each per day
+│   ├── mailbox.py                   # MailboxSim: four postboxes, one inbox; notes, postcards, replies, delayed mail about player feats
+│   ├── crown_seat.py / crown_view.py  # Crownwatch Castle as the forts' seat (wings, court, march, siege) & its window's plain rows
 │   ├── zone_manager.py              # ZoneSpec (scene_factory, display_name, loading_label, no_map_toast, on_enter/on_exit, sun_rgb/ambient_rgb), ZoneRegistry & resolve_overworld_map_coords()
 │   ├── ursina_headless_shim.py      # Standalone headless Ursina/Panda3D shim (ShimEntity, install_ursina_shim, patch_ursina) shared by wiki/export.py & headless tests
 │   └── updater.py                   # ManualUpdater ([F5] git fetch/pull) & spawn_restarted_game() ([F8])
@@ -146,6 +149,7 @@ mesa-adventure/
 │   ├── painted_art.py               # Vectorized oil-painting & Roman-mosaic renderers with zlib disk cache (~/.mesa-adventure/cache/art_*/)
 │   ├── door_props.py / window_props.py / elevator.py  # Shared planked-door, Pinecrest leaded-casement window & shaft-elevator builders
 │   ├── castle_data.py / _scene.py / _royals.py   # Crownwatch Castle exterior + split-level interior; _royals = King, Queen, guards, dais, braziers
+│   ├── castle_wings.py / castle_growth.py  # Wings the forts build indoors; banners, beacon, outer walls & raider camp outdoors
 │   ├── fog_gate.py                  # Procedural domain-warped swirling fog gate & glyph monolith textures
 │   ├── candle_props.py              # Reusable melted votive candle clusters (5 variants) & The Waxen Monolith
 │   ├── bottle_props.py              # Reusable 10-style stoppered glass bottle, potion vial & decanter library
@@ -207,7 +211,7 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 75 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 1103 unit tests
+    ├── test_mesa.py                 # Auto-discovers 77 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 1149 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (35 smoke tests across 19 modules; excludes standalone `test_story_quests_smoke.py`)
 ```
 
@@ -282,7 +286,7 @@ stateDiagram-v2
 
 ### Fast-Travel Unwind & Deep-Underground Restriction
 - `fast_travel(biome_key)` (`main.py`) cleanly unwinds **any** active zone before teleporting to `FAST_TRAVEL_SPOTS[biome_key]`: it exits `"tomb"` first if active, then exits `"tavern"`, `"cinder_city"`, or any registered interior (`self.zones.get(self.current_zone) is not None`, resetting the bell-shrine elevator to `"upper"` if needed).
-- `fast_travel_blocked_reason()` disallows fast travel (both opening `[U]` and calling `fast_travel()`) while time-stopped (`player_effects.is_stopped`), while deep underground in the **Sunken Undercroft** (`bell_shrine` with `level == "lower"` or while riding the shaft elevator), inside **Desecrated Fane** (`active_dungeon_theme == "desecrated_fane"`), inside **Crownwatch Catacombs** (`active_dungeon_theme == "crownwatch_catacombs"`), or on the **Far Shore** (only Orlan's ship crosses, so Wizard's Portal is blocked there too). `--biome farshore` boots directly there for testing (`START_SPOTS` in `world/overworld_data.py` defines launch points; `VOYAGE_SPOTS` defines ship arrivals).
+- `fast_travel_blocked_reason()` disallows fast travel (`fast_travel()` and `travel_to_outpost()` return the reason, which the Full Map shows beside the click) while time-stopped (`player_effects.is_stopped`), while deep underground in the **Sunken Undercroft** (`bell_shrine` with `level == "lower"` or while riding the shaft elevator), inside **Desecrated Fane** (`active_dungeon_theme == "desecrated_fane"`), inside **Crownwatch Catacombs** (`active_dungeon_theme == "crownwatch_catacombs"`), or on the **Far Shore** (only Orlan's ship crosses, so Wizard's Portal is blocked there too). `--biome farshore` boots directly there for testing (`START_SPOTS` in `world/overworld_data.py` defines launch points; `VOYAGE_SPOTS` defines ship arrivals).
 
 ### The `World` Duck-Typed Interface
 `ExplorerController`, `CameraRig`, `Monster.update_ai`, and `CombatController` do **not** hardcode `WorldData`. Instead, `MesaUrsinaApp.active_world` returns whichever zone data object is active (`WorldData`, `TombRoomWorldData`, `CinderCityWorldData`, `TavernWorldData`, `LibraryWorldData`, `TempleWorldData`, `FortressWorldData`, `BellShrineWorldData`, `CastleWorldData`, `AuctionHallWorldData`, or `ShopHallWorldData`). Every zone data class implements the same minimal contract:
@@ -348,13 +352,12 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `R` | Pinecrest Inn / KO / War Table | Opens `InnLodgingUI` near Innkeeper Bramwell, starts `TavernDiceSession` with a downstairs patron, acknowledges KO respawn, or retreats (press twice) on the War Table. |
 | `E` | Pinecrest Inn (`tavern`) | Starts `start_tavern_bar()` (`TavernBarSession` bartending / warm pine cider) near Innkeeper Bramwell. |
 | `B` | Overworld | `try_pitch_camp()` — validates dry, flat, non-colliding land (`validate_camp_spot`) and spawns a persistent Explorer Camp. |
-| `U` | Overworld / Safe Zones | `toggle_fast_travel()` — opens modal 2-column biome picker (`WASD`/Arrows + `Enter` or mouse click). |
-| `M` | Every zone with a map | `cycle_map_mode()` — cycles `Minimap` → `Full Map` → `Zone & Time pill` → `Off` (buildings skip the minimap). |
+| `M` | Every zone with a map | `cycle_map_mode()` — cycles `Minimap` → `Full Map` → `Zone & Time pill` → `Off` (buildings skip the minimap). Clicking a region or fort on the mainland Full Map fast travels there (`FullMapOverlay.handle_click`). |
 | `Tab` | Any tabbed window | `TabFocus.cycle()` — next tab of the last-used window, the player's own by default (chapter 07). |
 | `I` | Anywhere | `toggle_inventory()` — toggles draggable 25-slot `InventoryUI` (`Right-Click` clears selection; on a letter or note it opens `LetterUI`). |
 | `L` | Anywhere | `toggle_spellbook()` — opens the spellbook (calls `_close_all_windows()` first and re-shows a closed action bar). While open: wheel / arrows / `A` `D` turn pages, `1`–`9` and `0` put the hovered spell in that slot. |
 | `1`–`9`, `0` | Gameplay | `_use_action_slot(n)` — casts the slot's spell at the pointer (heals and buffs fall back to the player; Dispel does so only when there is an affliction to remove) or consumes the slot's item. Empty slots and used-up items do nothing. Popups that read number keys consume them first. |
-| `C` | Anywhere | `toggle_catch_book()` — toggles 3D `CatchBookUI` (`1`-`7` switch Fish/Mine/Herb/Cook/Brew/Forge/Pets tabs). Opening it first calls `_close_all_windows()`, closes fast-travel and hides `buff_bar_ui` / `summon_buff_bars_ui` (their `update()` is skipped while the book is open, so they would otherwise bleed through the full-screen stage). |
+| `C` | Anywhere | `toggle_catch_book()` — toggles 3D `CatchBookUI` (`1`-`7` switch Fish/Mine/Herb/Cook/Brew/Forge/Pets tabs). Opening it first calls `_close_all_windows()`, and hides `buff_bar_ui` / `summon_buff_bars_ui` (their `update()` is skipped while the book is open, so they would otherwise bleed through the full-screen stage). |
 | `G` / `K` | Anywhere | `mmo_vis.cycle_chat_mode()` (`Compact` → `Expanded` → `Off`) / `mmo_vis.cycle_chat_tab()` (`All` → `Dialogue` → `Economy` → `Combat`). |
 | `Y` | Anywhere | Toggles the **Bestiary Card Binder & Deck Builder** (`card_game_ui.open_binder()` / `close()`). |
 | `V` | Gameplay | `cam_rig.reframe(player)` — smooth re-frame of the isometric camera. The camera is **isometric-only** (`CameraRig.MODES = ("isometric",)`); indoors it uses raised ceilings and `indoor_isometric_pose()` room-entry framing. |
@@ -366,7 +369,8 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | Chat `/worldevent` (`/we`) | Chat input | Dev/testing command (`spawn \| party \| status \| skip \| win \| wipe \| clear`) routed to `WorldEventSim.debug_command()` in `main.py`. |
 | `N` / `T` | Gameplay | Jumps `time_of_day` to next preset (`Dawn`/`Noon`/`Sunset`/`Night`) / cycles clock speed (`Normal`, `Fast`, `Paused`). |
 | `X` | Anywhere | Toggles `profile.show_enemy_health_bars` (persisted in `save.json`). |
-| `H` / `?` / `/` | Anywhere | Toggles Controls Help modal (`self.help_root`). |
+| `H` | Anywhere | `_toggle_almanac()` — opens the Realm Almanac & Homestead Tracker (`ui/almanac_ui.py`, chapter 07). |
+| `?` / `/` | Anywhere | Toggles Controls Help modal (`self.help_root`). |
 | `F1` | Anywhere | Toggles `self.hud_root` visibility for clean cinematic views. |
 | `P` | Anywhere | `save_screenshot()` — saves timestamped PNG to `screenshots/mesa-YYYYMMDD-HHMMSS.png`. |
 | `F2` | Anywhere | Toggles sun and moon shadows (`profile.sun_shadows`, saved); off skips the shadow-map pass and raises the frame rate. |
@@ -400,7 +404,7 @@ Panda3D/Python's main bottleneck is **CPU per-Entity draw-call submission and Py
 7. **Keep Memory Flat (~197 MB RSS): Asset-Folder Scope, Lazy Zones, Lazy Modals & Font/State GC:**
    - Before instantiating `Ursina()`, `configure_ursina_environment()` (`main.py`) points `application.asset_folder` at `assets/` (preventing recursive `.venv/` globs) and sets `OPENBLAS_NUM_THREADS=1`, while `install_texture_del_fix()` and `install_text_font_cache_fix()` (`world/mesh_utils.py`) prevent orphaned `DynamicTextPage` textures during zone transitions.
    - Interior and dungeon scenes are **not** imported or built at startup: `main.py` defers scene imports inside `_build_*_scene` factories registered on `ZoneSpec` (`core/zone_manager.py`, `unload_on_exit=True`), `ZoneRegistry.get_scene()` builds on first entry, and `unload_scene()` releases static mesh buffers (`release_static_mesh_buffers`), destroys scene lights (`destroy_scene_light`), tears down interior NPC nameplates, clears projectiles/flashes, and runs `flush_panda_state_caches()`. All **9** `TombDungeon` themes build lazily via `_get_dungeon(theme)` driven by `DUNGEON_SPECS` (`core/living_dungeons.py`).
-   - All dormant modals, dialogs, maps, and HUD overlays registered with `ModalManager` (`33` modals across `23` lazy `ui/*.py` modules) defer widget-tree construction via `_ensure_built()` until first opened, and `CatchBookUI.close_book()` destroys `_specimen_root` on close.
+   - All dormant modals, dialogs, maps, and HUD overlays registered with `ModalManager` (`36` modals across `26` lazy `ui/*.py` modules) defer widget-tree construction via `_ensure_built()` until first opened, and `CatchBookUI.close_book()` destroys `_specimen_root` on close.
 8. **Share Unit Meshes & Throttle Dense Node Culling:**
    - Overworld cones and ellipsoids clone shared unit-mesh templates (`_unit_cone_mesh`, `_unit_ellipsoid_mesh`), and herb nodes / ore deposits build **one unit-scale combined mesh per species / deposit type** attached via `instanceTo`. Ore/herb distance culling and snow-biome checks run at **10 Hz**; outdoor NPC rigs stream at `64u`/`90u` and `WandererVisual` rigs stream at `66u`/`92u` (`0.5 s` cadence), evicting completely indoors.
 9. **Never Swallow an Exception Silently:**
@@ -419,7 +423,7 @@ Panda3D/Python's main bottleneck is **CPU per-Entity draw-call submission and Py
        cal = self.world_history.calendar.format_full()
        self.set_toast(f"Realm Date: {cal}", 2.8)
    ```
-4. Document the key in `HELP_TEXT` near the top of `main.py` so pressing `[H]` / `[?]` displays it in-game.
+4. Document the key in `HELP_TEXT` near the top of `main.py` so pressing `[?]` displays it in-game.
 
 ### Recipe B: Adding a CLI Flag for Quick Testing
 `build_parser()` in `main.py` exposes fast-boot testing flags (`--biome <15 choices incl. farshore>`, `--time <0..24>`, `--season <spring|summer|autumn|winter>`, `--tavern`, `--cinder-city`, `--tomb` / `--caverns` / `--ossuary` / `--fane` / `--keep` / `--grotto` / `--sanctum`, `--tomb-seed <int>`, `--catch-book`, `--no-save`). To add another:
