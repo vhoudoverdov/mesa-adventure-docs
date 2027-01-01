@@ -11,8 +11,8 @@ description: >-
 Use this skill whenever adding or editing a monster, critter, destructible (`LootChest`), summon, or mercenary. For deep architectural reference, read `../mesa-adventure-docs/02-monsters-and-critters.md`.
 
 ## Per-Family Visual Package
-Monster 3D rigs are organized inside `assets/monsters/visuals/`:
-- `undead.py`, `beasts.py`, `humanoids.py`, `fiends.py`, `oozes.py`, `aquatic.py`, `critters.py`, `mercenaries.py`, `dragons.py`, `savannah.py`, `tomb_bosses.py`, `equipment.py` (3D held weapons/shields/armor), `props.py` (`LootChestVisual`), `_common.py` (`_PartBuilder`, `_CompactHumanoidVisual`, UI helpers), and `__init__.py` (`MONSTER_VISUAL_BUILDERS`).
+Monster 3D rigs are organized by runtime `Monster.family` inside `assets/monsters/visuals/`, with separate files for some rosters:
+- `undead.py`, `beasts.py`, `humanoids.py`, `fiends.py`, `oozes.py`, `aquatic.py`, `critters.py`, `mercenaries.py`, `dragons.py`, `savannah.py`, `dinosaurs.py`, `drowning_flats.py`, `tomb_bosses.py`, `equipment.py` (3D held weapons/shields/armor), `props.py` (`LootChestVisual`), `_common.py` (`_PartBuilder`, `_CompactHumanoidVisual`, UI helpers), and `__init__.py` (`MONSTER_VISUAL_BUILDERS`).
 - For >800-line family files (`humanoids.py`, `beasts.py`, `undead.py`, `fiends.py`), locate the target class with `Select-String -Path assets\monsters\visuals\*.py -Pattern 'class <Name>Visual'` and read only the needed slice.
 
 ## Creating a New Monster

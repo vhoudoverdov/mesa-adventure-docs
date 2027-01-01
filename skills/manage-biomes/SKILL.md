@@ -28,7 +28,7 @@ Use this skill whenever adding a new overworld biome, modifying biome terrain/pr
    - Run `.venv\Scripts\python.exe tools\render_world_map.py`, look at `wiki/world-map.webp`, and commit it with `wiki/world-map-regions.js`. Do the same after moving a biome, landmark, fort or road.
 5. **Dialogue Grammar (`core/dialogue_grammar.py`):**
    - Add `"<biome_id>": "Display Name"` to `_BIOME_PRETTY`.
-6. **Wiki Diorama (`wiki/export.py`, `tests/test_world_biomes.py`):**
+6. **Wiki Diorama & Pinned Test Assertions (`wiki/export.py`, `tests/test_world_biomes.py`):**
    - Add `"<biome_id>"` to `_BIOME_META` and an `elif biome_id == "<biome_id>":` miniature block in `_build_biome_diorama()` (`wiki/export.py`).
    - Update `test_biome_regions_and_blending` and, if `Landmark` count changed, update `assertEqual(len(self.world.landmarks), ...)` in `tests/test_world_biomes.py` (find with `Select-String -Path tests\test_world_biomes.py -Pattern 'world\.landmarks|BIOME_IDS'`).
 
