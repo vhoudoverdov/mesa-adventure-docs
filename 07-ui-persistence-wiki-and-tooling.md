@@ -83,7 +83,7 @@ All share the same UX pattern via `PadlockToggleButton`:
     "hud_positions": {},
     "world_history": { "year": 0, "day": 14, "hour": 17.5 },
     "spellbook": { "known": { "apprentice_heal": 6 }, "page_misses": { "adept_slow": 1 } },
-    "action_bar": { "slots": ["spell:apprentice_heal", "", "", "", ""], "hidden": false },
+    "action_bar": { "slots": ["spell:apprentice_heal", "", "", "", "", "", "", "", "", ""], "hidden": false },
     "card_collection": { "owned": { "badger": 2 }, "holo": {}, "deck": [ ... ] },
     "emergence": { ... },
     "quest_log": { ... },
@@ -271,7 +271,7 @@ def test_sand_wolf_stats_and_combat(self) -> None:
 - **Campfire Window & 7-Tab 3D Catch Book (`ui/cooking_ui.py`, `ui/catch_book.py`, `ui/specimen_icons.py`):**
   - `CookingUI` switches via `[Tab]` between **Cooking**, **Alchemy**, and **Forge** (plus Salvage/Disenchanting guarded by `DisenchantConfirmModal`).
   - `CatchBookUI` (`[C]`) renders an open-book album with right-edge parchment ribbon tabs (`Gathering [1–3]`: Fish, Mine, Herb; `Crafting [4–6]`: Cook, Brew, Forge; `Collection [7]`: Pets Menagerie), a scrollable 5-column tile grid with Pillow-shaded 3/4 specimen icons (`ui/specimen_icons.py`, dark silhouettes when undiscovered, gold stars for shiny/Masterwork/Quintessence variants), `all`/`missing`/`variants` filter chips, and a live 3D studio stage at `Y = -240` (`[V]` toggles variant preview).
-- **Spellbook & 5-Slot Action Bar (`ui/spellbook_ui.py`, `ui/spell_bar_ui.py`, `core/action_bar.py`):** `[L]` opens a two-page parchment spread (16 spells/page by rank); dragging or pressing `1`–`5` assigns a spell (or consumable by `item_id` from the pack) to `SpellBarUI`. Left-click or `1`–`5` casts/uses; right-click aims via `main._aim_action_slot`. The bar is drawn behind every window and above the chat log; `SpellBarUI.is_covered` (`main._action_bar_covered`) makes it ignore clicks that land on a window in front of it.
+- **Spellbook & 10-Slot Action Bar (`ui/spellbook_ui.py`, `ui/spell_bar_ui.py`, `core/action_bar.py`):** `[L]` opens a two-page parchment spread (16 spells/page by rank); dragging or pressing `1`–`9` or `0` (`SLOT_KEYS`; `0` is the tenth slot) assigns a spell (or consumable by `item_id` from the pack) to `SpellBarUI`. Left-click or the slot's key casts/uses; right-click aims via `main._aim_action_slot`. Saves from the old 5-slot bar load into the first five slots, and `SpellBarUI.place` keeps a saved position wholly on screen. The bar is drawn behind every window and above the chat log; `SpellBarUI.is_covered` (`main._action_bar_covered`) makes it ignore clicks that land on a window in front of it.
 
 ### 6.2 Tabletop, Frontier & Living-World Windows
 - **Bestiary Card Binder & 3D Tabletop Matches (`ui/card_game_ui.py`, `ui/card_art.py`, `world/tavern_cards_visuals.py`):** `[Y]` toggles the draggable 100-card Binder & Deck Builder (`72×96` Style C2 woodblock tiles with 8-phase ink-over-foil Holographic diffraction). Live matches at The Pinecrest Inn or on makeshift outdoor camp tables (`core/card_table_spot.py`, falling back to `CardGameUI` where ground is cramped) switch to an elevated seated 3D camera with animated 360° card flips, ray-plane cell picking, keyboard play (`1`–`8`, `Space`/`Enter`), and safe auto-settlement on `[Esc]` (`_settle_before_leaving`).
