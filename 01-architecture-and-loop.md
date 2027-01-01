@@ -98,7 +98,7 @@ mesa-adventure/
 │   ├── wagon_routes.py              # Cached A* road between two wagon stops; wagon_xz() for 3D, maps & ambushes
 │   ├── blocking.py                  # Active shield blocking: raise timing, 75° arc & Dexterity-scaled block_chance()
 │   ├── spellbook.py                 # Spellbook: learned spells, charges, refill, Spell Page odds & bad-luck protection
-│   ├── action_bar.py                # ActionBar: five hotkey slots holding "spell:<id>" or "item:<id>"
+│   ├── action_bar.py                # ActionBar: ten hotkey slots (`SLOT_KEYS`, 1-9 then 0) holding "spell:<id>" or "item:<id>"
 │   ├── spell_targeting.py           # PendingSpellTarget & spell target selection (Ctrl+LMB staffs, action-bar right-click, pack items)
 │   ├── chat_commands.py             # Slash command registry (/sit, /bow, /wave, /worldevent) parsed from the chat input
 │   ├── icon_variants.py             # 20 stable per-item 2D icon variants (`<base>@<n>` keys)
@@ -185,7 +185,7 @@ mesa-adventure/
 │   ├── tavern_lodging_ui.py         # InnLodgingUI, PersonalStashUI, TavernNoticeBoardUI
 │   ├── history_book_ui.py           # HistoryBookUI (scrollable parchment Chronicle: shared `CloseToggleButton` + `PadlockToggleButton` on the top-right edge, unlock to drag the book; quest-log-style scrollbar with arrows and draggable thumb, driven from `tick`)
 │   ├── spellbook_ui.py / spell_art.py # [L] parchment spellbook spread; spell glyph & scroll icon textures
-│   ├── spell_bar_ui.py              # SpellBarUI: draggable 5-slot action bar; owns spell and slot dragging
+│   ├── spell_bar_ui.py              # SpellBarUI: draggable 10-slot action bar; owns spell and slot dragging
 │   └── thought_bubble.py            # ProfessionThoughtBubble (floating rod/pickaxe/leaf icon over player)
 │
 ├── tools/                           # Headless diagnostic simulators & stress-test profilers
@@ -350,8 +350,8 @@ All discrete key events pass through `MesaUrsinaApp.handle_input(key)` (`main.py
 | `M` | Every zone with a map | `cycle_map_mode()` — cycles `Minimap` → `Full Map` → `Zone & Time pill` → `Off` (buildings skip the minimap). |
 | `Tab` | Any tabbed window | `TabFocus.cycle()` — next tab of the last-used window, the player's own by default (chapter 07). |
 | `I` | Anywhere | `toggle_inventory()` — toggles draggable 25-slot `InventoryUI` (`Right-Click` clears selection; on a letter or note it opens `LetterUI`). |
-| `L` | Anywhere | `toggle_spellbook()` — opens the spellbook (calls `_close_all_windows()` first and re-shows a closed action bar). While open: wheel / arrows / `A` `D` turn pages, `1`–`5` put the hovered spell in that slot. |
-| `1`–`5` | Gameplay | `_use_action_slot(n)` — casts the slot's spell at the pointer (heals and buffs fall back to the player; Dispel does so only when there is an affliction to remove) or consumes the slot's item. Empty slots and used-up items do nothing. Popups that read number keys consume them first. |
+| `L` | Anywhere | `toggle_spellbook()` — opens the spellbook (calls `_close_all_windows()` first and re-shows a closed action bar). While open: wheel / arrows / `A` `D` turn pages, `1`–`9` and `0` put the hovered spell in that slot. |
+| `1`–`9`, `0` | Gameplay | `_use_action_slot(n)` — casts the slot's spell at the pointer (heals and buffs fall back to the player; Dispel does so only when there is an affliction to remove) or consumes the slot's item. Empty slots and used-up items do nothing. Popups that read number keys consume them first. |
 | `C` | Anywhere | `toggle_catch_book()` — toggles 3D `CatchBookUI` (`1`-`7` switch Fish/Mine/Herb/Cook/Brew/Forge/Pets tabs). Opening it first calls `_close_all_windows()`, closes fast-travel and hides `buff_bar_ui` / `summon_buff_bars_ui` (their `update()` is skipped while the book is open, so they would otherwise bleed through the full-screen stage). |
 | `G` / `K` | Anywhere | `mmo_vis.cycle_chat_mode()` (`Compact` → `Expanded` → `Off`) / `mmo_vis.cycle_chat_tab()` (`All` → `Dialogue` → `Economy` → `Combat`). |
 | `Y` | Anywhere | Toggles the **Bestiary Card Binder & Deck Builder** (`card_game_ui.open_binder()` / `close()`). |

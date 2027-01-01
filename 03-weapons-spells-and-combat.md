@@ -231,7 +231,7 @@ A golden orb floats above the caster's right shoulder for **300s** and lights th
 
 ### 2.6 Learned Spells & the Spellbook (`core/spellbook.py`)
 
-The player can learn spells permanently and cast them from `[L]` / Action Bar `[1]`–`[5]` without a staff or charged item:
+The player can learn spells permanently and cast them from `[L]` / Action Bar `[1]`–`[9]`, `[0]` without a staff or charged item:
 
 - **Learning:** Disenchanting gear carrying an unknown learnable spell can drop a **Spell Page** (`page_<spell_id>`, chapter 04 §2.6). Reading the page from the pack teaches the spell (`main._read_spell_page`); already-known spells are refused without consuming the page.
 - **Learnable set (`LEARNABLE_SPELL_IDS`, 90 spells):** Every `SPELL_CATALOG` entry (`100`) except the 2 `MONSTER_ONLY_SPELL_IDS` (`adept_bone_stir`, `archmage_shambling_wake`), the 4 Bardic `SongSpell`s (`is_song`), and the 4 non-wall `Wizard` spells (`wizard_disengage`, `wizard_portal`, `wizard_summon_undead_cleric`, `wizard_unwind` — only the 5 Wizard walls in `LEARNABLE_WIZARD_SPELL_IDS` are learnable).
