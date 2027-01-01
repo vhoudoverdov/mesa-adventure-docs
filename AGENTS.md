@@ -24,7 +24,7 @@ This handbook exists so a human developer can open `mesa-adventure` in any stand
 This file tracks the exact `../mesa-adventure` commit the handbook reflects, so each sync covers only what changed since.
 
 ### Current Handbook Baseline
-- **Last Synced `mesa-adventure` Commit:** `e448f02` (`PR #565`, 2026-12-31). Pixel-art world map in the game and the wiki (#565); companions regroup when outrun (#564); ten-slot action bar (#563); the Drowning Flats (#562) — **1103 unit tests, 109 monsters, 100 spells, 441 catalog / 1446 all items, 14 biomes**.
+- **Last Synced `mesa-adventure` Commit:** `041ad71` (`PR #566`, 2026-12-31). Pixel-art world map in the game and the wiki (#565); companions regroup when outrun (#564); ten-slot action bar (#563); the Drowning Flats (#562) — **1103 unit tests, 109 monsters, 100 spells, 441 catalog / 1446 all items, 14 biomes**.
 
 > **Rule:** Every time you complete a documentation sync, **update `Last Synced mesa-adventure Commit` above** to the newly documented `HEAD` SHA, PR `#`, date, and summary of `../mesa-adventure` in the same PR. Replace the previous entry; git history keeps earlier syncs.
 
