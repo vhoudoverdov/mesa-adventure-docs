@@ -45,12 +45,12 @@ mesa-adventure/
 │   │   ├── base.py                  # Weapon ABC -> MeleeWeapon / RangedWeapon / MagicWeapon + Shield + WEAPON_CATALOG
 │   │   └── __init__.py
 │   ├── magic/
-│   │   ├── spells.py                # SpellRank (Apprentice→Wizard), MagicProjectile, GroundHazard, ChanneledBeam, Summon/Morph/Lock/Affliction/Song spells, 100 spells, SpellSlot
+│   │   ├── spells.py                # SpellRank (Apprentice→Wizard), MagicProjectile, GroundHazard, ChanneledBeam, Summon/Morph/Lock/Affliction/Song spells, 101 spells, SpellSlot
 │   │   ├── arsenal.py               # Frost/Earth/Shadow/Arcane lines, heals, support spells, extra wards
 │   │   └── __init__.py
 │   ├── monsters/
 │   │   ├── base.py                  # Monster ABC -> Undead / Beast / Humanoid / Fiend / Ooze / Aquatic / Critter
-│   │   ├── __init__.py              # MONSTER_TYPES registry (100 species) & spawn_monster() factory
+│   │   ├── __init__.py              # MONSTER_TYPES registry (110 species) & spawn_monster() factory
 │   │   ├── loadouts.py              # Extra spell charges per species (enemy casters)
 │   │   ├── <species>.py             # Pure-Python monster/fiend/ooze/critter/chest subclasses
 │   │   ├── mercenary.py             # Hireable Mercenary base + Torvald (Barbarian), Vex (Rogue), Fennick (Hedge-Mage), Lirael (Bard)
@@ -136,7 +136,7 @@ mesa-adventure/
 │   ├── atmosphere.py                # SkyState keyframe & biome-weighted sky/fog/sun/campfire light controller
 │   ├── cinder_city_data.py / _scene.py / _dressing.py  # Old Cinderstead: layout & rosters, streets & houses, faction props & moving parts
 │   ├── cinder_marks_data.py / _visuals.py  # The growing Cinderstead Outskirts camp & overworld Wyrdstone beacons
-│   ├── tomb_dungeon.py              # 25-room Roguelike graph generator, 9 dungeon themes, TombRoomWorldData & interactives
+│   ├── tomb_dungeon.py              # 25-room Roguelike graph generator, 10 dungeon themes, TombRoomWorldData & interactives
 │   ├── tomb_layouts.py              # Pure-Python procedural room-layout generator (10 templates, 4 shapes, floor zones, wall features, interactives, BFS connectivity)
 │   ├── tomb_scene.py                # Batched 3D tomb room builder, doors/boss arches, braziers/sconces, ruin dressing, floor zones, return portal
 │   ├── tomb_exteriors.py            # Shared 3D dungeon portal exterior emitters (overworld + wiki)
@@ -211,7 +211,7 @@ mesa-adventure/
 │   ├── index.html / app.js / styles.css / world-map.jpg / world-map-regions.js
 └── tests/
     ├── _mesa_base.py                # Cached headless fixtures (clone_world_data, get_wiki_data, cached_dungeon, shared year sim)
-    ├── test_mesa.py                 # Auto-discovers 77 headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 1149 unit tests
+    ├── test_mesa.py                 # Auto-discovers headless unit suites (`test_*.py` excluding `*_smoke.py`) via `load_tests` — 1229 unit tests
     └── test_smoke.py                # Unified `--no-save` offscreen Panda3D/Ursina runner (35 smoke tests across 19 modules; excludes standalone `test_story_quests_smoke.py`)
 ```
 
