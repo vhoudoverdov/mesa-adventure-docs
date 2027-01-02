@@ -703,7 +703,7 @@ def emit_zone_lifecycle(
         "  [*] --> Overworld",
         f'  Overworld: Overworld ({metrics["biomes"]} biomes + Far Shore, 34u GPU chunks)',
         "  Interior: Peaceful Interior (12 buildings, safe zone)",
-        "  Dungeon: 25-Room Roguelike Tomb (9 themes + Old Cinderstead)",
+        "  Dungeon: 25-Room Roguelike Tomb (10 themes + Old Cinderstead)",
         "  Teardown: Unload & Release (mesh_utils + nameplate cleanup)",
         "",
         "  Overworld --> Interior: Enter door -> ZoneSpec.scene_factory (lazy build)",
@@ -1027,7 +1027,7 @@ def emit_emergence_causal_loops(
         "Feeds MarketSim supply/demand",
     ], fill=PALETTE["card"], stroke=PALETTE["panel_pure_stroke"], badge="POOLS", badge_fill=PALETTE["panel_pure_stroke"])
     svg.box(322, 278, 252, 80, "LivingDungeons & 8 Forts", [
-        "9 themes + 8 T1-T5 walled forts",
+        "10 themes + 6 T1-T5 walled forts",
         "Charters, garrisons & War Table",
     ], fill=PALETTE["card"], stroke=PALETTE["panel_pure_stroke"])
     svg.box(322, 372, 252, 78, "WorldEventSim (World Bosses)", [

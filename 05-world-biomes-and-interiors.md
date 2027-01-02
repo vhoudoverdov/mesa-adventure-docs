@@ -184,6 +184,12 @@ Six contested frontier crossroads (`OUTPOST_SITES`, all on the mainland; the Far
 - **Wood and Ore Fields (`world/fort_fields.py`):** every fort has a wood to its West and an ore field with a mine, rails and cart to its East, whoever holds it. `field_layout(site, clear)` is pure and seeded from the site id; `WorldData.fort_fields` keeps one result per site, shared by the colliders, the model (`field_boxes`) and the crew's `work_spots`. `_LOOKS` sets tree shape, leaves and rock per biome: add an entry when a fort site gets a new biome. `in_outpost_clearing()` keeps ordinary scenery out of the fields.
 - **Supply Wagons (`world/supply_wagon_visuals.py`):** `SupplyWagonVisuals.sync()` keeps an ox and cart only for wagons near the player.
 
+### Valor Cathedral Spire (`world/valor_interior.py`, `world/tomb_exteriors.py`, PR #576)
+The 10th `TombDungeon` theme (`theme = "valor"`, placed in Alpine Peaks at `(204.5, 116.0)` rotated `-45°`, return spawn `VALOR_RETURN_SPAWN`): an immaculate, sunbeam-lit high-lord cathedral-estate with crimson/sapphire woven carpets, banquet tables, unlit fireplaces, mounted trophies, lancet windows, and statue rows (`valor_room_plan` / `valor_room_colliders` keep 3D geometry and `TombRoomWorldData` collision in lockstep; enemies intentionally deferred while its architecture is fleshed out).
+
+### Taiga–Hollow Transitional Glade (`world/transitional_props.py`, PR #575)
+An unmarked `Spore-Draped Pinewood / Nurse-Log Glade` transitional sub-biome between Taiga and Mushroom Hollow. Uses its own isolated `np.random.default_rng` stream so existing biome placements never shift, batches into the overworld's `34×34` static prop chunks with zero extra lights, and respects outpost, garden, pond, landmark, gathering-node, and collider clearings.
+
 ---
 
 ## 5. Recipes
